@@ -1,6 +1,12 @@
 // 살피 시세 대시보드 화면 동작
 const $ = (s) => document.querySelector(s);
-const won = (v) => (v == null ? "-" : `${Math.round(v).toLocaleString("ko-KR")}원`);
+// 인터넷이 끊기면 브라우저가 'Failed to fetch' 같은 영어 오류를 던짐 → 사장님 화면에 그대로 나오지 않게 한국어로 바꿔서 던짐
+const rawFetch = window.fetch.bind(window);
+window.fetch = (...args) => rawFetch(...args).catch((e) => {
+  if (e?.name === "AbortError") throw e;
+  throw Object.assign(new Error("인터넷 연결이 끊겼어요. 연결을 확인하고 다시 해 주세요."), { offline: true, cause: e });
+});
+const won =(v) => (v == null ? "-" : `${Math.round(v).toLocaleString("ko-KR")}원`);
 const pct = (v) => (v == null ? "-" : `${v > 0 ? "+" : ""}${v.toFixed(1)}%`);
 // 값 사이 구분: 가운뎃점 대신 얇은 세로선 (style.css .sep)
 const SEP = `<span class="sep" aria-hidden="true"></span>`;

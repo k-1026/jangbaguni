@@ -742,32 +742,47 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .edit-table .qty-cell input { width: 70px; vertical-align: middle; } .edit-table .qty-cell .rc-unit, .edit-table .qty-cell .rc-stock-hint { margin-left: 4px; vertical-align: middle; }
 .edit-table .rc-stock-hint { font-size: 12px; font-weight: 700; color: var(--primary); white-space: nowrap; }   /* 새 영수증 줄마다 '재고 +○' 미리 보기 */
 .edit-table .rc-stock-hint.muted { font-weight: 400; color: var(--muted); }   /* 못 알아본 줄: '저장 후 재료 선택' */
-.rc-stock { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--primary-container); font-size: 14px; }   /* 저장 뒤 재고에 더한 양: 한 줄 */
-.rc-stock-title { margin-right: 4px; color: var(--ink); }
-.rc-gain { padding: 4px 10px; border-radius: 999px; background: var(--surface); color: var(--ink); white-space: nowrap; } .rc-gain b { color: var(--primary); }
-.rc-stock .rc-stock-open { margin-left: auto; padding: 6px 14px; font-size: 13px; }
-.rc-stock p { flex-basis: 100%; margin: 2px 0 0; }
-.rc-skip { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,.08); }   /* 못 알아본 줄: 한 줄씩 [재료 고르기] */
-.rc-skip > small { color: var(--muted); font-size: 13px; }
-.rc-skip-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
-.rc-skip-row .nm { color: var(--ink); }
-.rc-chips { display: flex; flex-wrap: wrap; gap: 6px; }   /* 못 알아본 줄: 이름 알약 (점선 = 아직, 초록 채움 = 고르는 중 · 넣음) */
-.rc-chip { padding: 5px 12px; border: 1px dashed var(--primary); border-radius: 999px; background: var(--surface); font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; }
-.rc-chip:hover { border-style: solid; }
-.rc-chip.on { border-style: solid; background: var(--primary); color: #fff; }
-.rc-chip.done { cursor: default; font-weight: 700; }
-.rc-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.rc-pop { margin-top: 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface); }   /* 누른 알약 아래 한 칸: 이름 → 재료 고르기 · 양 · [넣기] */
-.rc-pop[hidden] { display: none; }
-.rc-close { margin-left: auto; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.rc-in { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.rc-pick, .rc-in input, .rc-in select { padding: 4px 8px; border: 1px solid var(--outline); border-radius: 6px; font: inherit; font-size: 13px; background: var(--surface); }
-.rc-pick { border: 1.5px solid var(--primary); border-radius: 999px; font-weight: 700; color: var(--primary); cursor: pointer; }
-.rc-in .rc-qtyin { width: 64px; }
-.rc-in .rc-newname { width: 110px; }
-.rc-in .btn { padding: 4px 12px; font-size: 13px; }
-.rc-pick:focus-visible, .rc-in input:focus-visible, .rc-in select:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.rc-stock { margin-top: 10px; border: 1px solid var(--outline-variant); border-radius: 12px; background: var(--surface); font-size: 14px; overflow: hidden; }   /* 저장 뒤: 위 결과 한 줄 · 아래 못 알아본 줄 (왼쪽 목록 → 오른쪽 넣기) */
+.rcs-head { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+.rcs-title { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.rcs-title::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+.rcs-gains { flex: 1; min-width: 0; color: var(--muted); font-size: 13px; }
+.rcs-g + .rcs-g::before { content: ", "; }
+.rcs-link { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--ink); white-space: nowrap; cursor: pointer; }
+.rcs-link:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.rcs-body { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 1.4fr); border-top: 1px solid var(--outline-variant); }
+.rcs-list { padding: 12px 12px 14px; border-right: 1px solid var(--outline-variant); }
+.rcs-list-head { display: flex; justify-content: space-between; padding: 0 4px 8px; font-size: 12.5px; color: var(--muted); }
+.rcs-list-head b { font-weight: inherit; }
+.rcs-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 9px 12px; border: 0; border-left: 3px solid transparent; border-radius: 0 6px 6px 0; background: none; font: inherit; font-size: 14px; color: var(--ink); text-align: left; cursor: pointer; }
+.rcs-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcs-item i { font-style: normal; color: var(--outline); }
+.rcs-item:hover { background: var(--surface-variant); }
+.rcs-item.on { border-left-color: var(--primary); background: var(--primary-container); font-weight: 700; }
+.rcs-item.on i { color: var(--primary); }
+.rcs-item.put { color: var(--primary); background: none; cursor: default; }
+.rcs-item.put i, .rcs-item.off i { visibility: hidden; }
+.rcs-item.off { color: var(--muted); text-decoration: line-through; }
+.rcs-item:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.rcs-form { display: flex; flex-direction: column; gap: 14px; padding: 14px 18px; }
+.rcs-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.rcs-top small { display: block; color: var(--primary); font-size: 12px; }
+.rcs-top b { font-size: 15px; }
+.rcs-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rcs-fields label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.rcs-fields .rcs-full { grid-column: 1 / -1; }
+.rcs-form input, .rcs-form select { min-width: 0; padding: 8px 10px; border: 1px solid var(--outline); border-radius: 8px; background: var(--surface); font: inherit; font-size: 14px; color: var(--ink); }
+.rcs-form input:focus-visible, .rcs-form select:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
+.rcs-qty { display: flex; }
+.rcs-qty input { flex: 1; border-radius: 8px 0 0 8px; }
+.rcs-qty select, .rcs-qty em { border-left: 0; border-radius: 0 8px 8px 0; }
+.rcs-qty em { padding: 8px 12px; border: 1px solid var(--outline); border-left: 0; background: var(--surface-variant); font-style: normal; color: var(--ink); }
+.rcs-foot { display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding-top: 12px; border-top: 1px solid var(--outline-variant); }
+.rcs-foot .rc-err { margin-right: auto; }
+.rcs-foot .btn { padding: 8px 16px; font-size: 14px; }
+.rcs-empty { margin: auto; color: var(--muted); }
 .rc-err { color: var(--up); font-size: 12px; }
+@media (max-width: 640px) { .rcs-body { grid-template-columns: 1fr; } .rcs-list { border-right: 0; border-bottom: 1px solid var(--outline-variant); } .rcs-head { flex-wrap: wrap; } }
 .edit-table .rc-item { min-width: 130px; } .edit-table .rc-name { min-width: 110px; }
 .rc-del { border: 0; background: none; color: var(--muted); font-size: 18px; }
 .receipt-edit.no-thumb { grid-template-columns: 1fr; }

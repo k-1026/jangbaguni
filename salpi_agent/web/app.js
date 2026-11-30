@@ -2140,15 +2140,15 @@ function stockGain(items, list) {
   return { added, skipped };
 }
 function stockGainHTML({ added, skipped }) {
-  // 한 줄: 제목 · 재료 알약들 · [재고 보기](오른쪽 끝), 좁으면 알약이 다음 줄로
-  // 못 알아본 줄은 맨 아래 이름 알약으로 (줄마다 고르기 칸을 두면 길고 들쭉날쭉) → 재료인 것만 눌러 그 아래 한 칸에서 고르기
+  // 위: 결과 한 줄 (글자만) · 아래(못 알아본 줄이 있을 때만): 왼쪽 목록에서 줄을 누르면 오른쪽 칸에서 재료로 넣기
   return `<div class="rc-stock">
-    <b class="rc-stock-title">${added.length ? "재고에 더했어요" : "재고에 더한 재료가 없어요"}</b>
-    ${added.map((a) => `<span class="rc-gain">${esc(a.name)} <b>+${qty(a.q, a.unit)}</b></span>`).join("")}
-    <button class="btn rc-stock-open" type="button">재고 보기</button>
-    ${skipped.length ? `<div class="rc-skip"><small>재료로 알아보지 못한 줄이에요 · 재료인 것만 눌러서 골라 주세요</small>
-      <div class="rc-chips">${skipped.map((n) => `<button type="button" class="rc-chip" data-raw="${esc(n)}">${esc(n)}</button>`).join("")}</div>
-      <div class="rc-skip-row rc-pop" hidden></div></div>` : ""}
+    <div class="rcs-head"><b class="rcs-title">${added.length ? "재고 반영 완료" : "재고에 더한 재료가 없어요"}</b>
+      <span class="rcs-gains">${added.map((a) => `<span class="rcs-g">${esc(a.name)} +${qty(a.q, a.unit)}</span>`).join("")}</span>
+      <button class="rcs-link rc-stock-open" type="button">재고 보기</button></div>
+    ${skipped.length ? `<div class="rcs-body">
+      <div class="rcs-list"><div class="rcs-list-head"><span>미인식 항목 (<b class="rcs-left">${skipped.length}</b>)</span><span>재료만 선택</span></div>
+        ${skipped.map((n) => `<button type="button" class="rcs-item" data-raw="${esc(n)}"><span>${esc(n)}</span><i aria-hidden="true">→</i></button>`).join("")}</div>
+      <div class="rcs-form"></div></div>` : ""}
   </div>`;
 }
 
@@ -2163,58 +2163,64 @@ function packGuess(raw) {
 // (영수증 고치기 PUT 이 바뀐 만큼 재고를 늘림 → 나중에 영수증을 지워도 재고가 맞게 빠짐)
 function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 영수증 {date, supplier, items}
   let queue = Promise.resolve();
-  const opts = `<option value="">재료 고르기</option>${[...(list || [])].sort((a, b) => a.name.localeCompare(b.name, "ko"))
-    .map((i) => `<option value="${i.id}" data-u="${esc(i.base_unit)}">${esc(i.name)}</option>`).join("")}<option value="new">✏️ 직접 입력</option>`;
-  const pop = box.querySelector(".rc-pop");
-  const closePop = () => { if (pop) pop.hidden = true; box.querySelectorAll(".rc-chip.on:not(.done)").forEach((c) => c.classList.remove("on")); };
-  box.onchange = (e) => {
-    const sel = e.target.closest(".rc-pick");
-    if (!sel) return;
-    const row = sel.closest(".rc-skip-row");
-    row.querySelector(".rc-in")?.remove();
-    if (!sel.value) return;
-    const isNew = sel.value === "new", g = packGuess(row.dataset.raw), u = sel.selectedOptions[0].dataset.u;
-    sel.insertAdjacentHTML("afterend", `<span class="rc-in">
-      ${isNew ? `<input class="rc-newname" maxlength="20" value="${esc(row.dataset.raw.replace(/\s*\d.*$/, "").trim())}" placeholder="품목 이름" aria-label="품목 이름">` : ""}
-      <input class="rc-qtyin" type="number" min="0" step="0.1" value="${isNew || g.unit === u ? +g.q.toFixed(3) : 1}" aria-label="양">
-      ${isNew ? `<select class="rc-unit" aria-label="단위">${["kg", "개", "모", "L"].map((x) => `<option${x === g.unit ? " selected" : ""}>${x}</option>`).join("")}</select>
-        <select class="rc-tab" aria-label="분류"><option value="">분류 고르기</option>${["야채", "과일", "수산물", "육류", "기타"].map((x) => `<option>${x}</option>`).join("")}</select>` : `<span>${esc(u)}</span>`}
-      <button type="button" class="btn primary rc-put">넣기</button><small class="rc-err" hidden></small></span>`);
+  const form = box.querySelector(".rcs-form");
+  if (!form) return;
+  const opts = `${[...(list || [])].sort((a, b) => a.name.localeCompare(b.name, "ko"))
+    .map((i) => `<option value="${i.id}" data-u="${esc(i.base_unit)}">${esc(i.name)}</option>`).join("")}<option value="new" selected>직접 입력</option>`;
+  const left = () => box.querySelectorAll(".rcs-item:not(.put):not(.off)");
+  const count = () => { box.querySelector(".rcs-left").textContent = left().length; };
+  // 오른쪽 칸: 고른 줄 이름 · [재료 ▾] · 직접 입력이면 재료명 · 수량/단위 · 분류
+  const open = (item) => {
+    box.querySelectorAll(".rcs-item.on").forEach((x) => x.classList.remove("on"));
+    count();
+    if (!item) { form.innerHTML = `<p class="rcs-empty">다 골랐어요</p>`; return; }
+    item.classList.remove("off");
+    item.classList.add("on");
+    form.dataset.raw = item.dataset.raw;
+    form.innerHTML = `<div class="rcs-top"><div><small>선택된 영수증 줄</small><b>${esc(item.dataset.raw)}</b></div>
+        <select class="rcs-pick" aria-label="재료 고르기">${opts}</select></div>
+      <div class="rcs-fields"></div>
+      <div class="rcs-foot"><small class="rc-err" hidden></small><button type="button" class="rcs-link rcs-skip">제외하기</button><button type="button" class="btn primary rcs-put">재고에 넣기</button></div>`;
+    fields();
   };
+  const fields = () => {
+    const sel = form.querySelector(".rcs-pick"), isNew = sel.value === "new", g = packGuess(form.dataset.raw), u = sel.selectedOptions[0].dataset.u;
+    form.querySelector(".rcs-fields").innerHTML = `
+      ${isNew ? `<label class="rcs-full">재료명<input class="rcs-name" maxlength="20" value="${esc(form.dataset.raw.replace(/\s*\d.*$/, "").trim())}"></label>` : ""}
+      <label>수량 / 단위<span class="rcs-qty"><input class="rcs-q" type="number" min="0" step="0.1" value="${isNew || g.unit === u ? +g.q.toFixed(3) : 1}">${isNew
+        ? `<select class="rcs-unit" aria-label="단위">${["kg", "개", "모", "L"].map((x) => `<option${x === g.unit ? " selected" : ""}>${x}</option>`).join("")}</select>` : `<em>${esc(u)}</em>`}</span></label>
+      ${isNew ? `<label>분류<select class="rcs-tab"><option value="">분류 고르기</option>${["야채", "과일", "수산물", "육류", "기타"].map((x) => `<option>${x}</option>`).join("")}</select></label>` : ""}`;
+  };
+  box.onchange = (e) => { if (e.target.closest(".rcs-pick")) fields(); };
   box.onclick = async (e) => {
-    const chip = e.target.closest(".rc-chip:not(.done)");
-    if (chip) {   // 알약을 누르면 그 아래 한 칸에서 고르기 (다른 알약을 누르면 그걸로 바뀜)
-      closePop();
-      chip.classList.add("on");
-      pop.dataset.raw = chip.dataset.raw;
-      pop.innerHTML = `<b class="nm">${esc(chip.dataset.raw)}</b><select class="rc-pick" aria-label="${esc(chip.dataset.raw)} 재료 고르기">${opts}</select>
-        <button type="button" class="rc-close">닫기</button>`;
-      pop.hidden = false;
-      pop.querySelector(".rc-pick").focus();
-      return;
+    const item = e.target.closest(".rcs-item:not(.put)");
+    if (item) return open(item);
+    const cur = box.querySelector(".rcs-item.on");
+    if (e.target.closest(".rcs-skip")) {   // 재료 아님: 목록에서 줄 긋고 다음 줄로 (서버엔 그대로 · 다시 누르면 되살림)
+      cur.classList.add("off");
+      return open(left()[0]);
     }
-    if (e.target.closest(".rc-close")) return closePop();
-    const btn = e.target.closest(".rc-put");
+    const btn = e.target.closest(".rcs-put");
     if (!btn) return;
-    const row = btn.closest(".rc-skip-row"), sel = row.querySelector(".rc-pick"), err = row.querySelector(".rc-err");
-    const q = parseFloat(row.querySelector(".rc-qtyin").value);
+    const sel = form.querySelector(".rcs-pick"), err = form.querySelector(".rc-err"), raw = cur.dataset.raw;
+    const q = parseFloat(form.querySelector(".rcs-q").value);
     if (!(q > 0)) { err.textContent = "양을 0보다 크게 넣어 주세요"; err.hidden = false; return; }
-    const tab = row.querySelector(".rc-tab")?.value;   // 직접 입력: 분류는 사장님이 꼭 고름 (재고 창 탭 · 나중에 못 바꿔서 기타로 몰래 들어가지 않게)
+    const tab = form.querySelector(".rcs-tab")?.value;   // 직접 입력: 분류는 사장님이 꼭 고름 (재고 창 탭 · 나중에 못 바꿔서 기타로 몰래 들어가지 않게)
     if (sel.value === "new" && !tab) { err.textContent = "분류를 골라 주세요"; err.hidden = false; return; }
     btn.disabled = true; err.hidden = true;
     let id = +sel.value, name = sel.selectedOptions[0].textContent, unit = sel.selectedOptions[0].dataset.u;
     if (sel.value === "new") {   // 재고 창 '새 재료 만들기'와 같음 (같은 이름이 있으면 그걸 씀) — 재료 번호가 있어야 해서 이것만 기다림
-      try { ({ item_id: id, item: name, unit } = await sendJSON("/api/inventory/item", "POST", { name: row.querySelector(".rc-newname").value, unit: row.querySelector(".rc-unit").value, tab })); }
+      try { ({ item_id: id, item: name, unit } = await sendJSON("/api/inventory/item", "POST", { name: form.querySelector(".rcs-name").value, unit: form.querySelector(".rcs-unit").value, tab })); }
       catch (ex) { btn.disabled = false; err.textContent = ex.message; err.hidden = false; return; }
     }
-    const line = saved.items.find((x) => x.raw_name === row.dataset.raw && !x.item_id);
+    const line = saved.items.find((x) => x.raw_name === raw && !x.item_id);
     if (!line) { btn.disabled = false; err.textContent = "영수증에서 이 줄을 찾지 못했어요"; err.hidden = false; return; }
-    // 화면 먼저: 알약 ✓ · 위 '재고에 더했어요' 알약 하나 더 (서버 저장은 원가율을 두 번 계산해 몇 초 걸려서 뒤에서)
-    const pill = [...box.querySelectorAll(".rc-chip")].find((c) => c.dataset.raw === row.dataset.raw), was = pill?.textContent;
-    box.querySelector(".rc-stock-open").insertAdjacentHTML("beforebegin", `<span class="rc-gain">${esc(name)} <b>+${qty(q, unit)}</b></span>`);
-    const gain = box.querySelector(".rc-stock-open").previousElementSibling;
-    if (pill) { pill.classList.add("on", "done"); pill.textContent = `✓ ${name} +${qty(q, unit)}`; }
-    pop.hidden = true;
+    // 화면 먼저: 목록 줄 ✓ · 위 결과 줄에 하나 더 · 다음 줄 열기 (서버 저장은 원가율을 두 번 계산해 몇 초 걸려서 뒤에서)
+    box.querySelector(".rcs-gains").insertAdjacentHTML("beforeend", `<span class="rcs-g">${esc(name)} +${qty(q, unit)}</span>`);
+    const gain = box.querySelector(".rcs-gains").lastElementChild, label = cur.querySelector("span");
+    cur.classList.add("put");
+    label.textContent = `✓ ${name} +${qty(q, unit)}`;
+    open(left()[0]);
     const before = { item_id: line.item_id, qty_base: line.qty_base };
     Object.assign(line, { item_id: id, qty_base: q });
     // 방금 저장한 영수증 내용(saved)을 그대로 고쳐 보냄 (다시 불러오지 않음). 여러 개를 빨리 눌러도 차례대로 저장
@@ -2222,10 +2228,13 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
       .catch((ex) => {   // 실패하면 되돌림
         Object.assign(line, before);
         gain.remove();
-        if (pill) { pill.classList.remove("on", "done"); pill.textContent = was; }
-        alert(`${row.dataset.raw}: 재고에 넣지 못했어요. ${ex.message}`);
+        cur.classList.remove("put");
+        label.textContent = raw;
+        count();
+        alert(`${raw}: 재고에 넣지 못했어요. ${ex.message}`);
       });
   };
+  open(left()[0]);
 }
 
 function renderReceiptEdit() {

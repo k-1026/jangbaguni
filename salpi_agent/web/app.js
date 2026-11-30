@@ -2036,6 +2036,7 @@ async function readReceipt(blob) {
   const box = $("#receiptResult");
   $("#receiptStart").hidden = true;
   box.innerHTML = `<div class="reading"><div class="spinner"></div><b>분석 중</b></div>`;
+  window.SalpiNative?.keepAwake(true);   // 안드로이드 앱: 분석하는 동안 화면이 꺼지지 않게
   try {
     let image, skipped = 0;
     if (Array.isArray(blob)) image = stitch(blob);
@@ -2051,7 +2052,7 @@ async function readReceipt(blob) {
   } catch (e) {
     box.innerHTML = `<p class="rc-warn">${esc(e.message)}</p><button class="btn" id="receiptAgain">다시 하기</button>`;
     $("#receiptAgain").onclick = resetReceipt;
-  }
+  } finally { window.SalpiNative?.keepAwake(false); }
 }
 
 function resetReceipt() {
@@ -3253,6 +3254,7 @@ async function send(text) {
   text = text.trim();
   if (!text || busy) return;
   busy = true;
+  window.SalpiNative?.keepAwake(true);   // 안드로이드 앱: 답을 받는 동안 화면이 꺼지지 않게
   document.querySelectorAll("#quick button").forEach((b) => (b.disabled = true));
   addMsg("me", text);
   const typing = addMsg("bot", "살피가 살펴보는 중이에요…");
@@ -3300,6 +3302,7 @@ async function send(text) {
     addMsg("bot", e.friendly ? e.message : "연결이 끊겼어요. 잠시 뒤 다시 물어봐 주세요.");
   }
   busy = false;
+  window.SalpiNative?.keepAwake(false);
   document.querySelectorAll("#quick button").forEach((b) => (b.disabled = false));
 }
 $("#quick").addEventListener("click", (e) => {
@@ -4218,10 +4221,79 @@ async function mySub() {
   return reg ? reg.pushManager.getSubscription() : null;
 }
 
+// 안드로이드 앱(Capacitor)은 웹 푸시 대신 Firebase(FCM) 알림 — 앱이 이 웹사이트를 그대로 띄우므로 여기서 연결함
+const NATIVE_APP = !!window.Capacitor?.isNativePlatform?.();
+const FCM_KEY = "salpi_fcm_token";   // 이 기기가 서버에 맡긴 알림 표
+let fcmWait = null;   // register() 뒤 'registration' 이벤트로 오는 표를 기다리는 중
+const nativePush = () => {
+  const C = window.Capacitor;
+  if (C.Plugins?.PushNotifications) return C.Plugins.PushNotifications;
+  return new Proxy({}, { get: (_t, m) => m === "addListener"
+    ? (ev, cb) => { C.nativeCallback("PushNotifications", "addListener", { eventName: ev }, cb); return Promise.resolve({ remove() {} }); }
+    : (o) => C.nativePromise("PushNotifications", m, o || {}) });
+};
+if (NATIVE_APP) {
+  const P = nativePush();
+  P.addListener("registration", ({ value }) => {
+    if (fcmWait) { fcmWait.res(value); fcmWait = null; return; }
+    const t = readLogin()?.access_token, old = localStorage.getItem(FCM_KEY);
+    if (value && old && value !== old && t) authCall("/api/push/fcm/subscribe", { token: t, body: { token: value } }).then(() => localStorage.setItem(FCM_KEY, value)).catch(() => {});
+  });
+  P.addListener("registrationError", (e) => { fcmWait?.rej(new Error(`휴대폰이 알림 표를 주지 않았어요 (${e?.error || "알 수 없음"})`)); fcmWait = null; });
+  P.addListener("pushNotificationActionPerformed", ({ notification }) => location.assign(/store/.test(notification?.data?.url || "") ? "/?page=store" : "/"));
+  if (localStorage.getItem(FCM_KEY)) P.checkPermissions().then((r) => r.receive === "granted" && P.register()).catch(() => {});
+}
+
+async function showNativePush(box, token) {
+  const P = nativePush();
+  let st, perm;
+  try { [st, perm] = await Promise.all([authCall("/api/push/status", { method: "GET", token }), P.checkPermissions()]); }
+  catch (e) { box.innerHTML = `<p class="muted small">${esc(e.message)}</p>`; return; }
+  const on = perm.receive === "granted" && !!localStorage.getItem(FCM_KEY) && st.fcm_devices > 0;
+  box.innerHTML = on ? `
+    <div class="toggle-row"><span><b>앱 알림 켜짐</b><small>${st.last_sent ? `마지막 알림 ${esc(st.last_sent.replace("T", " "))}` : "매일 아침 시세 알림이 이 기기로 와요"}${st.devices > 1 ? ` · 기기 ${st.devices}대` : ""}</small></span>
+      <button class="btn" id="pushOff" type="button">끄기</button></div>
+    <div class="toggle-row"><span><b>지금 보내 보기</b><small id="pushMsg">이 계정의 기기로 지금 알림을 보내요</small></span>
+      <button class="btn" id="pushTest" type="button">보내기</button></div>`
+    : perm.receive === "denied"
+      ? `<p class="rc-warn">알림이 막혀 있어요. 휴대폰 설정 → 앱 → 살피 → 알림을 허용해 주세요.</p>`
+      : `<div class="toggle-row"><span><b>앱 알림</b><small>매일 아침 시세 알림을 휴대폰 알림으로 받아요.</small></span>
+          <button class="btn primary" id="pushOn" type="button" ${st.fcm_ready ? "" : "disabled"}>알림 켜기</button></div>`;
+  if ($("#pushOn")) $("#pushOn").onclick = async () => {
+    try {
+      let r = perm.receive;
+      if (r !== "granted") r = (await P.requestPermissions()).receive;
+      if (r !== "granted") return showAppPush();
+      await P.createChannel({ id: "salpi_alerts", name: "시세 알림", description: "매일 아침 내 메뉴 재료 시세 · 원가율", importance: 4, visibility: 1 }).catch(() => {});
+      const tok = await new Promise((res, rej) => {
+        const t = setTimeout(() => { fcmWait = null; rej(new Error("휴대폰이 알림 표를 주지 않았어요. 잠시 뒤 다시 켜 주세요")); }, 20000);
+        fcmWait = { res: (v) => { clearTimeout(t); res(v); }, rej: (e) => { clearTimeout(t); rej(e); } };
+        P.register().catch((e) => fcmWait?.rej(e));
+      });
+      await authCall("/api/push/fcm/subscribe", { token, body: { token: tok } });
+      localStorage.setItem(FCM_KEY, tok);
+      showAppPush();
+    } catch (e) { box.insertAdjacentHTML("beforeend", `<p class="rc-warn">앱 알림을 켜지 못했어요: ${esc(e.message)}</p>`); }
+  };
+  if ($("#pushOff")) $("#pushOff").onclick = async () => {
+    try { await authCall("/api/push/fcm/unsubscribe", { token, body: { token: localStorage.getItem(FCM_KEY) } }); } catch (e) { /* 이미 꺼짐 */ }
+    await P.unregister().catch(() => {});
+    localStorage.removeItem(FCM_KEY);
+    showAppPush();
+  };
+  if ($("#pushTest")) $("#pushTest").onclick = async () => {
+    const msg = $("#pushMsg");
+    msg.textContent = "보내는 중이에요";
+    try { const r = await authCall("/api/push/test", { token }); msg.textContent = `보냈어요 (기기 ${r.sent}대). 휴대폰 알림을 확인해 주세요`; }
+    catch (e) { msg.textContent = e.message; }
+  };
+}
+
 // 마이페이지 › 설정 › "살피 앱 · 알림"
 async function showAppPush() {
   const box = $("#appBody"), token = readLogin()?.access_token;
   if (!box) return;
+  if (NATIVE_APP) return showNativePush(box, token);
   const install = IS_APP ? `<div class="toggle-row"><span><b>살피 앱</b><small>홈 화면 앱으로 쓰고 있어요</small></span><span class="perm-on">설치됨</span></div>`
     : installPrompt ? `<div class="toggle-row"><span><b>앱 설치</b><small>살피를 휴대폰에 앱으로 설치해요</small></span>
         <button class="btn primary" id="appInstall" type="button">앱 설치</button></div>`

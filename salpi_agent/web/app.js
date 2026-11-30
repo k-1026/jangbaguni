@@ -4443,8 +4443,8 @@ async function loadMyItems() {
   } catch (e) { myItems = null; }
   if (overview.length) deliverAlerts();
 }
-// 원가율 알림 (서버 store/cost_alert.py, GET /api/cost-alerts): 시세가 바뀌어 다시 계산한 원가율이 40%를 넘거나 넘을 예정 · 오름 · 내려옴
-// → 시세 알림과 같은 종 · 챗봇 · 크롬 알림 목록에 섞어 보여 줌, 누르면 메뉴별 원가율
+// 원가율 알림 (서버 store/cost_alert.py, GET /api/cost-alerts): 시세가 바뀌어 다시 계산한 원가율이 고른 기준을 넘거나 넘을 예정 · 오름 · 내려옴
+// → 위쪽 종에만 (챗봇 말풍선 · 크롬 알림에서는 뺌, spec F17), 누르면 메뉴별 원가율
 let costAlerts = [];
 async function loadCostAlerts() {
   if (!SIGNED_IN) return;
@@ -4463,7 +4463,9 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 const alertPrefs = () => ({ ...DEFAULT_PREFS, ...load(ALERT_PREFS_KEY, {}) });
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b); };
-let delivered = [];   // 지금 챗봇 창에 있는 알림 [{id, text}]
+let delivered = [];   // 종에 있는 알림 [{id, text}] (원가율 알림은 종에만)
+const inChat = (a) => a.kind !== "원가율";
+const chatAlertIds = () => delivered.filter(inChat).map((a) => a.id);
 
 function buildAlerts() {
   if (!overview.length) return [];
@@ -4524,7 +4526,7 @@ function deliverAlerts() {
   document.querySelectorAll("#chatBody .msg.alert").forEach((el) => el.remove());
   if (list.length && !body.children.length) addMsg("bot", "사장님, 오늘 대구 시세 살펴왔어요.\n아래 버튼을 누르거나 편하게 물어보세요.");
   const read = new Set(load(ALERT_READ_KEY, []));
-  for (const a of list) {
+  for (const a of list.filter(inChat)) {
     const el = addMsg("bot", a.text);
     el.classList.add("alert");
     el.dataset.alertId = a.id;
@@ -4533,7 +4535,7 @@ function deliverAlerts() {
     el.title = a.href ? "누르면 메뉴별 원가율로 넘어가요" : "누르면 자세한 시세로 넘어가요";
   }
   delivered = list;
-  if (chatEl.classList.contains("open")) markAlertsRead();
+  if (chatEl.classList.contains("open")) markAlertsRead(chatAlertIds());
   updateBadges();
   renderBell();
   notifyAlerts();
@@ -4544,7 +4546,7 @@ const ALERT_NOTIFIED_KEY = "salpi_alert_notified";
 function notifyAlerts() {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const read = new Set(load(ALERT_READ_KEY, [])), shown = new Set(load(ALERT_NOTIFIED_KEY, []));
-  const fresh = delivered.filter((a) => !read.has(a.id) && !shown.has(a.id)).slice(0, 3);
+  const fresh = delivered.filter((a) => inChat(a) && !read.has(a.id) && !shown.has(a.id)).slice(0, 3);
   for (const a of fresh) {
     try { new Notification(`살피 ${a.kind || "시세"} 알림`, { body: a.text.split("\n")[0], icon: "/static/img/salpi_face.png", tag: a.id }); } catch (e) {}
     shown.add(a.id);

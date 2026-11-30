@@ -2322,7 +2322,7 @@ function askDate(date) {
     <p class="praise-msg" id="dateAskTitle">영수증 날짜가 맞나요?</p>
     <p class="date-ask-day${d ? "" : " none"}">${shown}</p>
     ${d ? "" : `<p class="praise-best">이대로 저장하면 오늘 날짜로 들어가요</p>`}
-    <div class="date-ask-btns"><button class="btn" type="button" data-a="0">고칠게요</button><button class="btn primary" type="button" data-a="1">맞아요, 저장</button></div></div>`;
+    <div class="date-ask-btns"><button class="btn" type="button" data-a="0">고칠게요</button><button class="btn primary" type="button" data-a="1">저장</button></div></div>`;
   document.body.append(pop);
   pop.querySelector("[data-a='1']").focus();
   return new Promise((done) => {

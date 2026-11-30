@@ -277,11 +277,8 @@ button.chip:hover { background: #F7FAF3; }
 /* 판매율 분석 잠금: 카드 안에 그대로 놓는 같은 안내 (내일 준비 · 메뉴별 원가율 칸) */
 /* 판매율 분석 잠금: 가짜 예시를 흐리게 깔고 위에 안내 (내일 준비 칸만 안내창, 원가율 칸은 한 줄) */
 .sales-locked { position: relative; min-height: 220px; }
-.lock-fake { display: grid; gap: 14px; padding: 8px 4px; filter: blur(6px); pointer-events: none; user-select: none; }
-.lock-fake div { display: grid; grid-template-columns: 110px 1fr 48px; align-items: center; gap: 12px; font-size: 16px; }
-.lock-fake span { height: 26px; border-radius: 8px; background: var(--surface-variant); }
-.lock-fake i { display: block; height: 100%; border-radius: 8px; background: var(--primary); opacity: .55; }
-.lock-fake em { font-style: normal; font-weight: 800; font-size: 20px; text-align: right; }
+.lock-fake { filter: blur(12px); opacity: .6; pointer-events: none; user-select: none; }
+.sales-locked .receipt-lock { background: rgba(238, 245, 230, .35); }
 .sales-locked .lock-mini { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 12px 22px; border-radius: 999px;
   background: var(--surface); box-shadow: 0 4px 16px rgba(0,0,0,.12); font-size: 16px; font-weight: 800; color: var(--ink); white-space: nowrap; }
 .section-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }

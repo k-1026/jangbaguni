@@ -384,13 +384,19 @@ function loadFail(what, e) {
 // 기간은 서버(account/trial.py, feature=sales)가 판매를 처음 올린 날부터 30일로 셈
 // 안내창은 맨 위(내일 준비) 한 번만, 아래 메뉴별 원가율은 흐리게만 + 한 줄 안내 (같은 창이 두 번 뜨면 헷갈려서)
 // 뒤에 깔리는 건 가짜 예시 (잠기면 서버가 진짜 숫자를 안 보냄 → F12로 흐림을 걷어도 진짜 숫자는 없음)
-const SALES_FAKE = `<div class="lock-fake" aria-hidden="true">${[["김치찌개", 32, 80], ["된장찌개", 24, 62], ["제육볶음", 18, 48], ["김치볶음밥", 12, 34]]
-  .map(([m, n, w]) => `<div><b>${m}</b><span><i style="width:${w}%"></i></span><em>${n}</em></div>`).join("")}</div>`;
-const SALES_LOCK = `<div class="sales-locked">${SALES_FAKE}<div class="receipt-lock"><div class="lock-panel">
+// 진짜 화면과 같은 칸 모양(메뉴 카드 · 원가율 카드)에 예시 숫자만 넣음
+const DEMAND_FAKE = `<div class="lock-fake" aria-hidden="true"><div class="dm-cards">${[["김치찌개", 32, "up", "평소 +4"], ["된장찌개", 24, "", "평소 수준"],
+  ["제육볶음", 18, "down", "평소 −3"], ["김치볶음밥", 12, "", "평소 수준"], ["순두부찌개", 15, "up", "평소 +2"], ["비빔밥", 10, "", "평소 수준"], ["떡볶이", 9, "down", "평소 −1"], ["오징어볶음", 7, "", "평소 수준"]].map(([m, n, c, t]) => `<div class="demand-item"><div class="order-row dm-card">
+    <span class="dm-name">${m}</span><b class="dm-num">${n}<small>그릇</small></b><span class="demand-chip ${c}">${t}</span></div></div>`).join("")}</div></div>`;
+const COST_FAKE = `<div class="lock-fake" aria-hidden="true"><div class="cost-cards">${[["김치찌개", 32.5, "ok", "괜찮아요", 9000, 2925], ["제육볶음", 43.1, "high", "높아요", 11000, 4741]]
+  .map(([m, v, tone, verdict, price, cost]) => `<article class="cost-card ${tone}"><div class="cost-menu-row"><h3 class="cost-menu">${m}</h3></div>
+    <dl class="cost-stats"><div class="cost-main"><dt>원가율 <span class="cost-verdict">${verdict}</span></dt><dd>${v}<em>%</em></dd></div>
+      <div><dt>판매가</dt><dd>${won(price)}</dd></div><div><dt>1인분 재료비</dt><dd>${won(cost)}</dd></div><div><dt>남는 금액</dt><dd>${won(price - cost)}</dd></div></dl></article>`).join("")}</div></div>`;
+const SALES_LOCK = `<div class="sales-locked">${DEMAND_FAKE}<div class="receipt-lock"><div class="lock-panel">
     <p class="lock-title">무료 체험이 끝났어요</p>
     <p class="lock-sub">살피 플러스로 내일 준비, 메뉴별 원가율을 <b>무제한</b> 써 보세요</p>
     <button class="lock-btn sales-sub-btn" type="button">월 19,900원으로 구독하기</button></div></div></div>`;
-const SALES_LOCK_MINI = `<div class="sales-locked">${SALES_FAKE}<p class="lock-mini">위에서 구독하면 같이 열려요</p></div>`;
+const SALES_LOCK_MINI = `<div class="sales-locked">${COST_FAKE}<p class="lock-mini">위에서 구독하면 같이 열려요</p></div>`;
 function showSalesLock() {
   $("#storeBasis").textContent = "";
   $("#menuForecast").innerHTML = SALES_LOCK;

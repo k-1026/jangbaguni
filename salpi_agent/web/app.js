@@ -2085,16 +2085,23 @@ function stitch(pages) {
 async function readReceipt(blob) {
   const box = $("#receiptResult");
   $("#receiptStart").hidden = true;
-  box.innerHTML = `<div class="reading"><div class="spinner"></div><b>분석 중</b></div>`;
+  // 읽는 동안 지금 무엇을 하는지 단계로 보여 줌 (서버 한 번 요청이라 사진 준비 뒤로는 시간에 맞춰 넘김. 보통 5초 안팎)
+  box.innerHTML = `<div class="reading"><div class="spinner"></div><b id="rcStep">사진을 준비하는 중이에요</b>
+    <p class="muted small">보통 10초 안에 끝나요</p></div>`;
+  const step = (t) => { const el = $("#rcStep"); if (el) el.textContent = t; };
+  const timers = [];
   try {
     let image, skipped = 0;
     if (Array.isArray(blob)) image = stitch(blob);
     else if (isPdf(blob)) ({ image, skipped } = await pdfToImage(blob));
     else image = await shrink(blob);
     receipt = { image, mime: "image/jpeg" };
+    step("영수증 글자를 읽는 중이에요");
+    timers.push(setTimeout(() => step("재료 이름을 맞추는 중이에요"), 3500), setTimeout(() => step("거의 다 됐어요. 조금만 기다려 주세요"), 12000));
     // 로그인 표를 같이 보내면 서버가 무료 횟수를 셈 (다 썼으면 402 → 영수증 분석 칸을 가림)
     try { receipt.data = await authCall("/api/receipt/read", { token: readLogin()?.access_token, body: { image, mime: "image/jpeg" } }); }
     catch (e) { if (e.status === 402) { setTrial({ locked: true, left: 0 }); resetReceipt(); return; } throw e; }
+    finally { timers.forEach(clearTimeout); }
     if (receipt.data.trial) setTrial(receipt.data.trial);
     receipt.data.skipped_pages = skipped;
     renderReceiptEdit();
@@ -2171,12 +2178,19 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
                qty_base: parseFloat(tr.querySelector(".rc-qty").value) || null, amount: parseFloat(tr.querySelector(".rc-amount").value) || null };
     });
     btn.disabled = true; btn.textContent = "저장하는 중";
+    // 서버가 저장한 뒤 원가율까지 다시 계산해서 5초쯤 걸림 → 서버로 보낸 뒤(go) 조금 지나면 '원가율 다시 계산하는 중'으로
+    let stepTimer;
+    const go = () => {
+      btn.textContent = "저장하는 중";
+      clearTimeout(stepTimer);
+      stepTimer = setTimeout(() => { if (btn.isConnected && btn.disabled) btn.textContent = "원가율 다시 계산하는 중"; }, 2500);
+    };
     try {
-      await onSave({ date: box.querySelector(".rc-date").value || null, supplier: box.querySelector(".rc-supplier").value || null, items });
+      await onSave({ date: box.querySelector(".rc-date").value || null, supplier: box.querySelector(".rc-supplier").value || null, items }, go);
     } catch (e) {
       btn.disabled = false; btn.textContent = saveLabel;
       alert(e.message);
-    }
+    } finally { clearTimeout(stepTimer); }
   };
 }
 
@@ -2294,13 +2308,14 @@ function renderReceiptEdit() {
   const list = receipt.data.items_list;
   receiptEditor($("#receiptResult"), receipt.data, {
     image: receipt.image, onCancel: resetReceipt, stockHint: true,
-    onSave: async (v) => {
+    onSave: async (v, go) => {
       // 날짜를 못 읽었거나 잘못 읽었어도 그대로 저장되지 않게, 저장 전에 한 번 보여 주고 확인
       if (!(await askDate(v.date))) {
         const btn = $("#receiptResult .rc-save");
         btn.disabled = false; btn.textContent = "저장";
         return $("#receiptResult .rc-date").focus();
       }
+      go();   // 날짜 확인 뒤부터 '저장하는 중 → 원가율 다시 계산하는 중'
       const r = await sendJSON("/api/receipt/save", "POST", { image: receipt.image, mime: receipt.mime, ...v });
       resetReceipt();
       $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 아래 메뉴별 원가율이 새로 계산됐어요.</p>${stockGainHTML(stockGain(v.items, list))}`;
@@ -2565,6 +2580,7 @@ let menuFetch = null;
 function menusStale() {
   menuFetch = getJSON("/api/menus").catch(() => null);
 }
+if (STORE_VIEW) menusStale();   // 나의 가게를 열자마자 받기 시작 (원가율 칸을 기다리지 않고) → 페이지를 열고 바로 [수정]을 눌러도 덜 기다림
 async function openMenuEditor(menuId) {
   const modal = $("#menuModal"), box = $("#menuModalBody");
   box.innerHTML = `<div class="reading"><div class="spinner"></div><b>메뉴를 불러오는 중이에요</b></div>`;
@@ -3918,7 +3934,8 @@ function editReceiptView(id, d) {
   receiptEditor($("#rcModalEditor"), data, {
     thumb: false, badge: "고치고 저장하면 원가율을 다시 계산해요", saveLabel: "고친 내용 저장",
     onCancel: () => showReceiptView(id, d),
-    onSave: async (v) => {
+    onSave: async (v, go) => {
+      go();
       const r = await sendJSON(`/api/receipt/${id}`, "PUT", v);
       closeReceipt();
       // 마이페이지 '나의 영수증'에서 고쳤으면 그 목록도 새로 (지울 때와 같게)

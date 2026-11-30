@@ -46,11 +46,6 @@ from price import seoul_history as SH
 KST = timezone(timedelta(hours=9))
 BUCKET = "models"
 PROMOTE_OPP = 0.3            # 정반대가 이만큼(%p) 이상 줄어야 교체
-# 방향을 말하는 기준(확신 %)을 종류마다 매일 스스로 고름 (11/27 피드백 "정답률 80%"): 검증 1년(시험 아님)에서
-# 말한 방향이 TARGET_HIT% 맞는 가장 낮은 기준. 그래도 예측의 MIN_SHARE% 이상은 방향을 말함 (너무 말을 아끼지 않게)
-TARGET_HIT = 80.0
-MIN_SHARE = 10.0
-SURE_GRID = [x / 2 for x in range(8, 31)]   # 4.0 ~ 15.0%, 0.5 간격
 RANGE_Q = 70                 # 예상 범위 = 지난 1년 오차의 70% 지점 (범위 적중 70% 목표)
 EXPERIMENTS_PER_DAY = 2
 FREEZE_DATE = os.getenv("MODEL_FREEZE_DATE", "2026-12-02")   # 빈 값이면 확정 없이 매일 교체
@@ -181,39 +176,17 @@ def build_rows(series, weather, kind):
 # 2 · 4. 학습 · 시험
 # ---------------------------------------------------------------
 
-def _cls(x, t=FM.BAND):
-    return np.where(x >= t, 1, np.where(x <= -t, -1, 0))
-
-
-def calibrate(pred, act):
-    """검증 자료로 방향을 말하는 기준 고르기 → (기준 %, 검증 정답률, 검증 말한 비율).
-    정답률 TARGET_HIT 이상인 가장 낮은 기준, 없으면 말한 비율 MIN_SHARE 이상 중 정답률이 가장 높은 기준."""
-    p, a, tried = _cls(pred), _cls(act), []
-    for t in SURE_GRID:
-        sure = np.abs(pred) >= t
-        share = float(sure.mean() * 100)
-        if share < MIN_SHARE:
-            break
-        hit = float((p[sure] == a[sure]).mean() * 100)
-        tried.append((hit, t, share))
-        if hit >= TARGET_HIT:
-            break
-    if not tried:
-        return FM.CONFIDENT_PCT, None, None
-    hit, t, share = tried[-1] if tried[-1][0] >= TARGET_HIT else max(tried)
-    return t, round(hit, 1), round(share, 1)
-
-
-def score(pred, act, half, sure_pct=FM.CONFIDENT_PCT):
-    p, a = _cls(pred), _cls(act)
-    sure = np.abs(pred) >= sure_pct   # 화면이 "오를 · 내릴" 이라고 말하는 예측
+def score(pred, act, half):
+    cls = lambda x, t=FM.BAND: np.where(x >= t, 1, np.where(x <= -t, -1, 0))
+    p, a = cls(pred), cls(act)
+    sure = np.abs(pred) >= FM.CONFIDENT_PCT   # 화면이 "오를 · 내릴" 이라고 말하는 예측
     return {"n": int(len(act)), "opposite_pct": round(float(((p * a) == -1).mean() * 100), 2),
             "mae_pp": round(float(np.abs(pred - act).mean()), 3),
             "range_hit_pct": round(float((np.abs(act - pred) <= half).mean() * 100), 1),
             "direction_hit_pct": round(float((p == a).mean() * 100), 1),   # 참고용 (판단에는 안 씀)
-            # 화면 기준: 확신(±sure_pct) 있을 때만 방향을 말함 → 말한 방향의 정답률 · 말한 비율
+            # 화면 기준: 확신(±CONFIDENT_PCT) 있을 때만 방향을 말함 → 말한 방향의 정답률 · 말한 비율
             "stated_hit_pct": round(float((p[sure] == a[sure]).mean() * 100), 1) if sure.any() else None,
-            "stated_share_pct": round(float(sure.mean() * 100), 1), "confident_pct": sure_pct}
+            "stated_share_pct": round(float(sure.mean() * 100), 1)}
 
 
 class Data:
@@ -269,20 +242,17 @@ def evaluate(D, cfg):
     probe = _gbdt(cfg).fit(*D.train(D.fit, cfg), X[D.val], D.y[D.val])
     n = max(probe.best_iteration, 20)
     m = _gbdt(cfg, n).fit(*D.train(D.pre, cfg))
-    val_pred = probe.predict(X[D.val])
-    half_val, half_all = D.half_by_item(np.abs(D.y[D.val] - val_pred), D.val)
-    sure_pct, val_hit, val_share = calibrate(val_pred, D.y[D.val])   # 시험 답은 보지 않고 고름
+    half_val, half_all = D.half_by_item(np.abs(D.y[D.val] - probe.predict(X[D.val])), D.val)
     pred = m.predict(X[D.test])
     half = np.array([half_val[D.names[i]] for i in D.item[D.test]])
     per_item = {}
     for i, name in enumerate(D.names):
         k = D.item[D.test] == i
         if k.sum() >= 20:
-            per_item[name] = score(pred[k], D.y[D.test][k], half[k], sure_pct)
+            per_item[name] = score(pred[k], D.y[D.test][k], half[k])
     imp = m.importance(len(cfg["features"]))
     tot = imp.sum() or 1
-    metrics = {**score(pred, D.y[D.test], half, sure_pct), "val_stated_hit_pct": val_hit, "val_stated_share_pct": val_share}
-    return {"n_rounds": n, "metrics": metrics, "items": per_item,
+    return {"n_rounds": n, "metrics": score(pred, D.y[D.test], half), "items": per_item,
             "importance": {f: round(float(v / tot * 100)) for f, v in sorted(zip(cfg["features"], imp), key=lambda x: -x[1])},
             "test_abs_resid": np.abs(D.y[D.test] - pred), "seconds": round(time.time() - t)}
 
@@ -404,7 +374,7 @@ def deploy_blob(D, kind, cfg, res, formula, series):
     m = res["metrics"]
     return {
         # ai-week-…: 목표가 '다음 주 평균'인 모델 (forecast_log 가 이 이름을 보고 다음 주 평균으로 채점)
-        "version": f"ai-week-{FM.KINDS[kind]}-{t:%Y%m%d}", "kind": kind, "target": "week", "confident_pct": m.get("confident_pct", FM.CONFIDENT_PCT), "trained_at": datetime.now(KST).isoformat(timespec="seconds"),
+        "version": f"ai-week-{FM.KINDS[kind]}-{t:%Y%m%d}", "kind": kind, "target": "week", "confident_pct": FM.CONFIDENT_PCT, "trained_at": datetime.now(KST).isoformat(timespec="seconds"),
         "config": cfg, "features": cfg["features"], "n_rounds": res["n_rounds"], "items": D.names,
         "booster": final.export(), "season": season, "range_half_pct": half, "range_half_pct_all": half_all,
         "metrics": m, "formula_metrics": formula, "test_period": D.period, "train_rows": int(len(D.y)),
@@ -476,7 +446,7 @@ def run_kind(kind, series, weather, past_all, upload):
 
 def fmt(m):
     return (f"정반대 {m['opposite_pct']:5.1f}% · 평균 오차 {m['mae_pp']:5.2f}%p · 범위 적중 {m['range_hit_pct']:5.1f}% · "
-            f"말한 방향 {m.get('stated_hit_pct')}% (예측의 {m.get('stated_share_pct')}%, 기준 ±{m.get('confident_pct')}%)")
+            f"말한 방향 {m.get('stated_hit_pct')}% (예측의 {m.get('stated_share_pct')}%)")
 
 
 def main():

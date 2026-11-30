@@ -2613,9 +2613,9 @@ function mfPicks(input) {
   input.nextElementSibling.value = it?.id ?? "";
   const at = (i) => flatName(i.name).replace(/^\*/, "").indexOf(q);   // 친 글자로 시작하는 이름부터 ('양' → 양파가 한우 양지보다 앞)
   const hits = q ? menuData.items.filter((i) => at(i) >= 0).sort((a, b) => (at(a) > 0) - (at(b) > 0)).slice(0, 6) : [];
-  ul.innerHTML = hits.map((i) => `<li><button type="button" data-pick="${i.id}">${esc(i.name)} <small>${esc(i.unit)}</small></button></li>`).join("")
+  ul.innerHTML = hits.map((i) => `<li><button type="button" data-pick="${i.id}"${i.id === it?.id ? ' class="on"' : ""}>${esc(i.name)} <small>${esc(i.unit)}</small></button></li>`).join("")
     || `<li class="muted small">목록에 없는 재료예요. 다른 이름으로 쳐 보세요</li>`;
-  ul.hidden = !q || (it && hits.length === 1);   // 비었거나 딱 맞는 하나뿐이면 숨김
+  ul.hidden = !q;   // 딱 맞아도 목록은 그대로 두고 맞은 버튼만 초록 (숨기면 사라진 줄 앎). 버튼을 누르거나 칸을 벗어나면 닫힘
 }
 
 // 영수증 가격이 없는 재료: 사장님이 기준 단위당 가격을 직접 넣음 → 바로 원가율에 씀 (나중에 영수증이 오면 그 값으로)

@@ -10,6 +10,9 @@
       58.3
      ],
      "opposite_pct": 16.8,
+     "said_flat_pct": 21.2,
+     "near_miss_pct": 26.3,
+     "said_flat_hit_pct": 17.9,
      "updown_hit_pct": 68.9,
      "updown_guess_pct": 50.5,
      "guess_majority_pct": 44.6
@@ -28,6 +31,38 @@
       5.3,
       10.9
      ]
+    },
+    "val": {
+     "direction": {
+      "n": 4508,
+      "hit_pct": 54.5,
+      "hit_ci": [
+       53.0,
+       55.9
+      ],
+      "opposite_pct": 19.9,
+      "said_flat_pct": 20.5,
+      "near_miss_pct": 25.7,
+      "said_flat_hit_pct": 11.5,
+      "updown_hit_pct": 66.7,
+      "updown_guess_pct": 50.6,
+      "guess_majority_pct": 45.6
+     },
+     "gate_80_10": {
+      "cut": 19.0,
+      "n": 310,
+      "coverage_pct": 6.9,
+      "hit_pct": 88.7,
+      "hit_ci": [
+       84.7,
+       91.8
+      ],
+      "opposite_pct": 9.4,
+      "opposite_ci": [
+       6.6,
+       13.1
+      ]
+     }
     },
     "range_80": {
      "hit_pct": 80.6,
@@ -48,12 +83,33 @@
       59.2
      ],
      "opposite_pct": 18.2,
+     "said_flat_pct": 17.6,
+     "near_miss_pct": 24.0,
+     "said_flat_hit_pct": 17.9,
      "updown_hit_pct": 69.6,
      "updown_guess_pct": 50.5,
      "guess_majority_pct": 44.6
     },
     "gate_80_10": {
      "cut": null
+    },
+    "val": {
+     "direction": {
+      "n": 4508,
+      "hit_pct": 54.8,
+      "hit_ci": [
+       53.4,
+       56.3
+      ],
+      "opposite_pct": 20.9,
+      "said_flat_pct": 17.9,
+      "near_miss_pct": 24.2,
+      "said_flat_hit_pct": 9.9,
+      "updown_hit_pct": 66.3,
+      "updown_guess_pct": 50.6,
+      "guess_majority_pct": 45.6
+     },
+     "gate_80_10": null
     },
     "range_80": {
      "hit_pct": 80.5,
@@ -74,6 +130,9 @@
       57.5
      ],
      "opposite_pct": 17.9,
+     "said_flat_pct": 20.4,
+     "near_miss_pct": 26.1,
+     "said_flat_hit_pct": 17.2,
      "updown_hit_pct": 68.1,
      "updown_guess_pct": 50.5,
      "guess_majority_pct": 44.6
@@ -92,6 +151,38 @@
       7.5,
       12.5
      ]
+    },
+    "val": {
+     "direction": {
+      "n": 4508,
+      "hit_pct": 53.8,
+      "hit_ci": [
+       52.4,
+       55.3
+      ],
+      "opposite_pct": 19.6,
+      "said_flat_pct": 21.1,
+      "near_miss_pct": 26.6,
+      "said_flat_hit_pct": 10.6,
+      "updown_hit_pct": 66.0,
+      "updown_guess_pct": 50.6,
+      "guess_majority_pct": 45.6
+     },
+     "gate_80_10": {
+      "cut": 15.5,
+      "n": 541,
+      "coverage_pct": 12.0,
+      "hit_pct": 86.1,
+      "hit_ci": [
+       83.0,
+       88.8
+      ],
+      "opposite_pct": 10.0,
+      "opposite_ci": [
+       7.7,
+       12.8
+      ]
+     }
     },
     "range_80": {
      "hit_pct": 80.1,
@@ -112,6 +203,9 @@
       58.4
      ],
      "opposite_pct": 18.8,
+     "said_flat_pct": 17.2,
+     "near_miss_pct": 24.2,
+     "said_flat_hit_pct": 16.3,
      "updown_hit_pct": 68.7,
      "updown_guess_pct": 50.5,
      "guess_majority_pct": 44.6
@@ -130,6 +224,38 @@
       6.7,
       11.8
      ]
+    },
+    "val": {
+     "direction": {
+      "n": 4508,
+      "hit_pct": 54.8,
+      "hit_ci": [
+       53.3,
+       56.2
+      ],
+      "opposite_pct": 21.2,
+      "said_flat_pct": 17.7,
+      "near_miss_pct": 24.0,
+      "said_flat_hit_pct": 10.3,
+      "updown_hit_pct": 65.9,
+      "updown_guess_pct": 50.6,
+      "guess_majority_pct": 45.6
+     },
+     "gate_80_10": {
+      "cut": 19.5,
+      "n": 468,
+      "coverage_pct": 10.4,
+      "hit_pct": 87.4,
+      "hit_ci": [
+       84.1,
+       90.1
+      ],
+      "opposite_pct": 9.4,
+      "opposite_ci": [
+       7.1,
+       12.4
+      ]
+     }
     },
     "range_80": {
      "hit_pct": 80.1,
@@ -180,6 +306,9 @@
       55.8
      ],
      "opposite_pct": 26.7,
+     "said_flat_pct": 23.7,
+     "near_miss_pct": 25.9,
+     "said_flat_hit_pct": 6.2,
      "updown_hit_pct": 59.0,
      "updown_guess_pct": 53.0,
      "guess_majority_pct": 50.4
@@ -217,6 +346,9 @@
       59.4
      ],
      "opposite_pct": 20.7,
+     "said_flat_pct": 24.4,
+     "near_miss_pct": 28.1,
+     "said_flat_hit_pct": 3.0,
      "updown_hit_pct": 65.2,
      "updown_guess_pct": 52.6,
      "guess_majority_pct": 50.4
@@ -238,6 +370,9 @@
       52.0
      ],
      "opposite_pct": 13.7,
+     "said_flat_pct": 33.5,
+     "near_miss_pct": 36.2,
+     "said_flat_hit_pct": 22.7,
      "updown_hit_pct": 66.2,
      "updown_guess_pct": 53.2,
      "guess_majority_pct": 44.5
@@ -256,6 +391,38 @@
       8.5,
       15.3
      ]
+    },
+    "val": {
+     "direction": {
+      "n": 2928,
+      "hit_pct": 50.4,
+      "hit_ci": [
+       48.6,
+       52.3
+      ],
+      "opposite_pct": 15.5,
+      "said_flat_pct": 33.2,
+      "near_miss_pct": 34.1,
+      "said_flat_hit_pct": 26.1,
+      "updown_hit_pct": 64.7,
+      "updown_guess_pct": 53.7,
+      "guess_majority_pct": 44.6
+     },
+     "gate_80_10": {
+      "cut": 10.0,
+      "n": 343,
+      "coverage_pct": 11.7,
+      "hit_pct": 85.4,
+      "hit_ci": [
+       81.3,
+       88.8
+      ],
+      "opposite_pct": 9.3,
+      "opposite_ci": [
+       6.7,
+       12.9
+      ]
+     }
     },
     "range_80": {
      "hit_pct": 81.0,
@@ -276,6 +443,9 @@
       53.1
      ],
      "opposite_pct": 15.0,
+     "said_flat_pct": 29.8,
+     "near_miss_pct": 33.7,
+     "said_flat_hit_pct": 23.6,
      "updown_hit_pct": 65.7,
      "updown_guess_pct": 53.2,
      "guess_majority_pct": 44.5
@@ -294,6 +464,38 @@
       8.6,
       15.3
      ]
+    },
+    "val": {
+     "direction": {
+      "n": 2928,
+      "hit_pct": 51.3,
+      "hit_ci": [
+       49.5,
+       53.1
+      ],
+      "opposite_pct": 16.7,
+      "said_flat_pct": 29.7,
+      "near_miss_pct": 32.0,
+      "said_flat_hit_pct": 26.8,
+      "updown_hit_pct": 64.6,
+      "updown_guess_pct": 53.7,
+      "guess_majority_pct": 44.6
+     },
+     "gate_80_10": {
+      "cut": 11.0,
+      "n": 354,
+      "coverage_pct": 12.1,
+      "hit_pct": 85.3,
+      "hit_ci": [
+       81.2,
+       88.6
+      ],
+      "opposite_pct": 9.6,
+      "opposite_ci": [
+       7.0,
+       13.1
+      ]
+     }
     },
     "range_80": {
      "hit_pct": 80.7,
@@ -314,6 +516,9 @@
       50.8
      ],
      "opposite_pct": 13.5,
+     "said_flat_pct": 35.5,
+     "near_miss_pct": 37.5,
+     "said_flat_hit_pct": 22.4,
      "updown_hit_pct": 65.6,
      "updown_guess_pct": 53.2,
      "guess_majority_pct": 44.5
@@ -332,6 +537,38 @@
       7.4,
       14.2
      ]
+    },
+    "val": {
+     "direction": {
+      "n": 2928,
+      "hit_pct": 49.4,
+      "hit_ci": [
+       47.6,
+       51.2
+      ],
+      "opposite_pct": 14.4,
+      "said_flat_pct": 35.6,
+      "near_miss_pct": 36.2,
+      "said_flat_hit_pct": 24.7,
+      "updown_hit_pct": 65.2,
+      "updown_guess_pct": 53.7,
+      "guess_majority_pct": 44.6
+     },
+     "gate_80_10": {
+      "cut": 10.5,
+      "n": 282,
+      "coverage_pct": 9.6,
+      "hit_pct": 86.2,
+      "hit_ci": [
+       81.7,
+       89.7
+      ],
+      "opposite_pct": 8.9,
+      "opposite_ci": [
+       6.1,
+       12.8
+      ]
+     }
     },
     "range_80": {
      "hit_pct": 80.3,
@@ -352,6 +589,9 @@
       51.6
      ],
      "opposite_pct": 15.0,
+     "said_flat_pct": 30.3,
+     "near_miss_pct": 35.2,
+     "said_flat_hit_pct": 21.5,
      "updown_hit_pct": 65.5,
      "updown_guess_pct": 53.2,
      "guess_majority_pct": 44.5
@@ -370,6 +610,38 @@
       7.9,
       14.7
      ]
+    },
+    "val": {
+     "direction": {
+      "n": 2928,
+      "hit_pct": 50.1,
+      "hit_ci": [
+       48.3,
+       51.9
+      ],
+      "opposite_pct": 15.7,
+      "said_flat_pct": 30.7,
+      "near_miss_pct": 34.2,
+      "said_flat_hit_pct": 24.0,
+      "updown_hit_pct": 64.9,
+      "updown_guess_pct": 53.7,
+      "guess_majority_pct": 44.6
+     },
+     "gate_80_10": {
+      "cut": 12.0,
+      "n": 305,
+      "coverage_pct": 10.4,
+      "hit_pct": 86.2,
+      "hit_ci": [
+       81.9,
+       89.6
+      ],
+      "opposite_pct": 9.2,
+      "opposite_ci": [
+       6.4,
+       12.9
+      ]
+     }
     },
     "range_80": {
      "hit_pct": 80.2,
@@ -420,6 +692,9 @@
       60.1
      ],
      "opposite_pct": 13.3,
+     "said_flat_pct": 35.6,
+     "near_miss_pct": 36.7,
+     "said_flat_hit_pct": 15.6,
      "updown_hit_pct": 68.9,
      "updown_guess_pct": 52.2,
      "guess_majority_pct": 47.8
@@ -457,6 +732,9 @@
       58.0
      ],
      "opposite_pct": 16.7,
+     "said_flat_pct": 27.8,
+     "near_miss_pct": 35.6,
+     "said_flat_hit_pct": 8.0,
      "updown_hit_pct": 68.9,
      "updown_guess_pct": 52.2,
      "guess_majority_pct": 47.8

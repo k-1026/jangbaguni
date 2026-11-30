@@ -42,6 +42,9 @@ def direction(pred, act):
     up = (act[k] > 0).mean() if k.any() else 0.5
     return {"n": int(len(act)), "hit_pct": pct((p == a).mean()), "hit_ci": wilson(int((p == a).sum()), len(a)),
             "opposite_pct": pct(((p != 0) & (p == -a)).mean()),
+            # 오답 나누기: 정반대 + 가까운 오답(비슷 ↔ 오를 · 내릴) = 100 − 정답
+            "said_flat_pct": pct((p == 0).mean()), "near_miss_pct": pct(((p != a) & ~((p != 0) & (p == -a))).mean()),
+            "said_flat_hit_pct": pct((a[p == 0] == 0).mean()) if (p == 0).any() else None,
             "updown_hit_pct": pct(((pred[k] > 0) == (act[k] > 0)).mean()), "updown_guess_pct": pct(max(up, 1 - up)),
             "guess_majority_pct": pct(max((a == c).mean() for c in (-1, 0, 1)))}
 
@@ -66,6 +69,7 @@ def news_X(names, asof, item, news, pred):
 def report(vp, yv, tp, yt, iv, it):
     cut = choose([gate(vp, yv, x / 2) for x in range(41)], 80, 10)
     return {"direction": direction(tp, yt), "gate_80_10": {"cut": cut, **(gate(tp, yt, cut) if cut is not None else {})},
+            "val": {"direction": direction(vp, yv), "gate_80_10": gate(vp, yv, cut) if cut is not None else None},   # 모델 고르기는 이것만 봄
             "range_80": range_metrics(tp, yt, halves(np.abs(yv - vp), iv, it))}
 
 

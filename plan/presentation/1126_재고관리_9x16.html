@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>재고 관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--green:#12302A;--orange:#E86A2E;--cream:#F5F3EE;--ink:#1B1F1D;--sub:#5E6662;--line:#DDD8CC;--card:#fff;--mint:#1D6B57;--red:#C0392B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2a2d2c;font-family:'Noto Sans KR',sans-serif;color:var(--ink);word-break:keep-all;overflow-wrap:break-word;display:flex;justify-content:center;padding:24px 0}
+.slide{width:1080px;height:1920px;background:var(--cream);padding:72px 64px 80px;display:flex;flex-direction:column;gap:28px;position:relative}
+.tag{font-size:24px;font-weight:700;color:var(--orange);margin-bottom:6px}
+h1{font-size:60px;font-weight:900;color:var(--green)}
+.lead{font-size:30px;color:var(--sub);margin-top:14px;line-height:1.4}
+.lead b{color:var(--green)}
+.why{background:#FFF4EC;border-left:8px solid var(--orange);border-radius:14px;padding:20px 26px;font-size:25px;line-height:1.5}
+.why b{color:var(--orange);white-space:nowrap}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:32px 40px}
+.sec h2{font-size:32px;font-weight:900;color:var(--green);display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.sec h2 .n{background:var(--green);color:var(--cream);font-size:20px;border-radius:999px;padding:5px 16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.way{border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.way .t{font-size:25px;font-weight:900;color:var(--green);margin-bottom:8px}
+.way .d{font-size:20px;color:var(--sub);line-height:1.5}
+/* 흐름 */
+.flow{display:flex;flex-direction:column;align-items:stretch}
+.box{border-radius:16px;padding:16px 24px;font-size:25px;font-weight:700;color:var(--green);background:#EEF3F1;text-align:center}
+.box small{display:block;font-size:19px;font-weight:500;color:var(--sub);margin-top:2px}
+.box.stock{background:var(--orange);color:#fff}
+.box.stock small{color:#FFE6D8}
+.box.end{background:var(--green);color:var(--cream)}
+.arrow{text-align:center;font-size:20px;font-weight:700;color:var(--sub);padding:6px 0}
+.arrow b{color:var(--orange)}
+.chip{display:inline-block;font-size:19px;font-weight:700;border-radius:999px;padding:4px 14px;white-space:nowrap}
+.buy{background:#FBE7E4;color:var(--red)}.split{background:#FFF3D6;color:#8a6d00}.wait{background:#E2F1EC;color:var(--mint)}
+/* 화면 예시 */
+table{width:100%;border-collapse:collapse;font-size:23px}
+th{text-align:left;color:var(--sub);font-weight:500;font-size:19px;padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:13px 10px;border-bottom:1px solid var(--line)}
+td.r,th.r{text-align:right;white-space:nowrap}
+.old{color:var(--orange);font-weight:700}
+.ex{font-size:17px;color:#9a9f9b;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="slide">
+  <div>
+    <div class="tag">2-1. 추가 · 수정 기능</div>
+    <h1>재고 관리</h1>
+    <p class="lead"><b>남은 재료 양</b>을 알아야 → <b>살말 추천</b>이 "얼마나"까지 정확해져요</p>
+  </div>
+
+  <div class="why">문제: 재고를 모르면 얼마나 살지 <b>감으로</b> 정함 → 사 두고 버림 (설문 불편 중 <b>재고 · 폐기 14%</b>)</div>
+
+  <div class="sec">
+    <h2><span class="n">입력</span>재고가 채워지는 두 가지 길</h2>
+    <div class="two">
+      <div class="way"><div class="t">✍️ 직접 입력 · 수정</div>
+        <div class="d">숫자 칸을 바로 고침 · 검색해서 재료 추가 (없는 재료는 단위를 골라 새로 등록) · 편집에서 빼기</div></div>
+      <div class="way"><div class="t">🧾 영수증 자동 반영</div>
+        <div class="d">영수증을 저장하면 늘고, 지우면 줄고, 고치면 바뀐 만큼만 반영</div></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="n">흐름</span>재고 → 살말 추천</h2>
+    <div class="flow">
+      <div class="box">내일 팔릴 양 예측<small>판매 기록 · 날씨 · 휴일 · 홈경기</small></div>
+      <div class="arrow">↓ × 메뉴 레시피</div>
+      <div class="box">다음 입고까지 필요한 재료 양<small>모자라면 장사를 못 하니 +10% 여유</small></div>
+      <div class="arrow">↓ <b>− 지금 재고</b></div>
+      <div class="box stock">모자란 양<small>재고가 없으면 이 단계가 빠져요</small></div>
+      <div class="arrow">↓ + 다음 7일 시세 전망</div>
+      <div class="box end">
+        <span class="chip buy">지금 사기</span>&nbsp;
+        <span class="chip split">나눠 사기</span>&nbsp;
+        <span class="chip wait">기다리기</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="n">화면</span>재고 창 → 추천 결과</h2>
+    <table>
+      <thead><tr><th>재료</th><th class="r">남은 양</th><th class="r">필요량</th><th>추천</th></tr></thead>
+      <tbody>
+        <tr><td>양파</td><td class="r">2 kg</td><td class="r">5 kg</td><td><span class="chip buy">지금 사기</span> 3kg · 시세 +5%</td></tr>
+        <tr><td>애호박</td><td class="r">4 개</td><td class="r">12 개</td><td><span class="chip split">나눠 사기</span> 시세 −4%</td></tr>
+        <tr><td>두부</td><td class="r old">6 모</td><td class="r">5 모</td><td><span class="chip wait">기다리기</span> 충분해요</td></tr>
+        <tr><td>대파</td><td class="r">3 kg</td><td class="r">1.5 kg</td><td><span class="chip wait">기다리기</span> 충분해요</td></tr>
+      </tbody>
+    </table>
+    <p class="ex">※ 화면 이해를 돕는 예시 숫자 · 주황 숫자 = 2주 넘게 안 고친 재고</p>
+  </div>
+</div>
+</body>
+</html>

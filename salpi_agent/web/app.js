@@ -2515,18 +2515,18 @@ async function openMenuEditor(menuId) {
   menuForm(menuId ? menuData.menus.find((x) => x.id === +menuId) : null);
 }
 
-function itemOptions(sel) {
-  const groups = {};
-  for (const i of menuData.items) (groups[i.category] ||= []).push(i);
-  return `<option value="">재료 선택</option>` + Object.entries(groups).map(([g, list]) => `<optgroup label="${esc(g)}">${
-    list.map((i) => `<option value="${i.id}"${i.id === sel ? " selected" : ""}>${esc(i.name)}</option>`).join("")}</optgroup>`).join("");
-}
-
+// 재료는 검색 칸 하나로 고름: 표준 재료 · 재고 재료 · 영수증 재료가 한 목록 (사장님은 어디서 온 건지 몰라도 됨)
+// 누르기만 하면 목록은 안 뜸 (목록에서만 골라야 하는 줄 알아서). 글자를 치면 이름에 그 글자가 든 재료가 버튼으로 뜸 (재고 입력 창 검색과 같은 모양)
+// 버튼을 누르거나 이름이 딱 맞으면 숨은 칸(.mf-item)에 재료 번호를 넣음
+const flatName = (t) => String(t || "").replace(/\s/g, "");
+const itemByName = (t) => menuData.items.find((i) => flatName(i.name) === flatName(t));
 const recipeRow = (r = {}) => `<li class="mf-row" data-loss="${r.loss || 0}">
-  <select class="mf-item" aria-label="재료">${itemOptions(r.item_id)}</select>
+  <span class="mf-pick"><input class="mf-name" maxlength="40" placeholder="재료 이름을 쳐 주세요 (예: 양파)" aria-label="재료" autocomplete="off"
+    value="${esc(menuItem(r.item_id)?.name || "")}"><input type="hidden" class="mf-item" value="${r.item_id ?? ""}"></span>
   <span class="mf-amount"><input class="mf-qty" type="number" inputmode="decimal" min="0" step="any" aria-label="1인분 양"
     value="${r.qty != null ? showQty(menuItem(r.item_id), r.qty) : ""}"><span class="mf-unit"></span></span>
   <button type="button" class="mf-del" aria-label="이 재료 빼기">✕</button>
+  <ul class="sk-pick mf-picks" hidden></ul>
   <small class="mf-noprice" hidden>영수증 가격 없음 <button type="button" class="mf-setprice">가격 넣기</button></small></li>`;   // 안내는 ✕ 뒤에 (앞에 두면 ✕ 가 다음 줄로 밀림)
 
 function menuForm(m) {
@@ -2565,16 +2565,31 @@ function menuForm(m) {
     menuCalc();
     $("#mfPrice").focus();
   });
-  $("#mfAddRow").onclick = () => { rows.insertAdjacentHTML("beforeend", recipeRow()); rows.lastElementChild.querySelector("select").focus(); menuCalc(); };
+  $("#mfAddRow").onclick = () => { rows.insertAdjacentHTML("beforeend", recipeRow()); rows.lastElementChild.querySelector(".mf-name").focus(); menuCalc(); };
+  rows.onmousedown = (e) => { if (e.target.closest("[data-pick]")) e.preventDefault(); };   // 버튼을 눌러도 글자 칸에서 커서가 안 빠지게
+  rows.addEventListener("focusout", (e) => { if (e.target.classList.contains("mf-name")) e.target.closest(".mf-row").querySelector(".mf-picks").hidden = true; });
   rows.onclick = (e) => {
+    const pick = e.target.closest("[data-pick]");
+    if (pick) {
+      const li = pick.closest(".mf-row"), it = menuItem(pick.dataset.pick);
+      li.querySelector(".mf-name").value = it.name; li.querySelector(".mf-item").value = it.id;
+      li.querySelector(".mf-picks").hidden = true;
+      menuCalc(); li.querySelector(".mf-qty").focus();
+      return;
+    }
     if (e.target.closest(".mf-del")) { e.target.closest(".mf-row").remove(); menuCalc(); }
     if (e.target.closest(".mf-setprice")) setItemPrice(e.target.closest(".mf-setprice"));
   };
-  $("#menuForm").oninput = menuCalc;
+  $("#menuForm").oninput = (e) => {
+    if (e.target.classList.contains("mf-name")) mfPicks(e.target);
+    menuCalc();
+  };
   $("#mfCancel").onclick = closeMenu;
   if (!add) $("#mfStop").onclick = () => stopMenu(m);
   $("#menuForm").onsubmit = async (e) => {
     e.preventDefault();
+    const typo = [...rows.querySelectorAll(".mf-name")].find((x) => x.value.trim() && !x.nextElementSibling.value);
+    if (typo) { $("#mfMsg").textContent = `'${typo.value.trim()}'은(는) 목록에 없는 재료예요. 검색해서 나온 이름을 골라 주세요`; $("#mfMsg").hidden = false; typo.focus(); return; }
     const recipe = [...rows.querySelectorAll(".mf-row")].map((li) => {
       const it = menuItem(li.querySelector(".mf-item").value), v = parseFloat(li.querySelector(".mf-qty").value);
       return it && v > 0 ? { item_id: it.id, qty: saveQty(it, v), raw_name: it.raw_name } : null;   // raw_name: 영수증 줄에서 가져온 재료 (저장할 때 재료가 됨)
@@ -2591,6 +2606,16 @@ function menuForm(m) {
       btn.disabled = false; btn.textContent = "저장";
     }
   };
+}
+
+function mfPicks(input) {
+  const q = flatName(input.value), it = itemByName(input.value), ul = input.closest(".mf-row").querySelector(".mf-picks");
+  input.nextElementSibling.value = it?.id ?? "";
+  const at = (i) => flatName(i.name).replace(/^\*/, "").indexOf(q);   // 친 글자로 시작하는 이름부터 ('양' → 양파가 한우 양지보다 앞)
+  const hits = q ? menuData.items.filter((i) => at(i) >= 0).sort((a, b) => (at(a) > 0) - (at(b) > 0)).slice(0, 6) : [];
+  ul.innerHTML = hits.map((i) => `<li><button type="button" data-pick="${i.id}">${esc(i.name)} <small>${esc(i.unit)}</small></button></li>`).join("")
+    || `<li class="muted small">목록에 없는 재료예요. 다른 이름으로 쳐 보세요</li>`;
+  ul.hidden = !q || (it && hits.length === 1);   // 비었거나 딱 맞는 하나뿐이면 숨김
 }
 
 // 영수증 가격이 없는 재료: 사장님이 기준 단위당 가격을 직접 넣음 → 바로 원가율에 씀 (나중에 영수증이 오면 그 값으로)

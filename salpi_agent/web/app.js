@@ -967,7 +967,7 @@ async function itemScoreLine(name) {
   const box = $("#itemHead > div");   // 맨 위 재료 이름 바로 아래 (비어 있던 자리)
   if (!s || !box) return;
   const p = s.direction_hit_pct;
-  const text = s.n < SCORE_MIN ? "이 재료 예측은 아직 채점 중이에요"
+  const text = s.n < SCORE_MIN ? "정확한 예측을 위한 횟수가 부족해요"
     : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}살피 예측률 ${p}%`
     : `<b>살피 예측률 ${p}%</b>`;
   box.insertAdjacentHTML("beforeend", `<p class="item-score${s.n < SCORE_MIN || p < 50 ? " muted" : ""}">${text}</p>`);
@@ -2942,7 +2942,7 @@ function scoreDetail(few) {
   }).join("");
   return `<div class="score-detail" id="scoreDetail">
     ${shown.length ? `<div class="score-groups">${cards}</div>` : `<p class="muted small">품목별로 보여 줄 만큼 채점한 예측이 아직 없어요</p>`}
-    ${few ? `<p class="score-foot">예측 ${SCORE_MIN}번 미만 ${few}개는 채점 중</p>` : ""}
+    ${few ? `<p class="score-foot">예측 ${SCORE_MIN}번 미만 ${few}개는 정확한 예측을 위한 횟수가 부족해요</p>` : ""}
   </div>`;
 }
 // 채점 기준 문구: 야채 · 과일은 11/26부터 '다음 주 평균' 모델 (서버 week_kinds), 육류 · 수산물은 '7일 뒤'

@@ -511,13 +511,13 @@ def sales_hours(body: HoursIn, authorization: str | None = Header(None)):
 @app.put("/api/sales")
 def sales_save(body: SalesIn, authorization: str | None = Header(None)):
     """판매 기록 입력 → 내일 준비 · 원가율 다시 계산. 로그인 표가 있으면 새 날짜를 올릴 때 판매율 분석 1회
-    (같은 날짜를 고치면 안 셈, 무료 5회를 다 썼으면 새 날짜는 402)."""
+    (같은 날짜를 고치면 안 셈, 한 달 무료가 끝났으면 새 날짜는 402)."""
     store = _store(authorization)
     user = _sales_user(authorization)
     if user:
         st = trial._state(user, "sales")
         new = not _receipt_guard(lambda: sales.day(store, body.date))["entered"]
-        if new and not st["paid"] and st["used"] >= trial.FREE:
+        if new and st["locked"]:
             raise HTTPException(402, trial.LOCKED_MSG)
     out = _receipt_guard(lambda: _store_changed(sales.save(store, body.model_dump()), store))
     if user:
@@ -690,7 +690,7 @@ def receipt_save(body: ReceiptSave, request: Request, authorization: str | None 
 @app.get("/api/costs")
 def costs(authorization: str | None = Header(None)):
     """메뉴별 원가율 · 남는 돈 (판매율 분석) + 최근 영수증 목록.
-    로그인 표를 보내고 판매율 분석 무료 5회를 다 썼으면 원가율 · 마진은 빼고 {locked: true, trial, receipts} 만 (영수증 목록은 그대로 보여 주게).
+    로그인 표를 보내고 판매율 분석 한 달 무료가 끝났으면 원가율 · 마진은 빼고 {locked: true, trial, receipts} 만 (영수증 목록은 그대로 보여 주게).
     보는 것은 횟수를 세지 않음 (세는 곳은 PUT /api/sales)."""
     store, target = _store(authorization), _target(authorization)
     data = _receipt_guard(lambda: _costs_data(store, target))

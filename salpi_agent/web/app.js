@@ -380,8 +380,8 @@ function loadFail(what, e) {
   return `${what}${c >= 0 && c % 28 ? "을" : "를"} 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.`;
 }
 
-// 판매율 분석(내일 예상 판매 · 메뉴별 원가율 · 남는 돈) 무료 5회를 다 쓰면: 두 칸을 잠금 안내로 바꿈 (영수증 잠금과 같은 모양)
-// 횟수는 서버(account/trial.py, feature=sales)가 하루에 처음 볼 때 1회로 셈
+// 판매율 분석(내일 예상 판매 · 메뉴별 원가율 · 남는 돈) 한 달 무료가 끝나면: 두 칸을 잠금 안내로 바꿈 (영수증 잠금과 같은 모양)
+// 기간은 서버(account/trial.py, feature=sales)가 판매를 처음 올린 날부터 30일로 셈
 const SALES_LOCK = `<div class="receipt-lock sales-lock"><div class="lock-panel">
     <p class="lock-title">무료 체험이 끝났어요</p>
     <p class="lock-sub">살피 플러스로 판매율 분석을 <b>무제한</b> 써 보세요</p>
@@ -2803,8 +2803,8 @@ function payFail(msg) {
 }
 
 // ⓪ 구독 안내: 결제 전에 무료 · 플러스 비교 → [19,900원 결제하기]로 결제
-const PAY_FEATURES = [["시세 · 7일 예측", "✓", "✓"], ["살피 챗봇", "✓", "✓"], ["영수증 분석", "5회", "무제한"],
-  ["메뉴별 원가율", "–", "✓"], ["원가율 낮추는 방법", "–", "✓"], ["판매율 분석", "잠금", "무제한"]];
+const PAY_FEATURES = [["시세 · 7일 예측", "✓", "✓"], ["살피 챗봇", "✓", "✓"], ["영수증 분석", "한 달", "무제한"],
+  ["메뉴별 원가율", "한 달", "무제한"], ["원가율 낮추는 방법", "–", "✓"], ["판매율 분석", "한 달", "무제한"]];
 function payIntro(from) {
   if (!SIGNED_IN) return goLogin();
   payShow(`<div class="pay-card pay-intro">

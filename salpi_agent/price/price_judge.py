@@ -2,7 +2,8 @@
 
 영수증 한 장의 품목마다 산 값(기준 단위당)을 두 가지와 비교한다. 숫자는 모두 계산 (AI 없음)
   1) 우리 가게 평소 단가: 그 영수증 앞 영수증 8장까지의 가운데값 (3장 이상 있을 때)
-  2) 대구 시세 (야채만, 영수증 날짜가 시세 날짜와 10일 안쪽일 때): 북부도매시장 도매가 · 대구 소매 평균(KAMIS)
+  2) 대구 시세 (영수증 날짜가 시세 날짜와 10일 안쪽일 때): 야채 · 과일은 북부도매시장 도매가 · 대구 소매 평균(KAMIS),
+     고기 · 계란 · 수산물(EXTRA_ITEMS)은 KAMIS 한 값. 중도매가로 조사하는 수산물은 도매가로만 보여 주고 판정에는 안 씀
 
 판정 (단위 기준 plan/1116_final_sprint_plan.md 2-2: 10% 안쪽은 "비슷해요")
   평소보다 비싸요  : 동네 소매 평균보다도 비쌈 (가게는 보통 소매가보다 싸게 삼), 또는 평소보다 10% 넘게 비싼데 비교할 시세가 없음
@@ -17,7 +18,8 @@ from datetime import date
 
 from store import receipts
 from sources import supabase_db as db
-from price.analysis import ITEMS, item_trend
+from price.analysis import ITEMS, extra_trend, item_trend
+from sources.data_sources import EXTRA_ITEMS
 
 BAND_PCT = 10
 USUAL_N = 8
@@ -29,15 +31,23 @@ def _pct(a, b):
 
 
 def _market(name, day, cache):
-    """야채 시세 {"wholesale", "retail", "date"} — 영수증 날짜와 10일 넘게 떨어지면 None."""
-    if name not in ITEMS:
+    """시세 {"wholesale", "retail", "date"} (기준 단위당) — 영수증 날짜와 10일 넘게 떨어지면 None."""
+    if name not in ITEMS and name not in EXTRA_ITEMS:
         return None
     if name not in cache:
         try:
-            t = item_trend(name)
-            cache[name] = {"wholesale": t["wholesale"]["kg_price"], "date": t["wholesale"]["date"],
-                           "retail": t["retail"]["base_price"] if t["retail"].get("base_how") != "모름" else None,
-                           "retail_approx": t["retail"].get("base_how") == "약"}
+            if name in ITEMS:
+                t = item_trend(name)
+                cache[name] = {"wholesale": t["wholesale"]["kg_price"], "date": t["wholesale"]["date"],
+                               "retail": t["retail"]["base_price"] if t["retail"].get("base_how") != "모름" else None,
+                               "retail_approx": t["retail"].get("base_how") == "약"}
+            else:   # 고기 · 계란 · 수산물: KAMIS 한 값 (소매 또는 중도매) → 기준 단위당
+                t = extra_trend(name)
+                b = t.get("base") or {}
+                p = b.get("price") if b.get("how") != "모름" else None
+                retail = t["price_basis"] == "소매"
+                cache[name] = {"wholesale": None if retail else p, "retail": p if retail else None,
+                               "date": t["date"], "retail_approx": b.get("how") == "약"}
         except Exception as e:   # 시세 API 문제 → 시세 비교만 빠짐
             print(f"[단가 판정] {name} 시세 실패: {e}", flush=True)
             cache[name] = None
@@ -106,7 +116,7 @@ def judge(store_id=db.DEMO_STORE, purchase_id=None):
             "retail_price": round(market["retail"]) if market and market.get("retail") else None,
             "market_date": str(market["date"])[:10] if market else None,
             "verdict": verdict, "why": why, "extra_paid": extra, "saved": saved,
-            "cheaper_ok": name in ITEMS,   # 더 싼 판매처 비교는 시세 품목(ITEMS)만 (price/cheaper.py 와 같은 기준)
+            "cheaper_ok": name in ITEMS or name in EXTRA_ITEMS,   # 더 싼 판매처 비교는 시세 품목만 (price/cheaper.py 와 같은 기준)
         })
     order = {"평소보다 비싸요": 0, "시세가 올랐어요": 1, "싸게 샀어요": 2, "비슷해요": 3, "비교할 값 없음": 4}
     lines.sort(key=lambda x: (order[x["verdict"]], -x["extra_paid"]))

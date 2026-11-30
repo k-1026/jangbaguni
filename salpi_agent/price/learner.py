@@ -21,7 +21,7 @@
   범위 적중 : 7일 뒤 실제 값이 화면의 예상 범위 안에 든 비율 → 화면 · 사장님용
 교체 기준: 시험 기간(최근 1년)에서 정반대가 0.3%p 이상 줄고, 평균 오차는 같거나 줄 것
 
-모델 확정 (MODEL_FREEZE_DATE, 기본 2026-12-02 — 12/4 최종 발표 · 시연 숫자를 같게)
+모델 확정 (MODEL_FREEZE_DATE, 기본 2026-12-03 — 12/4 최종 발표 · 시연 숫자를 같게)
   그날 새벽: 위 흐름 + 지금까지 화면에 썼던 주 평균 모델(ai-week) 설정을 모두 같은 자료 · 같은 시험으로 다시 채점
             → 평균 오차가 늘지 않으면서 정반대가 가장 낮은 설정으로 확정해 올림
   그 다음 날부터: 학습 · 교체 · 올리기를 하지 않음 (보관함 모델 그대로, 예측 저장 · 채점은 계속)
@@ -48,7 +48,7 @@ BUCKET = "models"
 PROMOTE_OPP = 0.3            # 정반대가 이만큼(%p) 이상 줄어야 교체
 RANGE_Q = 80                 # 예상 범위 = 지난 1년 오차의 80% 지점 (범위 적중 80% 목표, 11/30: 화면 대표 숫자 "10번 중 8번은 이 범위 안")
 EXPERIMENTS_PER_DAY = 2
-FREEZE_DATE = os.getenv("MODEL_FREEZE_DATE", "2026-12-02")   # 빈 값이면 확정 없이 매일 교체
+FREEZE_DATE = os.getenv("MODEL_FREEZE_DATE", "2026-12-03")   # 빈 값이면 확정 없이 매일 교체
 
 DEFAULT_CONFIG = {
     "features": ["item", "dev", "trend", "vchg", "wx", "rain", "cold", "hot", "volat", "chg3", "season", "to_major", "month"],

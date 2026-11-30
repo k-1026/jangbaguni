@@ -382,15 +382,20 @@ function loadFail(what, e) {
 
 // 판매율 분석(내일 예상 판매 · 메뉴별 원가율 · 남는 돈) 한 달 무료가 끝나면: 두 칸을 잠금 안내로 바꿈 (영수증 잠금과 같은 모양)
 // 기간은 서버(account/trial.py, feature=sales)가 판매를 처음 올린 날부터 30일로 셈
-const SALES_LOCK = `<div class="receipt-lock sales-lock"><div class="lock-panel">
+// 안내창은 맨 위(내일 준비) 한 번만, 아래 메뉴별 원가율은 흐리게만 + 한 줄 안내 (같은 창이 두 번 뜨면 헷갈려서)
+// 뒤에 깔리는 건 가짜 예시 (잠기면 서버가 진짜 숫자를 안 보냄 → F12로 흐림을 걷어도 진짜 숫자는 없음)
+const SALES_FAKE = `<div class="lock-fake" aria-hidden="true">${[["김치찌개", 32, 80], ["된장찌개", 24, 62], ["제육볶음", 18, 48], ["김치볶음밥", 12, 34]]
+  .map(([m, n, w]) => `<div><b>${m}</b><span><i style="width:${w}%"></i></span><em>${n}</em></div>`).join("")}</div>`;
+const SALES_LOCK = `<div class="sales-locked">${SALES_FAKE}<div class="receipt-lock"><div class="lock-panel">
     <p class="lock-title">무료 체험이 끝났어요</p>
-    <p class="lock-sub">살피 플러스로 판매율 분석을 <b>무제한</b> 써 보세요</p>
-    <button class="lock-btn sales-sub-btn" type="button">월 19,900원으로 구독하기</button></div></div>`;
+    <p class="lock-sub">살피 플러스로 내일 준비, 메뉴별 원가율을 <b>무제한</b> 써 보세요</p>
+    <button class="lock-btn sales-sub-btn" type="button">월 19,900원으로 구독하기</button></div></div></div>`;
+const SALES_LOCK_MINI = `<div class="sales-locked">${SALES_FAKE}<p class="lock-mini">위에서 구독하면 같이 열려요</p></div>`;
 function showSalesLock() {
   $("#storeBasis").textContent = "";
   $("#menuForecast").innerHTML = SALES_LOCK;
   $("#orderCard").hidden = true;
-  $("#costCard").innerHTML = SALES_LOCK;
+  $("#costCard").innerHTML = SALES_LOCK_MINI;
   if ($("#menuAddBtn")) $("#menuAddBtn").hidden = true;
 }
 const byItem = (name) => overview.find((r) => r.item === name);

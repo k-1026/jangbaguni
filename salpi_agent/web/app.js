@@ -2139,17 +2139,16 @@ function stockGain(items, list) {
   const added = [...sum].map(([id, q]) => ({ name: byId.get(id)?.name || "", q, unit: byId.get(id)?.base_unit || "" })).filter((a) => a.name);
   return { added, skipped };
 }
-function stockGainHTML({ added, skipped }, list) {
-  // 한 줄: 제목 · 재료 알약들 · [재고 보기](오른쪽 끝), 좁으면 알약이 다음 줄로. 못 알아본 줄은 맨 아래 한 줄씩 [재료 고르기]
-  const opts = `<option value="">재료 고르기</option>${[...(list || [])].sort((a, b) => a.name.localeCompare(b.name, "ko"))
-    .map((i) => `<option value="${i.id}" data-u="${esc(i.base_unit)}">${esc(i.name)}</option>`).join("")}<option value="new">✏️ 직접 입력</option>`;
+function stockGainHTML({ added, skipped }) {
+  // 한 줄: 제목 · 재료 알약들 · [재고 보기](오른쪽 끝), 좁으면 알약이 다음 줄로
+  // 못 알아본 줄은 맨 아래 이름 알약으로 (줄마다 고르기 칸을 두면 길고 들쭉날쭉) → 재료인 것만 눌러 그 아래 한 칸에서 고르기
   return `<div class="rc-stock">
     <b class="rc-stock-title">${added.length ? "재고에 더했어요" : "재고에 더한 재료가 없어요"}</b>
     ${added.map((a) => `<span class="rc-gain">${esc(a.name)} <b>+${qty(a.q, a.unit)}</b></span>`).join("")}
     <button class="btn rc-stock-open" type="button">재고 보기</button>
-    ${skipped.length ? `<div class="rc-skip"><small>재료로 알아보지 못한 줄이에요. 재료면 골라 주세요 (아니면 그대로 두면 돼요)</small>
-      ${skipped.map((n) => `<div class="rc-skip-row" data-raw="${esc(n)}"><span class="nm">${esc(n)}</span>
-        <select class="rc-pick" aria-label="${esc(n)} 재료 고르기">${opts}</select></div>`).join("")}</div>` : ""}
+    ${skipped.length ? `<div class="rc-skip"><small>재료로 알아보지 못한 줄이에요 · 재료인 것만 눌러서 골라 주세요</small>
+      <div class="rc-chips">${skipped.map((n) => `<button type="button" class="rc-chip" data-raw="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+      <div class="rc-skip-row rc-pop" hidden></div></div>` : ""}
   </div>`;
 }
 
@@ -2162,7 +2161,11 @@ function packGuess(raw) {
 }
 // 못 알아본 줄 [재료 고르기] → 양(· 직접 입력이면 이름 · 단위) → [넣기]: 저장한 영수증의 그 줄에 재료를 붙여 다시 저장
 // (영수증 고치기 PUT 이 바뀐 만큼 재고를 늘림 → 나중에 영수증을 지워도 재고가 맞게 빠짐)
-function stockPick(box, purchaseId) {
+function stockPick(box, purchaseId, list) {
+  const opts = `<option value="">재료 고르기</option>${[...(list || [])].sort((a, b) => a.name.localeCompare(b.name, "ko"))
+    .map((i) => `<option value="${i.id}" data-u="${esc(i.base_unit)}">${esc(i.name)}</option>`).join("")}<option value="new">✏️ 직접 입력</option>`;
+  const pop = box.querySelector(".rc-pop");
+  const closePop = () => { if (pop) pop.hidden = true; box.querySelectorAll(".rc-chip.on:not(.done)").forEach((c) => c.classList.remove("on")); };
   box.onchange = (e) => {
     const sel = e.target.closest(".rc-pick");
     if (!sel) return;
@@ -2177,6 +2180,18 @@ function stockPick(box, purchaseId) {
       <button type="button" class="btn primary rc-put">넣기</button><small class="rc-err" hidden></small></span>`);
   };
   box.onclick = async (e) => {
+    const chip = e.target.closest(".rc-chip:not(.done)");
+    if (chip) {   // 알약을 누르면 그 아래 한 칸에서 고르기 (다른 알약을 누르면 그걸로 바뀜)
+      closePop();
+      chip.classList.add("on");
+      pop.dataset.raw = chip.dataset.raw;
+      pop.innerHTML = `<b class="nm">${esc(chip.dataset.raw)}</b><select class="rc-pick" aria-label="${esc(chip.dataset.raw)} 재료 고르기">${opts}</select>
+        <button type="button" class="rc-close">닫기</button>`;
+      pop.hidden = false;
+      pop.querySelector(".rc-pick").focus();
+      return;
+    }
+    if (e.target.closest(".rc-close")) return closePop();
     const btn = e.target.closest(".rc-put");
     if (!btn) return;
     const row = btn.closest(".rc-skip-row"), sel = row.querySelector(".rc-pick"), err = row.querySelector(".rc-err");
@@ -2195,7 +2210,9 @@ function stockPick(box, purchaseId) {
       await sendJSON(`/api/receipt/${purchaseId}`, "PUT", { date: d.purchased_on, supplier: d.supplier,
         items: d.items.map((x, i) => ({ raw_name: x.raw_name, item_id: i === k ? id : x.item_id, qty_base: i === k ? q : x.qty_base, amount: x.amount })) });
       box.querySelector(".rc-stock-open").insertAdjacentHTML("beforebegin", `<span class="rc-gain">${esc(name)} <b>+${qty(q, unit)}</b></span>`);
-      row.innerHTML = `<span class="nm">${esc(row.dataset.raw)}</span><span class="rc-done">✓ ${esc(name)} +${qty(q, unit)} 재고에 넣었어요</span>`;
+      const done = [...box.querySelectorAll(".rc-chip")].find((c) => c.dataset.raw === row.dataset.raw);
+      if (done) { done.classList.add("on", "done"); done.textContent = `✓ ${name} +${qty(q, unit)}`; }
+      pop.hidden = true;
       loadCosts(false);   // 재료가 붙어 원가율도 바뀔 수 있음
     } catch (ex) {
       btn.disabled = false; err.textContent = ex.message; err.hidden = false;
@@ -2216,9 +2233,9 @@ function renderReceiptEdit() {
       }
       const r = await sendJSON("/api/receipt/save", "POST", { image: receipt.image, mime: receipt.mime, ...v });
       resetReceipt();
-      $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 위 메뉴별 원가율이 새로 계산됐어요.</p>${stockGainHTML(stockGain(v.items, list), list)}`;
+      $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 위 메뉴별 원가율이 새로 계산됐어요.</p>${stockGainHTML(stockGain(v.items, list))}`;
       $("#receiptResult .rc-stock-open").onclick = openStock;
-      if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id);
+      if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id, list);
       renderCosts(r, true);
       loadCosts(false);
       praiseIfSaved(r.purchase_id);

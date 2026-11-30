@@ -751,6 +751,15 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .rc-skip > small { color: var(--muted); font-size: 13px; }
 .rc-skip-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
 .rc-skip-row .nm { color: var(--ink); }
+.rc-chips { display: flex; flex-wrap: wrap; gap: 6px; }   /* 못 알아본 줄: 이름 알약 (점선 = 아직, 초록 채움 = 고르는 중 · 넣음) */
+.rc-chip { padding: 5px 12px; border: 1px dashed var(--primary); border-radius: 999px; background: var(--surface); font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; }
+.rc-chip:hover { border-style: solid; }
+.rc-chip.on { border-style: solid; background: var(--primary); color: #fff; }
+.rc-chip.done { cursor: default; font-weight: 700; }
+.rc-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.rc-pop { margin-top: 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface); }   /* 누른 알약 아래 한 칸: 이름 → 재료 고르기 · 양 · [넣기] */
+.rc-pop[hidden] { display: none; }
+.rc-close { margin-left: auto; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .rc-in { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .rc-pick, .rc-in input, .rc-in select { padding: 4px 8px; border: 1px solid var(--outline); border-radius: 6px; font: inherit; font-size: 13px; background: var(--surface); }
 .rc-pick { border: 1.5px solid var(--primary); border-radius: 999px; font-weight: 700; color: var(--primary); cursor: pointer; }
@@ -758,7 +767,6 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .rc-in .rc-newname { width: 110px; }
 .rc-in .btn { padding: 4px 12px; font-size: 13px; }
 .rc-pick:focus-visible, .rc-in input:focus-visible, .rc-in select:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.rc-done { color: var(--primary); font-weight: 700; }
 .rc-err { color: var(--up); font-size: 12px; }
 .edit-table .rc-item { min-width: 130px; } .edit-table .rc-name { min-width: 110px; }
 .rc-del { border: 0; background: none; color: var(--muted); font-size: 18px; }

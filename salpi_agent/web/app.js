@@ -1629,10 +1629,13 @@ async function loadDemand() {
   } catch (e) {
     if (e.status === 402) return showSalesLock();
     $("#storeBasis").textContent = "";
+    $("#orderCard").hidden = true;
     $("#menuForecast").innerHTML = `<p class="muted">${loadFail("판매 기록", e)}</p>`;
     return;
   }
-  if (d.error) { $("#menuForecast").innerHTML = `<p class="muted">${esc(d.error)}</p>`; return; }
+  // 판매 기록이 없을 때: '불러오는 중' 글자를 지우고 빈 재고 칸은 숨김
+  if (d.error) { $("#storeBasis").textContent = ""; $("#orderCard").hidden = true; $("#menuForecast").innerHTML = `<p class="muted">${esc(d.error)}</p>`; return; }
+  $("#orderCard").hidden = false;
   const day = `${mmdd(d.target_date)}(${d.target_weekday})`;
   // 메뉴끼리 그릇 수를 막대 높이로 비교할 수 있게 같은 눈금을 씀 (위 여백은 숫자 자리)
   const max = Math.max(...d.menus.flatMap((m) => [m.predicted, ...m.recent.map((x) => x.qty)]), 1) * 1.2;
@@ -2375,7 +2378,8 @@ function renderCosts(r, withChange) {
       const v = m.cost_ratio_pct;
       const ch = withChange && m.change_pt
         ? `<small class="cost-change ${m.change_pt > 0 ? "up" : "down"}">${m.change_pt > 0 ? "▲" : "▼"} ${Math.abs(m.change_pt)}%p</small>` : "";
-      const tone = { up: "high", warnc: "tight", down: "ok" }[ratioCls(v)] || "";   // 높음 · 빠듯 · 충분
+      // 높음(빨강) · 빠듯(노랑: 지금은 괜찮지만 다음 주 기준을 넘음 = '다음 주 높아져요') · 충분(초록)
+      const tone = v == null ? "" : v >= T ? "high" : (m.next_ratio_pct ?? 0) >= T ? "tight" : "ok";
       // 한 줄에 숫자 넷: 원가율(크게 · 색) | 판매가 | 1인분 재료비 | 남는 금액
       return `<article class="cost-card ${tone}">
         <div class="cost-menu-row"><h3 class="cost-menu">${esc(m.menu)}</h3>
@@ -2390,7 +2394,8 @@ function renderCosts(r, withChange) {
         ${m.high ? costPlan(m) : ""}
       </article>`;   // 원가율이 괜찮은 메뉴에는 제안 칸을 띄우지 않음 (대체 재료는 '원가율 낮추는 방법' 안에서만)
     }).join("")}</div>
-    <p class="muted small">레시피에 주재료만 들어 있어 실제보다 원가율이 조금 낮게 나와요.</p>`;
+    ${r.menus.length ? `<p class="muted small">레시피에 주재료만 들어 있어 실제보다 원가율이 조금 낮게 나와요.</p>`
+      : `<p class="muted">아직 메뉴가 없어요. [+ 메뉴 추가]로 메뉴를 넣으면 원가율을 계산해 드려요.</p>`}`;
   fitCpWhat();
 }
 
@@ -2698,6 +2703,8 @@ function afterMenuChange(r, text) {
   showReceiptList(r.receipts);
   loadMyItems();
   loadDemand();
+  // 판매 기록 표도 새 메뉴 목록으로 (추가한 메뉴 칸이 생기고 판매 중지한 메뉴는 빠짐). 고치던 숫자는 먼저 저장
+  if (sales.data && !salesLocked) salesFlush().then((ok) => { if (ok) loadSales(sales.data.date, sales.open); });
 }
 
 const closeMenu = () => { $("#menuModal").hidden = true; };
@@ -3856,6 +3863,8 @@ function editReceiptView(id, d) {
     onSave: async (v) => {
       const r = await sendJSON(`/api/receipt/${id}`, "PUT", v);
       closeReceipt();
+      // 마이페이지 '나의 영수증'에서 고쳤으면 그 목록도 새로 (지울 때와 같게)
+      if ($("#mypage")?.classList.contains("open") && $("#mypageTitle").textContent === "나의 영수증") renderMypage("receipts");
       $("#receiptResult").innerHTML = `<p class="ok">영수증을 고쳤어요 (${r.saved_items}줄). 위 메뉴별 원가율이 새로 계산됐어요.</p>`;
       renderCosts(r, true);
       loadCosts(false);

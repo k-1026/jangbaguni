@@ -960,14 +960,14 @@ function renderItemPage() {
 }
 
 // 재료 페이지 맨 위 재료 이름 아래: 이 재료의 지난 4주 살피 예측률 (/api/forecast-score?weeks=4, 첫 화면 칸과 같은 채점)
-// 50% 아래는 숫자만 두지 않고 재료 탓(가격 변동이 큼)으로 설명, 예측 3번 미만은 '채점 중'
+// 50% 아래는 숫자만 두지 않고 재료 탓(가격 변동이 큼)으로 설명, 예측 3번 미만은 '횟수 부족'
 async function itemScoreLine(name) {
   let s;
   try { s = (await getJSON("/api/forecast-score?weeks=4")).items?.[name]; } catch (e) { return; }
   const box = $("#itemHead > div");   // 맨 위 재료 이름 바로 아래 (비어 있던 자리)
   if (!s || !box) return;
   const p = s.direction_hit_pct;
-  const text = s.n < SCORE_MIN ? "이 재료 예측은 아직 채점 중이에요"
+  const text = s.n < SCORE_MIN ? "정확한 예측을 위한 횟수가 부족해요"
     : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}살피 예측률 ${p}%`
     : `<b>살피 예측률 ${p}%</b>`;
   box.insertAdjacentHTML("beforeend", `<p class="item-score${s.n < SCORE_MIN || p < 50 ? " muted" : ""}">${text}</p>`);
@@ -2915,7 +2915,7 @@ $("#martAll").onclick = () => {
 // 살피 예측률: 지난 4주 화면 예측을 7일 뒤 실제 시세와 비교해 맞춘 비율 (/api/forecast-score?weeks=4, 재료 페이지와 같은 기간 — 7일이면 품목당 5번뿐이라 한 번에 20%씩 흔들림)
 // 맞춤 = 오를지 · 비슷할지 · 내릴지(±2%) 방향을 맞힘. 품목은 예측 3번 이상만 (적으면 0% · 100%로 들쭉날쭉)
 // ---------------------------------------------------------------
-const SCORE_KINDS = ["과일", "야채", "육류", "수산물"];   // 탭 순서 (그 밖의 종류가 오면 뒤에 붙임)
+const SCORE_KINDS = ["야채", "과일", "육류", "수산물"];   // 탭 순서 (그 밖의 종류가 오면 뒤에 붙임)
 const SCORE_MIN = 3;
 let score = null, scoreKind = "전체", scoreOpen = true;   // 처음엔 펼친 채로, 다 본 뒤 접기
 const scoreHits = (s) => Math.round((s.n * s.direction_hit_pct) / 100);
@@ -2942,7 +2942,7 @@ function scoreDetail(few) {
   }).join("");
   return `<div class="score-detail" id="scoreDetail">
     ${shown.length ? `<div class="score-groups">${cards}</div>` : `<p class="muted small">품목별로 보여 줄 만큼 채점한 예측이 아직 없어요</p>`}
-    ${few ? `<p class="score-foot">예측 ${SCORE_MIN}번 미만 ${few}개는 채점 중</p>` : ""}
+    ${few ? `<p class="score-foot">예측 ${SCORE_MIN}번 미만 ${few}개는 정확한 예측을 위한 횟수가 부족해요</p>` : ""}
   </div>`;
 }
 // 채점 기준 문구: 야채 · 과일은 11/26부터 '다음 주 평균' 모델 (서버 week_kinds), 육류 · 수산물은 '7일 뒤'

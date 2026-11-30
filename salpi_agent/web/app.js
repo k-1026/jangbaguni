@@ -2822,9 +2822,9 @@ function payFail(msg) {
   $('#payBody [data-pay="back"]').onclick = payClose;
 }
 
-// ⓪ 구독 안내: 결제 전에 무료 · 플러스 비교 → [19,900원 결제하기]로 결제
-const PAY_FEATURES = [["시세 · 7일 예측", "✓", "✓"], ["살피 챗봇", "✓", "✓"], ["영수증 분석", "한 달", "무제한"],
-  ["메뉴별 원가율", "한 달", "무제한"], ["원가율 낮추는 방법", "–", "✓"], ["판매율 분석", "한 달", "무제한"]];
+// ⓪ 구독 안내: 결제 전에 플러스로 얻는 것(혜택 카드 넷) → [19,900원 결제하기]로 결제
+const PAY_FEATURES = [["영수증 한 장이면 끝", "재료값을 알아서 정리해요"], ["메뉴마다 남는 돈이 보여요", "한 그릇에 얼마 남는지 바로 알려요"],
+  ["원가 오르면 해결책까지", "가격, 재료, 메뉴 중 사장님이 골라요"], ["내일 몇 그릇 팔릴지", "남거나 모자라지 않게 준비해요"]];
 function payIntro(from) {
   if (!SIGNED_IN) return goLogin();
   payShow(`<div class="pay-card pay-intro">
@@ -2832,9 +2832,8 @@ function payIntro(from) {
       <img src="/static/img/salpi_wave.png" alt="" draggable="false">
       <h3>살피 플러스로 원가 걱정 끝</h3>
       <p class="pay-price">월 <b>19,900</b>원</p>
-      <table class="pay-table"><thead><tr><th>기능</th><th>무료</th><th class="plus">플러스</th></tr></thead><tbody>
-        ${PAY_FEATURES.map(([f, a, b]) => `<tr><td>${f}</td><td>${a}</td><td class="plus">${b}</td></tr>`).join("")}
-      </tbody></table>
+      <ul class="pay-ben">${PAY_FEATURES.map(([t, d]) => `<li><i aria-hidden="true">✓</i><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul>
+      <p class="pay-note">무료 체험은 첫 30일까지예요</p>
       <button class="pay-btn pay-go" type="button" data-pay="buy">19,900원 결제하기</button></div>`);
   $('#payBody [data-pay="back"]').onclick = payClose;
   $('#payBody [data-pay="buy"]').onclick = () => openPay(from);

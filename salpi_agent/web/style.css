@@ -1989,18 +1989,19 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .pay-btn:hover { background: #FFD966; }
 .pay-back { padding: 6px 12px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; }
 .pay-back:hover { color: var(--ink); text-decoration: underline; }
-/* ⓪ 구독 안내 (결제 전): 창 바탕은 베이지, 기능 비교표는 흰색 */
+/* ⓪ 구독 안내 (결제 전): 창 바탕은 베이지, 혜택 카드는 흰색 */
 .pay-box:has(.pay-intro) { background: #F3F1EC; }
 .pay-intro img { width: 120px; height: auto; }
 .pay-intro h3 { margin: 4px 0 0; font-size: 22px; font-weight: 800; white-space: nowrap; }
 .pay-top { align-self: flex-start; padding: 0; }
 .pay-price { font-size: 15px; color: var(--muted); }
 .pay-price b { font-size: 30px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
-.pay-table { width: 100%; margin-top: 6px; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 14px; overflow: hidden; font-size: 14px; }
-.pay-table th, .pay-table td { padding: 11px 12px; text-align: center; border-top: 1px solid var(--outline-variant); }
-.pay-table thead th { border-top: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
-.pay-table th:first-child, .pay-table td:first-child { text-align: left; font-weight: 700; }
-.pay-table .plus { background: var(--primary-container); color: var(--primary); font-weight: 800; }
+.pay-ben { display: grid; gap: 8px; width: 100%; margin: 6px 0 0; padding: 0; list-style: none; text-align: left; }
+.pay-ben li { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--outline-variant); }
+.pay-ben i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; background: var(--primary); color: #fff; font-style: normal; font-size: 13px; font-weight: 800; }
+.pay-ben b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); }
+.pay-ben span { font-size: 13px; color: var(--muted); }
+.pay-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
 .pay-btn.pay-go { color: #fff; background: var(--primary); border-color: var(--primary); }
 .pay-btn.pay-go:hover { background: var(--primary-hover); }.sk-pick button.new { border-style: dashed; border-color: var(--primary); color: var(--primary); font-weight: 700; }
 .sk-adding select { padding: 8px 6px; border: 1px solid var(--outline); border-radius: 10px; font: inherit; font-size: 14px; background: var(--surface); }

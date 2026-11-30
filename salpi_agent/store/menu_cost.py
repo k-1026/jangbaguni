@@ -69,9 +69,10 @@ def _unit_price(name):
     return None
 
 
-def menu_cost(menu, sale_price, ingredients=None):
+def menu_cost(menu, sale_price, ingredients=None, target=40):
     """menu: 메뉴 이름, sale_price: 판매가(원),
-    ingredients: [{"name", "amount", "unit"(g · kg · mL · L · 모 · 개)}] — 없으면 표준 레시피 사용."""
+    ingredients: [{"name", "amount", "unit"(g · kg · mL · L · 모 · 개)}] — 없으면 표준 레시피 사용.
+    target: 원가율 기준(%) — 사장님이 고른 값 (기본 40, receipts.TARGET_RATIO)."""
     if ingredients:
         recipe = []
         for i in ingredients:
@@ -110,10 +111,10 @@ def menu_cost(menu, sale_price, ingredients=None):
     ratio = total / sale_price * 100 if sale_price else None
     if ratio is None:
         verdict = "판매가를 알려 주시면 남는지 계산해 드려요"
-    elif ratio < 40:   # 원가율 기준 40% (receipts.TARGET_RATIO · 유저플로우 v2)
+    elif ratio < target:
         verdict = "괜찮아요"
     else:
-        verdict = "재료비 비중이 높아요(40% 이상). 가격 조정 · 대체 재료 · 다른 메뉴 밀기를 검토해 보세요"
+        verdict = f"재료비 비중이 높아요({target}% 이상). 가격 조정 · 대체 재료 · 다른 메뉴 밀기를 검토해 보세요"
     lines.sort(key=lambda x: -x["cost"])
     return {
         "menu": menu, "sale_price": sale_price, "recipe_source": recipe_source,
@@ -122,5 +123,6 @@ def menu_cost(menu, sale_price, ingredients=None):
         "verdict": verdict, "biggest_costs": lines[:3], "breakdown": lines, "unknown_price_items": unknown,
         "unknown_unit_items": unit_unknown,   # 단위를 기준 단위로 못 바꾼 재료 (예: '큰술') → 계산에서 뺌
         "note": "식재료비만 본 값이에요(인건비 · 임대료 · 가스비 제외). 참고 단가는 영수증 값으로 바꾸면 정확해져요.",
-        "price_for_40pct": math.ceil(total / 0.40 / 500) * 500 if total else None,   # 원가율 40% 아래가 되는 판매가 (500원 단위 올림)
+        "target_ratio_pct": target,
+        "price_for_target": math.ceil(total / (target / 100) / 500) * 500 if total else None,   # 원가율 기준 아래가 되는 판매가 (500원 단위 올림)
     }

@@ -93,7 +93,10 @@ def judge(store_id=db.DEMO_STORE, purchase_id=None):
         usual = statistics.median(before) if len(before) >= 3 else None
         market = _market(name, day, cache)
         verdict, why = _verdict(price, usual, market)
-        extra = round((price - usual) * float(r["qty_base"])) if usual and verdict == "비싸게 샀어요" and price > usual else 0
+        retail = market.get("retail") if market else None
+        # 더 낸 돈: 평소 값 기준. 평소 값이 없거나(영수증 3장 미만) 평소보다는 싸게 샀는데 소매가보다 비싸서 칩이 붙은 경우는 소매가 기준
+        ref = usual if usual and price > usual else retail if retail and price > retail else None
+        extra = round((price - ref) * float(r["qty_base"])) if verdict == "비싸게 샀어요" and ref else 0
         saved = round((usual - price) * float(r["qty_base"])) if usual and verdict == "싸게 샀어요" else 0
         lines.append({
             "line_id": r["id"], "raw_name": r["raw_name"], "item": name, "unit": unit, "qty_base": float(r["qty_base"]),

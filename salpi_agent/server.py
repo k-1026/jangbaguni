@@ -443,9 +443,10 @@ def _forecasts():
 # 챗봇 도구가 화면과 같은 보관값을 씀 → 처음 부르는 도구도 다시 계산하지 않음 (11/25: 7 ~ 9초 → 보관값이면 1초 안)
 chat_agent.CACHED.update({
     "overview": lambda: shared("overview", _overview),
-    "demand": lambda: shared(_demand_key(), lambda: demand.forecast(price_outlook=_price_outlook()), ttl=600) if _price_outlook() else None,
-    # shortcut: 챗봇 원가율 · 내일 준비는 아직 시연 가게 기준 (채팅에 로그인 표를 안 보냄). 사장님 가게로 답해야 하면 _store 를 SalpiAgent 에 넘길 것
-    "costs": lambda: shared("costs_report", lambda: receipts.cost_report(supabase_db.DEMO_STORE, _forecasts()), 600),
+    # 가게 · 기준은 챗봇이 로그인한 사장님 것으로 넘김 (_chat_store) → 화면 '내일 준비' · 원가율과 같은 보관값
+    "demand": lambda store=supabase_db.DEMO_STORE: (shared(_demand_key(store), lambda: demand.forecast(store, price_outlook=_price_outlook()), ttl=600)
+                                                   if _price_outlook() else None),
+    "costs": lambda store=supabase_db.DEMO_STORE, target=receipts.TARGET_RATIO: _costs_report(store, target),
 })
 
 
@@ -1075,17 +1076,51 @@ def push_test(authorization: str | None = Header(None)):
     return _auth(lambda: app_push.test(_bearer(authorization), _price_outlook()))
 
 
+def _alert_stores():
+    """원가율 알림을 만들 가게 → {가게 번호: 그 사장님이 고른 원가율 기준(%)}. 시연 가게는 늘 넣음.
+    한 가게를 여러 계정이 보면(시연 계정들) 기준을 고른 계정의 값을 씀, 아무도 안 골랐으면 40."""
+    out = {supabase_db.DEMO_STORE: None}
+    for u in auth._users():
+        store = supabase_db.store_of(u.get("user_metadata") or {})
+        if not store:
+            try:
+                store = (auth._store_of(u["id"]) or {}).get("id")
+            except Exception:
+                continue
+        if store:
+            out[store] = out.get(store) or store_costs.target_of(u)
+    return {s: t or receipts.TARGET_RATIO for s, t in out.items()}
+
+
 def _run_cost_alerts(save=True):
-    """새 시세 예측으로 원가율 다시 계산 → 어제와 비교해 원가율 알림 (store/cost_alert.py).
-    다시 계산한 원가율은 원가율 보관값에도 넣음 → 화면 숫자와 알림 숫자가 같음."""
-    out = cost_alert.check(supabase_db.DEMO_STORE, _forecasts(), save=save)
+    """새 시세 예측으로 가게마다 원가율 다시 계산 → 어제와 비교해 원가율 알림 (store/cost_alert.py), 기준은 그 가게 사장님이 고른 값.
+    다시 계산한 원가율은 원가율 보관값에도 넣음 → 화면 숫자와 알림 숫자가 같음. 한 가게가 실패해도 나머지는 계속."""
+    forecasts, stores = _forecasts(), _alert_stores()
+
+    def one(store, target):
+        try:
+            out = cost_alert.check(store, forecasts, save=save, target=target)
+        except Exception as e:
+            print(f"[원가율 알림] {store[:8]} 실패: {e}", flush=True)
+            return store, {"error": str(e)[:200]}
+        if save:   # 화면 원가율 보관값과 같은 이름 (_costs_report)
+            ts, key = time.time(), _sk("costs_report", store)
+            if target == receipts.TARGET_RATIO:
+                _memo[key] = (ts, out["report"])
+                _save_shared(key, ts, out["report"])
+            else:
+                _memo[f"{key}_t{target}"] = (ts, out["report"])
+        return store, out
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = dict(pool.map(lambda kv: one(*kv), stores.items()))
     if save:
-        ts = time.time()
-        _memo["costs_report"] = (ts, out["report"])
-        _save_shared("costs_report", ts, out["report"])
         for k in [k for k in _memo if k.startswith("cost_alerts:")]:   # 알림 목록 보관값도 새로
             _memo.pop(k, None)
-    return {k: v for k, v in out.items() if k != "report"}
+    return {"stores": len(results), "failed": sum(1 for r in results.values() if "error" in r),
+            "alerts": [{**a, "store": s} for s, r in results.items() for a in r.get("alerts", [])],
+            "by_store": {s[:8]: {k: v for k, v in r.items() if k not in ("report", "alerts")} | {"alerts": len(r.get("alerts", []))}
+                         for s, r in results.items()}}
 
 
 @app.post("/api/jobs/cost-alerts")
@@ -1216,20 +1251,33 @@ class ChatIn(BaseModel):
     session: str = ""      # 같은 채팅창의 대화 묶음 (화면이 만든 임의 번호, 대화 기록용)
 
 
-def _answer(body, on_text=None, on_status=None):
-    """질문 하나에 답하고 대화 기록까지 남김 → 답 글. (/api/chat 과 /api/chat/stream 이 같이 씀)"""
+def _chat_store(authorization):
+    """챗봇이 볼 (가게 번호, 원가율 기준 %) — 로그인한 사장님 것. 로그인 전 · 표 만료 · 가게 없음이면 시연 가게 · 40 (채팅은 끊기지 않게)."""
+    try:
+        return _store(authorization), _target(authorization)
+    except HTTPException:
+        return supabase_db.DEMO_STORE, receipts.TARGET_RATIO
+
+
+def _answer(body, on_text=None, on_status=None, ctx=(supabase_db.DEMO_STORE, receipts.TARGET_RATIO)):
+    """질문 하나에 답하고 대화 기록까지 남김 → 답 글. (/api/chat 과 /api/chat/stream 이 같이 씀). ctx: (가게, 원가율 기준)"""
     question, started, agent, status = button(body.message[:1000]), time.time(), None, "ok"
+    store, target = ctx
     try:
         if question in BUTTON_ROUTES:   # 화면 버튼 질문은 답이 정해져 있어 3시간 동안 같은 답을 재사용 (모델 호출 없이 바로)
             def fresh():
                 nonlocal agent
-                agent = SalpiAgent()   # 버튼 답은 지난 대화와 무관하게 같아야 함
+                agent = SalpiAgent(store=store, target=target)   # 버튼 답은 지난 대화와 무관하게 같아야 함
                 return agent.ask(question)
-            reply = shared("chat-" + hashlib.md5(question.encode()).hexdigest()[:8], fresh, ttl=3 * 3600)
+            key = "chat-" + hashlib.md5(question.encode()).hexdigest()[:8]
+            if ctx == (supabase_db.DEMO_STORE, receipts.TARGET_RATIO):
+                reply = shared(key, fresh, ttl=3 * 3600)
+            else:   # 사장님 가게 · 기준마다 답이 달라 따로 (보관함 파일이 쌓이지 않게 메모리에만)
+                reply = memo(f"{key}-{store}-{target}", fresh, ttl=3 * 3600)
             if agent is None:
                 agent = type("Cached", (), {"last_tools": ["안내:버튼", "저장된 답"], "model": None})()
         else:
-            agent = SalpiAgent(history=body.history)
+            agent = SalpiAgent(history=body.history, store=store, target=target)
             reply = agent.ask(question, on_text, on_status)
     except ApiKeyMissing as e:
         reply, status = str(e), "nokey"
@@ -1251,19 +1299,20 @@ def _chat_limit(body, request):
 
 
 @app.post("/api/chat")
-def chat(body: ChatIn, request: Request):
+def chat(body: ChatIn, request: Request, authorization: str | None = Header(None)):
     _chat_limit(body, request)
-    return {"reply": _answer(body)}
+    return {"reply": _answer(body, ctx=_chat_store(authorization))}
 
 
 @app.post("/api/chat/stream")
-def chat_stream(body: ChatIn, request: Request):
+def chat_stream(body: ChatIn, request: Request, authorization: str | None = Header(None)):
     """답이 써지는 대로 한 줄씩(JSON) 보냄: {"s": 지금 하는 일} · {"t": 글자 조각} ... 마지막에 {"done": true, "reply": 완성된 답}"""
     _chat_limit(body, request)
     pieces: queue.Queue = queue.Queue()
+    ctx = _chat_store(authorization)
 
     def work():
-        reply = _answer(body, lambda t: pieces.put({"t": t}), lambda s: pieces.put({"s": s}))
+        reply = _answer(body, lambda t: pieces.put({"t": t}), lambda s: pieces.put({"s": s}), ctx)
         pieces.put({"done": True, "reply": reply})
 
     threading.Thread(target=work, daemon=True).start()

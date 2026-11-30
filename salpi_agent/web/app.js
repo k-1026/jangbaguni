@@ -2177,7 +2177,8 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
     sel.insertAdjacentHTML("afterend", `<span class="rc-in">
       ${isNew ? `<input class="rc-newname" maxlength="20" value="${esc(row.dataset.raw.replace(/\s*\d.*$/, "").trim())}" placeholder="품목 이름" aria-label="품목 이름">` : ""}
       <input class="rc-qtyin" type="number" min="0" step="0.1" value="${isNew || g.unit === u ? +g.q.toFixed(3) : 1}" aria-label="양">
-      ${isNew ? `<select class="rc-unit" aria-label="단위">${["kg", "개", "모", "L"].map((x) => `<option${x === g.unit ? " selected" : ""}>${x}</option>`).join("")}</select>` : `<span>${esc(u)}</span>`}
+      ${isNew ? `<select class="rc-unit" aria-label="단위">${["kg", "개", "모", "L"].map((x) => `<option${x === g.unit ? " selected" : ""}>${x}</option>`).join("")}</select>
+        <select class="rc-tab" aria-label="분류"><option value="">분류 고르기</option>${["야채", "과일", "수산물", "육류", "기타"].map((x) => `<option>${x}</option>`).join("")}</select>` : `<span>${esc(u)}</span>`}
       <button type="button" class="btn primary rc-put">넣기</button><small class="rc-err" hidden></small></span>`);
   };
   box.onclick = async (e) => {
@@ -2198,10 +2199,12 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
     const row = btn.closest(".rc-skip-row"), sel = row.querySelector(".rc-pick"), err = row.querySelector(".rc-err");
     const q = parseFloat(row.querySelector(".rc-qtyin").value);
     if (!(q > 0)) { err.textContent = "양을 0보다 크게 넣어 주세요"; err.hidden = false; return; }
+    const tab = row.querySelector(".rc-tab")?.value;   // 직접 입력: 분류는 사장님이 꼭 고름 (재고 창 탭 · 나중에 못 바꿔서 기타로 몰래 들어가지 않게)
+    if (sel.value === "new" && !tab) { err.textContent = "분류를 골라 주세요"; err.hidden = false; return; }
     btn.disabled = true; err.hidden = true;
     let id = +sel.value, name = sel.selectedOptions[0].textContent, unit = sel.selectedOptions[0].dataset.u;
     if (sel.value === "new") {   // 재고 창 '새 재료 만들기'와 같음 (같은 이름이 있으면 그걸 씀) — 재료 번호가 있어야 해서 이것만 기다림
-      try { ({ item_id: id, item: name, unit } = await sendJSON("/api/inventory/item", "POST", { name: row.querySelector(".rc-newname").value, unit: row.querySelector(".rc-unit").value, tab: "기타" })); }
+      try { ({ item_id: id, item: name, unit } = await sendJSON("/api/inventory/item", "POST", { name: row.querySelector(".rc-newname").value, unit: row.querySelector(".rc-unit").value, tab })); }
       catch (ex) { btn.disabled = false; err.textContent = ex.message; err.hidden = false; return; }
     }
     const line = saved.items.find((x) => x.raw_name === row.dataset.raw && !x.item_id);

@@ -4161,22 +4161,28 @@ function costs() {
 }
 // 이 브라우저에 바로 기억하고 → 0.8초 동안 더 안 바뀌면 서버(계정)에도 저장 (다른 기기 · 앱에서도 같은 값)
 let costPush = null;
+// 서버에 아직 못 올린 비용이 있다는 표시 (저장이 실패해도 다음에 마이페이지를 열 때 서버의 예전 값으로 덮지 않게)
+const COST_DIRTY_KEY = () => `${COST_KEY()}_unsaved`;
 function saveCosts(c) {
   store(COST_KEY(), c);
+  store(COST_DIRTY_KEY(), true);
   clearTimeout(costPush);
   costPush = setTimeout(() => pushCosts(c), 800);
 }
 async function pushCosts(c) {
   const u = readLogin();
   if (!u?.access_token) return;
-  try { await authCall("/api/store/costs", { method: "PUT", token: u.access_token, body: { costs: c } }); }
-  catch (e) { /* 저장 실패해도 이 브라우저에는 남아 있음 → 다음에 바꿀 때 다시 보냄 */ }
+  try {
+    await authCall("/api/store/costs", { method: "PUT", token: u.access_token, body: { costs: c } });
+    try { localStorage.removeItem(COST_DIRTY_KEY()); } catch (e) {}
+  } catch (e) { /* 저장 실패해도 이 브라우저에는 남아 있음 → 다음에 마이페이지를 열 때 다시 보냄 */ }
 }
 // 서버(계정)에 저장된 비용 → 이 브라우저 기억을 바꿈. 서버에 아직 없으면(예전 사장님) 이 브라우저 값을 올려 둠
 function syncCosts(me) {
   if (!me) return;
   if (me.costs) {
     if (costEdit) return;   // 고치는 중이면 덮어쓰지 않음
+    if (load(COST_DIRTY_KEY(), false)) return pushCosts(costs());   // 지난번에 서버 저장이 실패한 값이 있으면 그걸 다시 올림 (서버 값으로 덮지 않음)
     // 서버는 칸 순서를 바꿔 돌려줌 → 순서를 맞춰 비교 (같으면 다시 그리지 않음)
     const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x));
     if (canon({ ...COST_DEFAULT, ...load(COST_KEY(), {}) }) !== canon({ ...COST_DEFAULT, ...me.costs })) { store(COST_KEY(), me.costs); drawCost(); }
@@ -4496,7 +4502,12 @@ async function showKakao() {
     <div class="toggle-row"><span><b>연결 끊기</b><small>카카오톡 알림을 그만 받고 저장한 카카오 권한을 지워요</small></span>
       <button class="btn" id="kakaoUnlink" type="button">끊기</button></div>`;
   $("#kakaoOn").onchange = async (e) => {
-    try { await authCall("/api/kakao/on", { token, body: { on: e.target.checked } }); } catch (err) { e.target.checked = !e.target.checked; }
+    box.querySelector(".kakao-err")?.remove();
+    try { await authCall("/api/kakao/on", { token, body: { on: e.target.checked } }); }
+    catch (err) {
+      e.target.checked = !e.target.checked;
+      box.insertAdjacentHTML("beforeend", `<p class="rc-warn kakao-err">${e.target.checked ? "알림을 끄지" : "알림을 켜지"} 못했어요. ${esc(err.message)}</p>`);
+    }
   };
   $("#kakaoTest").onclick = async () => {
     const msg = $("#kakaoTestMsg");
@@ -4586,7 +4597,8 @@ $("#mypageBody").onchange = (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (!$("#leaveModal").hidden) return closeLeave();   // 탈퇴 팝업만 닫고 마이페이지는 그대로
-  closeReceipt(); closeMypage(); closeEvent(); closeCamera(); closeStock();
+  closeReceipt(); closeMypage(); closeEvent(); closeCamera(); closeStock(); closeMenu();
+  if (!$("#payModal").hidden) payClose();   // 결제가 끝났으면 X 와 똑같이 새로고침해서 잠금을 풂
 });
 
 // 회원탈퇴: 한 번 더 묻는 팝업 → '안내를 확인했어요'에 체크해야 [탈퇴하기]가 눌림
@@ -4612,7 +4624,7 @@ $("#leaveOk").onclick = async () => {
     return;
   }
   try {
-    [ALERT_PREFS_KEY, ALERT_READ_KEY].forEach((k) => localStorage.removeItem(k));
+    [ALERT_PREFS_KEY, ALERT_READ_KEY, COST_KEY(), COST_DIRTY_KEY()].forEach((k) => localStorage.removeItem(k));   // 가게 비용(임대료 등)도 이 브라우저에서 지움
     sessionStorage.setItem(BYE_KEY, "1");   // 첫 화면에서 인사 한 번
   } catch (err) {}
   btn.textContent = label;

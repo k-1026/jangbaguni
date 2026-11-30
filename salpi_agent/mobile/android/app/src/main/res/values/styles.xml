@@ -17,6 +17,7 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <item name="android:background">@drawable/splash_image</item>
+        <item name="windowSplashScreenBackground">#DDE3D6</item>   <!-- 스플래시 사진 바탕색과 같게 (안드로이드 12+ 시스템 스플래시가 흰색으로 번짝이지 않게) -->
     </style>
 </resources>

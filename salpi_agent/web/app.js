@@ -2069,11 +2069,12 @@ function resetReceipt() {
 function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장", onSave, onCancel, stockHint = false }) {
   // 재료 분류는 살피(AI)가 정하고 사장님 화면에는 안 보임 → 읽은 값(item_id)을 줄에 그대로 들고 있다가 저장
   // stockHint: 새 영수증만 줄마다 '재고 +○' 미리 보기 (저장한 영수증 고치기는 바뀐 만큼만 늘고 줄어서 안 보여 줌)
-  const hint = (id, q, unit) => (stockHint && id && q > 0 ? `재고 +${qty(q, unit)}` : "");
+  // 알아본 줄: 입력한 양 그대로 '재고 +0.165kg' (재고 창처럼 반올림하면 옆 숫자와 달라 헷갈림) · 못 알아본 줄: 회색으로 이유와 다음 할 일
+  const hint = (id, q, unit) => (!stockHint ? "" : !id ? "저장 후 재료 선택" : q > 0 ? `재고 +${+(+q).toFixed(3)}${unit}` : "");
   const row = (x, i) => `<tr data-i="${i}" data-item="${x.item_id ?? ""}">
         <td><input class="rc-name" value="${esc(x.raw_name || "")}" aria-label="품목"></td>
         <td class="qty-cell"><input class="rc-qty" type="number" step="0.1" min="0" value="${x.qty_base ?? ""}" aria-label="양"><span class="rc-unit">${esc(x.base_unit || "")}</span>
-          <small class="rc-stock-hint">${hint(x.item_id, x.qty_base, x.base_unit || "")}</small></td>
+          <small class="rc-stock-hint${x.item_id ? "" : " muted"}">${hint(x.item_id, x.qty_base, x.base_unit || "")}</small></td>
         <td><input class="rc-amount" type="number" min="0" value="${x.amount ?? ""}" aria-label="금액"></td>
         <td><button class="rc-del" type="button" title="이 줄 빼기">×</button></td></tr>`;
   box.innerHTML = `

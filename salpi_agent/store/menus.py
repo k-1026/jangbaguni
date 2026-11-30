@@ -3,6 +3,8 @@
 - 메뉴는 지우지 않고 '판매 중지'(is_active=false)만 한다. 메뉴를 지우면 판매 기록(sales_daily)까지
   함께 지워져 내일 준비(수요 예측)가 망가지기 때문.
 - 재료는 품목 목록(items)에서 고른다. 아무 이름이나 받으면 가격을 찾지 못해 원가율을 계산할 수 없음.
+- 고르는 목록은 하나로 합침 (사장님이 어디서 불러올지 고르지 않게): 표준 재료 + 우리 가게 재고에 직접 넣은 재료
+  + 영수증 '분석 제외' 줄. 이름이 같으면(띄어쓰기 무시) 한 번만.
 - 영수증의 '분석 제외' 줄(재료 목록에 없는 줄)도 고를 수 있다: 영수증 이름 · 값을 그대로 가져와 재료로 만들고
   그 이름의 예전 영수증 줄을 이어 줌 → 원가율 · 마진 · 재고에 바로 쓰임 (시세 비교 · 싸게 샀는지 판단만 못함)
 - 손질 손실률은 화면에 보이지 않는다. 고칠 때는 원래 값을 그대로 두고, 새 재료는 0으로 넣는다.
@@ -70,7 +72,9 @@ def _from_receipt(store_id, raw_name):
 
 def editor_data(store_id):
     """입력 창에 필요한 것: 재료 목록(+ 최근 영수증 단가) · 메뉴(판매 중 · 중지) · 자주 쓰는 메뉴 틀."""
-    items = inventory.shared_items(db.select("items", select="id,name,category,base_unit,note", order="category,name"))
+    rows = db.select("items", select="id,name,category,base_unit,note", order="category,name")
+    mine = set(inventory._stock(store_id))   # 재고 창에서 직접 넣은 재료는 우리 가게 재고에 있는 것만 (다른 가게 것은 안 보이게)
+    items = [i for i in rows if i.get("note") != inventory.OWN_NOTE or i["id"] in mine]
     prices = {p["item_id"]: float(p["unit_price_base"]) for p in
               db.select("v_latest_purchase_price", store_id=f"eq.{store_id}", select="item_id,unit_price_base")
               if p["unit_price_base"] is not None}
@@ -85,8 +89,12 @@ def editor_data(store_id):
         if recipe:
             templates.append({"name": name, "recipe": recipe})
     # '분석 제외' 영수증 줄은 음수 번호로 함께 보냄 (고르고 저장하면 그때 재료가 됨)
+    # shortcut: 재료 이름과 같은 영수증 줄은 목록에서 빼기만 함 (그 줄은 재료에 안 이어져 가격이 안 따라옴, 영수증 고치기로 이으면 됨)
+    flat = lambda t: t.replace(" ", "")
+    have = {flat(i["name"]) for i in items}
     from_receipt = [{"id": -n, "name": u["raw_name"], "raw_name": u["raw_name"], "category": RECEIPT_GROUP,
-                     "unit": u["unit"], "price": u["price"]} for n, u in enumerate(unlisted(store_id), 1)]
+                     "unit": u["unit"], "price": u["price"]} for n, u in enumerate(unlisted(store_id), 1)
+                    if flat(u["raw_name"]) not in have]
     return {
         "items": [{"id": i["id"], "name": i["name"], "category": i["category"], "unit": i["base_unit"],
                    "price": prices.get(i["id"])} for i in items] + from_receipt,

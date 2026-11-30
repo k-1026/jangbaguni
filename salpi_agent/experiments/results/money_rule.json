@@ -1,0 +1,114 @@
+{
+ "야채": {
+  "보관 손실 0%": {
+   "tau_from_val": 1.0,
+   "val_saving_pct": 8.15,
+   "test_saving_pct": 9.11,
+   "test": {
+    "opposite_pct": 20.7,
+    "direction_hit_pct": 59.7,
+    "said_pct": 89.5,
+    "said_hit_pct": 64.7
+   },
+   "지금 기준(±2%) 아낀 돈": 8.82,
+   "지금 기준": {
+    "opposite_pct": 17.2,
+    "direction_hit_pct": 56.3,
+    "said_pct": 79.1,
+    "said_hit_pct": 66.8
+   }
+  },
+  "보관 손실 2%": {
+   "tau_from_val": 1.0,
+   "val_saving_pct": 7.21,
+   "test_saving_pct": 8.12,
+   "test": {
+    "opposite_pct": 20.7,
+    "direction_hit_pct": 59.7,
+    "said_pct": 89.5,
+    "said_hit_pct": 64.7
+   },
+   "지금 기준(±2%) 아낀 돈": 7.94,
+   "지금 기준": {
+    "opposite_pct": 17.2,
+    "direction_hit_pct": 56.3,
+    "said_pct": 79.1,
+    "said_hit_pct": 66.8
+   }
+  },
+  "보관 손실 4%": {
+   "tau_from_val": 2.0,
+   "val_saving_pct": 6.34,
+   "test_saving_pct": 7.06,
+   "test": {
+    "opposite_pct": 17.2,
+    "direction_hit_pct": 56.3,
+    "said_pct": 79.1,
+    "said_hit_pct": 66.8
+   },
+   "지금 기준(±2%) 아낀 돈": 7.06,
+   "지금 기준": {
+    "opposite_pct": 17.2,
+    "direction_hit_pct": 56.3,
+    "said_pct": 79.1,
+    "said_hit_pct": 66.8
+   }
+  }
+ },
+ "과일": {
+  "보관 손실 0%": {
+   "tau_from_val": 0.5,
+   "val_saving_pct": 5.03,
+   "test_saving_pct": 4.9,
+   "test": {
+    "opposite_pct": 22.2,
+    "direction_hit_pct": 55.8,
+    "said_pct": 91.6,
+    "said_hit_pct": 58.5
+   },
+   "지금 기준(±2%) 아낀 돈": 4.49,
+   "지금 기준": {
+    "opposite_pct": 14.7,
+    "direction_hit_pct": 50.4,
+    "said_pct": 67.9,
+    "said_hit_pct": 63.2
+   }
+  },
+  "보관 손실 2%": {
+   "tau_from_val": 0.5,
+   "val_saving_pct": 4.09,
+   "test_saving_pct": 3.98,
+   "test": {
+    "opposite_pct": 22.2,
+    "direction_hit_pct": 55.8,
+    "said_pct": 91.6,
+    "said_hit_pct": 58.5
+   },
+   "지금 기준(±2%) 아낀 돈": 3.81,
+   "지금 기준": {
+    "opposite_pct": 14.7,
+    "direction_hit_pct": 50.4,
+    "said_pct": 67.9,
+    "said_hit_pct": 63.2
+   }
+  },
+  "보관 손실 4%": {
+   "tau_from_val": 3.0,
+   "val_saving_pct": 3.29,
+   "test_saving_pct": 2.95,
+   "test": {
+    "opposite_pct": 11.0,
+    "direction_hit_pct": 45.6,
+    "said_pct": 54.0,
+    "said_hit_pct": 65.4
+   },
+   "지금 기준(±2%) 아낀 돈": 3.13,
+   "지금 기준": {
+    "opposite_pct": 14.7,
+    "direction_hit_pct": 50.4,
+    "said_pct": 67.9,
+    "said_hit_pct": 63.2
+   }
+  }
+ }
+}

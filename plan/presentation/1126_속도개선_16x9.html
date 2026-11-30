@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 속도 개선</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--green:#12302A;--orange:#E86A2E;--cream:#F5F3EE;--ink:#1B1F1D;--sub:#5E6662;--line:#DDD8CC;--card:#fff;--mint:#1D6B57}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2a2d2c;font-family:'Noto Sans KR',sans-serif;color:var(--ink);word-break:keep-all;overflow-wrap:break-word;display:flex;justify-content:center;padding:24px 0}
+.slide{width:1920px;height:1080px;background:var(--cream);padding:56px 72px 64px;display:flex;flex-direction:column;position:relative}
+.tag{font-size:20px;font-weight:700;color:var(--orange);margin-bottom:6px}
+h1{font-size:46px;font-weight:900;color:var(--green)}
+.lead{font-size:22px;color:var(--sub);margin:8px 0 28px}
+.lead b{color:var(--green)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:36px;flex:1;min-height:0}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:32px 40px;display:flex;flex-direction:column}
+.sec h2{font-size:32px;font-weight:900;color:var(--green);display:flex;align-items:center;gap:14px}
+.sec h2 .n{background:var(--green);color:var(--cream);font-size:20px;border-radius:999px;padding:5px 16px}
+.how{font-size:20px;color:var(--sub);margin:10px 0 14px;line-height:1.5}
+.how b{color:var(--green)}
+.row{display:grid;grid-template-columns:200px 1fr;column-gap:16px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+.row .k{font-size:22px;font-weight:700;color:var(--green);line-height:1.35}
+.nums{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:22px}
+.before{color:#9a9f9b;text-decoration:line-through}
+.arrow{color:var(--orange);font-weight:900}
+.after{font-size:34px;font-weight:900;color:var(--orange)}
+.note{font-size:18px;color:var(--sub);margin-top:4px;line-height:1.45}
+.ok{color:var(--mint);font-weight:700}
+.src{position:absolute;left:72px;bottom:22px;font-size:15px;color:#9a9f9b}
+</style>
+</head>
+<body>
+<div class="slide">
+  <div class="tag">2-1. 추가 · 수정 기능</div>
+  <h1>AI 응답 및 화면 전환 속도 개선</h1>
+  <p class="lead">무료 한도 안에서, 사장님이 <b>기다리지 않게</b></p>
+
+  <div class="cols">
+    <div class="sec">
+      <h2><span class="n">AI 응답</span>모델 바꾸고 AI 부르는 일 줄임</h2>
+      <p class="how">제미나이(하루 20번 · 붐비면 대기) → <b>Groq 무료 모델 먼저</b>, 막히면 제미나이</p>
+      <div class="row"><div class="k">챗봇 직접 질문</div><div>
+        <div class="nums"><span class="before">18초</span><span class="arrow">→</span><span class="after">1.3초</span></div>
+        <div class="note">gpt-oss-120b → qwen3.8-27b → gpt-oss-20b 차례 · 담당 고르기 3초 제한 · 보내는 글 줄임</div></div></div>
+      <div class="row"><div class="k">질문 버튼</div><div>
+        <div class="nums"><span class="before">20~36초</span><span class="arrow">→</span><span class="after">0초</span></div>
+        <div class="note">AI 없이 미리 계산한 값으로 바로 답 · 3시간 보관</div></div></div>
+      <div class="row"><div class="k">영수증 읽기</div><div>
+        <div class="nums"><span class="before">8~20초</span><span class="arrow">→</span><span class="after">2~4초</span></div>
+        <div class="note">사진 모델 qwen3.8-27b · 읽은 18장 <span class="ok">모두 정답</span> · 같은 사진은 0.7초</div></div></div>
+    </div>
+
+    <div class="sec">
+      <h2><span class="n">화면 전환</span>미리 계산해 보관</h2>
+      <p class="how">화면을 열 때마다 계산하지 않고 <b>미리 만든 결과를 바로</b> 보여 줌, 로그인 상태는 <b>그리기 전에</b> 확인</p>
+      <div class="row"><div class="k">첫 화면</div><div>
+        <div class="nums"><span class="before">46초</span><span class="arrow">→</span><span class="after">약 1초</span></div>
+        <div class="note">시세 · 대형마트 · 육류를 보관함(Supabase)에 저장 — 서버가 새로 켜져도 바로</div></div></div>
+      <div class="row"><div class="k">원가율 ·<br>내일 준비</div><div>
+        <div class="nums"><span class="before">11초 · 9초</span><span class="arrow">→</span><span class="after">0.9초 · 1.7초</span></div>
+        <div class="note">자료 읽기를 동시에 · 가게 자료가 바뀔 때만 다시 계산</div></div></div>
+      <div class="row"><div class="k">영수증 목록</div><div>
+        <div class="nums"><span class="before">1.5~2.7초</span><span class="arrow">→</span><span class="after">0.1초</span></div>
+        <div class="note">10분 보관 · 저장 · 고치기 · 지우기 하면 바로 새로</div></div></div>
+      <div class="row"><div class="k">로그인 화면</div><div>
+        <div class="nums"><span class="before">3초 깜빡임</span><span class="arrow">→</span><span class="after">없음</span></div>
+        <div class="note">로그인 여부를 화면 그리기 전에 먼저 확인</div></div></div>
+    </div>
+  </div>
+
+  <div class="src">출처: 11/25~26 작업 기록(plan/1125_work_log.md) · 실제 사이트 · 내 PC 측정값</div>
+</div>
+</body>
+</html>

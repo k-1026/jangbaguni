@@ -1,0 +1,380 @@
+{
+ "야채": {
+  "pesaran_timmermann": {
+   "n": 4509,
+   "hit_pct": 69.4,
+   "chance_pct": 50.0,
+   "z": 26.04,
+   "p_value": 0.0
+  },
+  "mae_model_minus_nochange_pp": -2.68,
+  "mae_diff_95ci_block": [
+   -3.14,
+   -2.25
+  ],
+  "opposite_by_rule": {
+   "r=1": {
+    "tau": 2.0,
+    "opposite_pct": 17.2,
+    "95ci_block": [
+     15.75,
+     18.75
+    ],
+    "said_hit_pct": 66.8
+   },
+   "r=2": {
+    "tau": 3.5,
+    "opposite_pct": 12.2,
+    "95ci_block": [
+     10.9,
+     13.54
+    ],
+    "said_hit_pct": 70.3
+   },
+   "r=3": {
+    "tau": 6.5,
+    "opposite_pct": 6.6,
+    "95ci_block": [
+     5.69,
+     7.63
+    ],
+    "said_hit_pct": 76.0
+   },
+   "r=4": {
+    "tau": 10.0,
+    "opposite_pct": 3.2,
+    "95ci_block": [
+     2.53,
+     3.87
+    ],
+    "said_hit_pct": 82.1
+   }
+  },
+  "loss_score": {
+   "r=2": {
+    "문턱 2%": 60.8,
+    "문턱 3.5%": 61.3
+   },
+   "r=3": {
+    "문턱 2%": 78.0,
+    "문턱 6.5%": 72.0
+   },
+   "r=4": {
+    "문턱 2%": 95.2,
+    "문턱 10%": 77.3
+   }
+  },
+  "range": {
+   "70%": {
+    "hit_pct": 72.1,
+    "95ci_block": [
+     69.72,
+     74.5
+    ],
+    "guess_same_width_pct": 64.4,
+    "half_width_pct": 15.1
+   },
+   "80%": {
+    "hit_pct": 80.7,
+    "95ci_block": [
+     78.6,
+     82.85
+    ],
+    "guess_same_width_pct": 73.3,
+    "half_width_pct": 19.1
+   },
+   "90%": {
+    "hit_pct": 88.6,
+    "95ci_block": [
+     86.89,
+     90.22
+    ],
+    "guess_same_width_pct": 83.8,
+    "half_width_pct": 26.0
+   },
+   "80% 빗나감": {
+    "miss_pct": 19.3,
+    "above_pct": 11.9,
+    "below_pct": 7.3,
+    "miss_dist_mean_pp": 13.0,
+    "miss_dist_median_pp": 8.6
+   },
+   "80% 구간 점수": {
+    "model": 63.3,
+    "guess_own_width": 76.0,
+    "guess_half_width_pct": 22.9,
+    "guess_hit_pct": 79.4,
+    "improve_pct": 16.7
+   }
+  },
+  "per_item": {
+   "가지": {
+    "n": 302,
+    "range80_hit_pct": 75,
+    "r3_opposite_pct": 9.3,
+    "r3_said_pct": 63
+   },
+   "감자": {
+    "n": 303,
+    "range80_hit_pct": 87,
+    "r3_opposite_pct": 0.3,
+    "r3_said_pct": 10
+   },
+   "깻잎": {
+    "n": 302,
+    "range80_hit_pct": 74,
+    "r3_opposite_pct": 7.3,
+    "r3_said_pct": 68
+   },
+   "당근": {
+    "n": 296,
+    "range80_hit_pct": 88,
+    "r3_opposite_pct": 3.7,
+    "r3_said_pct": 16
+   },
+   "대파": {
+    "n": 301,
+    "range80_hit_pct": 82,
+    "r3_opposite_pct": 7.3,
+    "r3_said_pct": 40
+   },
+   "무": {
+    "n": 302,
+    "range80_hit_pct": 90,
+    "r3_opposite_pct": 2.0,
+    "r3_said_pct": 19
+   },
+   "배추": {
+    "n": 302,
+    "range80_hit_pct": 84,
+    "r3_opposite_pct": 11.9,
+    "r3_said_pct": 37
+   },
+   "상추": {
+    "n": 302,
+    "range80_hit_pct": 74,
+    "r3_opposite_pct": 11.9,
+    "r3_said_pct": 74
+   },
+   "시금치": {
+    "n": 286,
+    "range80_hit_pct": 82,
+    "r3_opposite_pct": 4.5,
+    "r3_said_pct": 40
+   },
+   "애호박": {
+    "n": 302,
+    "range80_hit_pct": 81,
+    "r3_opposite_pct": 6.3,
+    "r3_said_pct": 60
+   },
+   "양배추": {
+    "n": 302,
+    "range80_hit_pct": 78,
+    "r3_opposite_pct": 9.9,
+    "r3_said_pct": 35
+   },
+   "양파": {
+    "n": 302,
+    "range80_hit_pct": 72,
+    "r3_opposite_pct": 1.0,
+    "r3_said_pct": 6
+   },
+   "오이": {
+    "n": 302,
+    "range80_hit_pct": 74,
+    "r3_opposite_pct": 8.9,
+    "r3_said_pct": 67
+   },
+   "청양고추": {
+    "n": 302,
+    "range80_hit_pct": 86,
+    "r3_opposite_pct": 9.9,
+    "r3_said_pct": 53
+   },
+   "토마토": {
+    "n": 303,
+    "range80_hit_pct": 85,
+    "r3_opposite_pct": 5.0,
+    "r3_said_pct": 46
+   }
+  }
+ },
+ "과일": {
+  "pesaran_timmermann": {
+   "n": 2900,
+   "hit_pct": 66.7,
+   "chance_pct": 50.0,
+   "z": 18.06,
+   "p_value": 0.0
+  },
+  "mae_model_minus_nochange_pp": -1.33,
+  "mae_diff_95ci_block": [
+   -1.73,
+   -0.96
+  ],
+  "opposite_by_rule": {
+   "r=1": {
+    "tau": 2.0,
+    "opposite_pct": 14.7,
+    "95ci_block": [
+     12.72,
+     16.72
+    ],
+    "said_hit_pct": 63.2
+   },
+   "r=2": {
+    "tau": 3.0,
+    "opposite_pct": 11.0,
+    "95ci_block": [
+     9.27,
+     12.78
+    ],
+    "said_hit_pct": 65.4
+   },
+   "r=3": {
+    "tau": 5.5,
+    "opposite_pct": 4.8,
+    "95ci_block": [
+     3.79,
+     6.01
+    ],
+    "said_hit_pct": 73.7
+   },
+   "r=4": {
+    "tau": 8.0,
+    "opposite_pct": 2.4,
+    "95ci_block": [
+     1.69,
+     3.3
+    ],
+    "said_hit_pct": 79.5
+   }
+  },
+  "loss_score": {
+   "r=2": {
+    "문턱 2%": 64.2,
+    "문턱 3%": 65.4
+   },
+   "r=3": {
+    "문턱 2%": 78.9,
+    "문턱 5.5%": 72.9
+   },
+   "r=4": {
+    "문턱 2%": 93.5,
+    "문턱 8%": 76.6
+   }
+  },
+  "range": {
+   "70%": {
+    "hit_pct": 71.9,
+    "95ci_block": [
+     68.75,
+     74.94
+    ],
+    "guess_same_width_pct": 63.9,
+    "half_width_pct": 9.9
+   },
+   "80%": {
+    "hit_pct": 80.5,
+    "95ci_block": [
+     77.71,
+     83.16
+    ],
+    "guess_same_width_pct": 74.4,
+    "half_width_pct": 12.7
+   },
+   "90%": {
+    "hit_pct": 89.5,
+    "95ci_block": [
+     87.41,
+     91.45
+    ],
+    "guess_same_width_pct": 85.6,
+    "half_width_pct": 17.6
+   },
+   "80% 빗나감": {
+    "miss_pct": 19.5,
+    "above_pct": 9.8,
+    "below_pct": 9.7,
+    "miss_dist_mean_pp": 8.4,
+    "miss_dist_median_pp": 5.1
+   },
+   "80% 구간 점수": {
+    "model": 41.7,
+    "guess_own_width": 47.6,
+    "guess_half_width_pct": 14.8,
+    "guess_hit_pct": 80.3,
+    "improve_pct": 12.3
+   }
+  },
+  "per_item": {
+   "감귤": {
+    "n": 298,
+    "range80_hit_pct": 83,
+    "r3_opposite_pct": 6.0,
+    "r3_said_pct": 38
+   },
+   "단감": {
+    "n": 190,
+    "range80_hit_pct": 73,
+    "r3_opposite_pct": 3.2,
+    "r3_said_pct": 30
+   },
+   "딸기": {
+    "n": 181,
+    "range80_hit_pct": 81,
+    "r3_opposite_pct": 9.9,
+    "r3_said_pct": 54
+   },
+   "레몬": {
+    "n": 298,
+    "range80_hit_pct": 83,
+    "r3_opposite_pct": 2.0,
+    "r3_said_pct": 15
+   },
+   "바나나": {
+    "n": 298,
+    "range80_hit_pct": 89,
+    "r3_opposite_pct": 0.3,
+    "r3_said_pct": 5
+   },
+   "배": {
+    "n": 296,
+    "range80_hit_pct": 80,
+    "r3_opposite_pct": 3.0,
+    "r3_said_pct": 22
+   },
+   "사과": {
+    "n": 298,
+    "range80_hit_pct": 78,
+    "r3_opposite_pct": 4.0,
+    "r3_said_pct": 21
+   },
+   "수박": {
+    "n": 297,
+    "range80_hit_pct": 83,
+    "r3_opposite_pct": 8.4,
+    "r3_said_pct": 49
+   },
+   "참외": {
+    "n": 195,
+    "range80_hit_pct": 86,
+    "r3_opposite_pct": 10.3,
+    "r3_said_pct": 55
+   },
+   "키위": {
+    "n": 298,
+    "range80_hit_pct": 74,
+    "r3_opposite_pct": 3.7,
+    "r3_said_pct": 15
+   },
+   "포도": {
+    "n": 251,
+    "range80_hit_pct": 74,
+    "r3_opposite_pct": 5.6,
+    "r3_said_pct": 42
+   }
+  }
+ }
+}

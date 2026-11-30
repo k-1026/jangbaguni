@@ -2,7 +2,7 @@
 
 사장님이 살피 앱(홈 화면에 설치)에서 "앱 알림 켜기"를 누르면 휴대폰이 알림을 받을 주소(구독)를 주고,
 서버가 그 주소로 아침 시세 알림을 보내면 휴대폰에 "살피" 알림이 울림 (앱을 닫아 둬도).
-알림 내용은 카카오톡 알림과 같은 글(kakao_alert.message: 내 메뉴 재료 7일 예측 · 원가율 40% 넘은 메뉴).
+알림 내용은 카카오톡 알림과 같은 글(kakao_alert.message: 내 메뉴 재료 7일 예측 · 사장님이 고른 원가율 기준을 넘은 메뉴).
 
 - 구독은 계정의 app_metadata.push_subs 에 (기기마다 하나, 최대 5개). 끊긴 구독(404 · 410)은 보낼 때 지움
 - 안드로이드 앱(Capacitor)은 웹 푸시 대신 Firebase(FCM) — 기기 표는 app_metadata.fcm_tokens (최대 5개), 보내기는 fcm.py
@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from account import auth
 from account import fcm
 from account import kakao_alert
+from account import store_costs
 from sources import supabase_db
 from sources.data_sources import ApiError
 
@@ -155,7 +156,7 @@ def _push(user, payload):
 
 
 def payload_for(user, outlook=None):
-    text = kakao_alert.message(supabase_db.store_of(user.get("user_metadata") or {}), outlook)
+    text = kakao_alert.message(supabase_db.store_of(user.get("user_metadata") or {}), outlook, store_costs.target_of(user))
     first, _, rest = text.partition("\n")
     return {"title": first.replace("[살피] ", "살피 · "), "body": rest, "url": "/m/#/store", "tag": "salpi-morning"}
 

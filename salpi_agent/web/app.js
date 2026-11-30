@@ -107,6 +107,8 @@ async function authCall(url, { method = "POST", body, token } = {}) {
 function logout() {
   const u = readLogin();
   if (u?.access_token) fetch("/api/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${u.access_token}` }, keepalive: true }).catch(() => {});
+  // 가게 비용(임대료, 인건비 등)이 로그아웃 뒤에도 이 기기에 남지 않게. 서버에 못 올린 값이 있을 때만 남겨 둠 (다음 로그인 때 올림)
+  try { if (!load(COST_DIRTY_KEY(), false)) localStorage.removeItem(COST_KEY()); } catch (e) {}
   clearLogin();
   location.replace("/");
 }
@@ -1558,7 +1560,14 @@ $("#salesCard").addEventListener("change", async (e) => {
     e.target.value = sales.data.date;
     return salesMsg(`오늘부터 ${SALES_BACK_DAYS}일 전까지만 넣을 수 있어요`);
   }
-  if (await salesFlush()) loadSales(day, true); else e.target.value = sales.data.date;
+  // 저장과 불러오기가 몇 초 걸려서, 그동안 날짜 칸만 바뀌고 표는 전날 것이 남아 있음 → 그 사이 넣은 숫자가 엉뚱한 날에 저장되던 문제
+  // 새 날짜 표가 뜰 때까지 표를 흐리게 하고 칸을 잠금
+  $("#salesCard").classList.add("switching");
+  document.querySelectorAll("#salesCard .sales-in").forEach((el) => { el.disabled = true; });
+  if (await salesFlush()) await loadSales(day, true);
+  else e.target.value = sales.data.date;
+  $("#salesCard").classList.remove("switching");
+  document.querySelectorAll("#salesCard .sales-in").forEach((el) => { el.disabled = false; });
 });
 $("#salesCard").addEventListener("input", (e) => {
   if (!e.target.classList.contains("sales-in")) return;
@@ -2284,7 +2293,8 @@ function renderReceiptEdit() {
       }
       const r = await sendJSON("/api/receipt/save", "POST", { image: receipt.image, mime: receipt.mime, ...v });
       resetReceipt();
-      $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 위 메뉴별 원가율이 새로 계산됐어요.</p>${stockGainHTML(stockGain(v.items, list))}`;
+      $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 아래 메뉴별 원가율이 새로 계산됐어요.</p>${stockGainHTML(stockGain(v.items, list))}`;
+      loadDemand();   // 산 만큼 재고가 늘어남 → 재고 관리 칸 다시 (안 하면 '재고 0kg'이 그대로 보임)
       $("#receiptResult .rc-stock-open").onclick = openStock;
       if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id, list, { date: v.date || r.date, supplier: v.supplier, items: v.items.map((x) => ({ ...x })) });
       renderCosts(r, true);
@@ -2387,9 +2397,11 @@ function renderCosts(r, withChange) {
         <dl class="cost-stats">
           <div class="cost-main"><dt>원가율 <span class="cost-verdict">${esc(m.verdict)}</span></dt><dd>${v ?? "-"}<em>%</em>${ch}</dd></div>
           <div><dt>판매가</dt><dd>${won(m.price)}</dd></div>
-          <div><dt>1인분 재료비</dt><dd>${won(m.cost_per_serving)}</dd></div>
-          <div><dt>남는 금액</dt><dd>${won(m.margin)}</dd></div>
+          <div><dt>1인분 재료비</dt><dd>${v == null ? "-" : won(m.cost_per_serving)}</dd></div>
+          <div><dt>남는 금액</dt><dd>${v == null ? "-" : won(m.margin)}</dd></div>
         </dl>
+        ${v == null ? `<p class="cost-next">재료 가격을 몰라서 아직 계산하지 못했어요. 영수증을 올리거나 [수정]에서 가격을 넣어 주세요</p>`
+          : m.items_without_price ? `<p class="cost-next">가격을 모르는 재료 ${m.items_without_price}가지는 빠져서 실제 원가율은 더 높아요</p>` : ""}
         ${m.next_ratio_pct != null && Math.abs(m.next_ratio_pct - v) >= 0.5 ? `<p class="cost-next">다음 주 예상 원가율 <b>${m.next_ratio_pct}%</b> (야채 시세 예측 반영)</p>` : ""}
         ${m.high ? costPlan(m) : ""}
       </article>`;   // 원가율이 괜찮은 메뉴에는 제안 칸을 띄우지 않음 (대체 재료는 '원가율 낮추는 방법' 안에서만)
@@ -3631,7 +3643,7 @@ function setupSearch(searchInput, searchList, idp) {
 const topSearch = setupSearch($("#searchInput"), $("#searchList"), "hit");
 // 휴대폰은 검색창이 좁아서 안내 글자가 '어떤 식…'으로 잘림 → 짧은 문구로
 const narrowSearch = matchMedia("(max-width: 520px)");
-const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "재료 검색" : "어떤 식재료를 찾으세요?"; };
+const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "검색" : "어떤 식재료를 찾으세요?"; };
 searchHint(); narrowSearch.addEventListener("change", searchHint);
 $("#searchBtn").addEventListener("click", topSearch.goFirst);
 
@@ -3782,7 +3794,7 @@ function showReceiptView(id, d) {
 }
 // 영수증을 지운 뒤: 나의 가게면 원가율 · 사진 줄, 마이페이지 '나의 영수증'이 열려 있으면 그 목록도 새로
 function afterReceiptDelete(r) {
-  if (STORE_VIEW) { renderCosts(r, false); loadCosts(false); }
+  if (STORE_VIEW) { renderCosts(r, false); loadCosts(false); loadDemand(); }   // 지운 영수증만큼 재고도 줄어듦
   if ($("#mypage")?.classList.contains("open") && $("#mypageTitle").textContent === "나의 영수증") renderMypage("receipts");
 }
 
@@ -3877,9 +3889,10 @@ function editReceiptView(id, d) {
       closeReceipt();
       // 마이페이지 '나의 영수증'에서 고쳤으면 그 목록도 새로 (지울 때와 같게)
       if ($("#mypage")?.classList.contains("open") && $("#mypageTitle").textContent === "나의 영수증") renderMypage("receipts");
-      $("#receiptResult").innerHTML = `<p class="ok">영수증을 고쳤어요 (${r.saved_items}줄). 위 메뉴별 원가율이 새로 계산됐어요.</p>`;
+      $("#receiptResult").innerHTML = `<p class="ok">영수증을 고쳤어요 (${r.saved_items}줄). 아래 메뉴별 원가율이 새로 계산됐어요.</p>`;
       renderCosts(r, true);
       loadCosts(false);
+      loadDemand();   // 영수증 양이 바뀌면 재고도 바뀜 → 재고 관리 칸 다시
     },
   });
 }
@@ -4009,7 +4022,10 @@ function planCard() {
   const { s, t } = plan;
   if (s.paid) return `<div><b>살피 플러스</b><small>${mmdd(s.until)}까지</small></div>
     <button class="my-plan-link manage" type="button" data-plan="manage">관리 ›</button>`;
-  const left = !t ? "" : t.locked ? "무료 기간 끝" : t.since ? `영수증 분석 ${t.left}일 남음` : "영수증 분석 한 달 무료";
+  // 끝났으면 '무료 이용 중 (무료 기간 끝)'처럼 앞뒤가 어긋나지 않게 제목 자체를 바꿈
+  if (t?.locked) return `<div><b>무료 체험이 끝났어요</b></div>
+    <button class="my-plan-buy" type="button" data-plan="buy">플러스 구독하기</button>`;
+  const left = !t ? "" : t.since ? `영수증 분석 ${t.left}일 남음` : "영수증 분석 한 달 무료";
   return `<div><b>무료 이용 중</b>${left ? `<small>${left}</small>` : ""}</div>
     <button class="my-plan-buy" type="button" data-plan="buy">플러스 구독하기</button>`;
 }

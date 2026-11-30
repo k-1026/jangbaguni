@@ -768,7 +768,20 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .edit-table .qty-cell { white-space: nowrap; text-align: left; }   /* flex 로 두면 이 칸만 표 칸이 아니게 돼 구분선이 옆 칸과 어긋남 → 표 칸 그대로, 안쪽만 한 줄 */
 .edit-table .qty-cell input { width: 70px; vertical-align: middle; } .edit-table .qty-cell .rc-unit, .edit-table .qty-cell .rc-stock-hint { margin-left: 4px; vertical-align: middle; }
 .edit-table .qty-cell input[hidden] + .rc-unit { display: none; } .edit-table .qty-cell input[hidden] ~ .rc-stock-hint { margin-left: 0; }
-.edit-table .rc-stock-hint { font-size: 12px; font-weight: 700; color: var(--primary); white-space: nowrap; }   /* 새 영수증 줄마다 '재고 +○' 미리 보기 */
+.edit-table .rc-stock-hint { font-size: 12px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+/* 좁은 화면의 '4번째 칸 숨김'(날씨 표용)에 영수증 표의 × (이 줄 빼기) 칸이 같이 숨던 것 → 다시 보이게 */
+@media (max-width: 700px) { .price-table.edit-table th:nth-child(4), .price-table.edit-table td:nth-child(4) { display: table-cell; } }
+/* 휴대폰: 칸을 줄여 줄마다 ×가 화면 안에 들어오게 */
+@media (max-width: 520px) {
+  .edit-table { table-layout: fixed; width: 100%; }
+  .edit-table td, .edit-table th { padding-left: 2px; padding-right: 2px; }
+  .edit-table th:nth-child(2), .edit-table td:nth-child(2) { width: 74px; }
+  .edit-table th:nth-child(3), .edit-table td:nth-child(3) { width: 86px; }
+  .edit-table th:last-child, .edit-table td:last-child { width: 26px; }
+  .edit-table .qty-cell input { width: 48px; }
+  .edit-table .qty-cell .rc-unit { margin-left: 2px; }
+  .rc-del { padding: 0; }
+}   /* 새 영수증 줄마다 '재고 +○' 미리 보기 */
 .edit-table .rc-stock-hint.muted { font-weight: 400; color: var(--muted); }   /* 못 알아본 줄: '저장 후 재료 선택' */
 .rc-stock { margin-top: 10px; border: 1px solid var(--outline-variant); border-radius: 12px; background: var(--surface); font-size: 14px; overflow: hidden; }   /* 저장 뒤: 위 결과 한 줄 · 아래 못 알아본 줄 (왼쪽 목록 → 오른쪽 넣기) */
 .rcs-head { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
@@ -921,7 +934,8 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .sales-when { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
 .sales-hours { display: inline-flex; align-items: center; gap: 8px; padding-left: 14px; border-left: 1px solid var(--outline-variant); font-size: 14px; color: var(--muted); }
 .sales-hours i { font-style: normal; }
-.sales-hours > span { flex: none; white-space: nowrap; }   /* 좁은 화면에서 '영업'이 세로로 꺾이지 않게 */
+.sales-hours > span { flex: none; white-space: nowrap; }
+#salesCard.switching .sales-scroll, #salesCard.switching .sales-panel { opacity: .45; transition: opacity .15s; cursor: progress; }   /* 날짜를 바꾸는 중: 새 날짜 표가 뜰 때까지 흐리게 */   /* 좁은 화면에서 '영업'이 세로로 꺾이지 않게 */
 .sales-hours input { height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
 .sales-date input { height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
 /* 접기 · 펼치기(넣기) 버튼 */

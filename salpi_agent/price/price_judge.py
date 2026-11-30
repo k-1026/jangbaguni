@@ -5,7 +5,7 @@
   2) 대구 시세 (야채만, 영수증 날짜가 시세 날짜와 10일 안쪽일 때): 북부도매시장 도매가 · 대구 소매 평균(KAMIS)
 
 판정 (단위 기준 plan/1116_final_sprint_plan.md 2-2: 10% 안쪽은 "비슷해요")
-  비싸게 샀어요  : 동네 소매 평균보다도 비쌈 (가게는 보통 소매가보다 싸게 삼), 또는 평소보다 10% 넘게 비싼데 비교할 시세가 없음
+  평소보다 비싸요  : 동네 소매 평균보다도 비쌈 (가게는 보통 소매가보다 싸게 삼), 또는 평소보다 10% 넘게 비싼데 비교할 시세가 없음
   시세가 올랐어요: 평소보다 10% 넘게 비싸지만 소매 평균보다는 쌈 → 가게 탓이 아니라 시세가 오른 것 (더 낸 돈으로 치지 않음)
   싸게 샀어요    : 평소보다 10% 넘게 쌈
   비슷해요     : 그 밖
@@ -54,12 +54,12 @@ def _verdict(price, usual, market):
     vs_retail = _pct(price, market["retail"]) if market and market.get("retail") else None
     approx = bool(market and market.get("retail_approx"))   # 소매가가 포기 · 개 → kg 환산이면 10% 넘어야 비싸다고 봄
     if vs_retail is not None and vs_retail > (BAND_PCT if approx else 0):
-        return "비싸게 샀어요", (f"대구 소매 평균{'(환산)' if approx else ''}보다도 {vs_retail:+.0f}%"
+        return "평소보다 비싸요", (f"대구 소매 평균{'(환산)' if approx else ''}보다도 {vs_retail:+.0f}%"
                                 + (f" · 평소보다 {vs_usual:+.0f}%" if vs_usual is not None else ""))
     if vs_usual is not None and vs_usual > BAND_PCT:
         if vs_retail is not None:   # 평소보다 비싸지만 동네 소매가보다는 쌈 → 가게가 비싸게 산 게 아니라 시세가 오른 것
             return "시세가 올랐어요", f"평소보다 {vs_usual:+.0f}%지만 대구 소매 평균보다 {vs_retail:+.0f}% (시세가 오른 탓)"
-        return "비싸게 샀어요", f"우리 가게 평소보다 {vs_usual:+.0f}%"
+        return "평소보다 비싸요", f"우리 가게 평소보다 {vs_usual:+.0f}%"
     if vs_usual is not None and vs_usual < -BAND_PCT:
         return "싸게 샀어요", f"우리 가게 평소보다 {vs_usual:+.0f}%"
     if vs_usual is None and vs_retail is None:
@@ -96,7 +96,7 @@ def judge(store_id=db.DEMO_STORE, purchase_id=None):
         retail = market.get("retail") if market else None
         # 더 낸 돈: 평소 값 기준. 평소 값이 없거나(영수증 3장 미만) 평소보다는 싸게 샀는데 소매가보다 비싸서 칩이 붙은 경우는 소매가 기준
         ref = usual if usual and price > usual else retail if retail and price > retail else None
-        extra = round((price - ref) * float(r["qty_base"])) if verdict == "비싸게 샀어요" and ref else 0
+        extra = round((price - ref) * float(r["qty_base"])) if verdict == "평소보다 비싸요" and ref else 0
         saved = round((usual - price) * float(r["qty_base"])) if usual and verdict == "싸게 샀어요" else 0
         lines.append({
             "line_id": r["id"], "raw_name": r["raw_name"], "item": name, "unit": unit, "qty_base": float(r["qty_base"]),
@@ -108,10 +108,10 @@ def judge(store_id=db.DEMO_STORE, purchase_id=None):
             "verdict": verdict, "why": why, "extra_paid": extra, "saved": saved,
             "cheaper_ok": name in ITEMS,   # 더 싼 판매처 비교는 시세 품목(ITEMS)만 (price/cheaper.py 와 같은 기준)
         })
-    order = {"비싸게 샀어요": 0, "시세가 올랐어요": 1, "싸게 샀어요": 2, "비슷해요": 3, "비교할 값 없음": 4}
+    order = {"평소보다 비싸요": 0, "시세가 올랐어요": 1, "싸게 샀어요": 2, "비슷해요": 3, "비교할 값 없음": 4}
     lines.sort(key=lambda x: (order[x["verdict"]], -x["extra_paid"]))
     return {"purchase_id": p["id"], "date": day, "supplier": p["supplier"], "lines": lines,
-            "summary": {"expensive": sum(x["verdict"] == "비싸게 샀어요" for x in lines),
+            "summary": {"expensive": sum(x["verdict"] == "평소보다 비싸요" for x in lines),
                         "market_up": sum(x["verdict"] == "시세가 올랐어요" for x in lines),
                         "cheap": sum(x["verdict"] == "싸게 샀어요" for x in lines),
                         "similar": sum(x["verdict"] == "비슷해요" for x in lines),

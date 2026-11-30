@@ -1423,10 +1423,14 @@ function salesMargin(money, rows) {
   const margin = money - material - daily - card - vat;
   const r0 = (v) => Math.round(v).toLocaleString("ko-KR");
   const row = (label, v) => `<div><dt>${label}</dt><dd>−${r0(v)}원</dd></div>`;
+  // 빠지는 돈 세 줄은 평소엔 접어 둠 (큰 숫자 하나만), 입력할 때마다 다시 그려도 펼친 상태는 그대로
+  const open = el.querySelector(".sp-m-more")?.open;
   el.innerHTML = `<p class="sp-label">현재 마진</p>
     <p class="sp-money sp-m-val${margin < 0 ? " minus" : ""}">${margin < 0 ? "−" : ""}${r0(Math.abs(margin))}<small>원</small></p>
-    <dl class="sp-m-rows">${row("재료비", material)}${row("임대료 · 인건비 등 하루 몫", daily)}${row("카드 수수료 · 부가세", card + vat)}</dl>
-    ${noCost ? `<p class="sp-m-note">재료비를 모르는 메뉴는 빼고 계산했어요</p>` : ""}`;
+    <details class="sp-m-more"${open ? " open" : ""}><summary>어떻게 계산했나요</summary>
+      <dl class="sp-m-rows">${row("재료비", material)}${row("임대료 · 인건비 등 하루 몫", daily)}${row("카드 수수료 · 부가세", card + vat)}</dl>
+      ${noCost ? `<p class="sp-m-note">재료비를 모르는 메뉴는 빼고 계산했어요</p>` : ""}
+    </details>`;
 }
 
 // 저장된 값과 다르고 규칙에 맞는 칸만 → [{menu_id, hall, delivery}] (안 바뀐 쪽은 null = 그대로)

@@ -889,7 +889,7 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .sp-bowls { margin: 6px 0 18px; font-size: 14px; color: #D5E3CD; }
 .sp-bowls b { color: #fff; }
 /* 홀 / 배달: 표처럼 세 칸 줄 맞춤 — 이름(왼쪽) | 그릇(가운데 칸, 왼쪽 맞춤) | 금액(오른쪽) */
-.sp-channels { margin: auto 0 0; padding: 6px 16px; border-radius: 12px; background: rgba(0,0,0,.18);
+.sp-channels { margin: 0 0 18px; padding: 6px 16px; border-radius: 12px; background: rgba(0,0,0,.18);
   display: grid; grid-template-columns: max-content 1fr max-content; column-gap: 16px; }
 .sp-channels div { display: contents; }
 .sp-channels dt, .sp-channels dd { margin: 0; padding: 10px 0; font-size: 14px; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -898,7 +898,7 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .sp-channels dd.won { padding-left: 0; text-align: right; font-weight: 800; }
 .sp-channels .unit { margin-left: 3px; font-size: 13px; font-weight: 500; color: #D5E3CD; }   /* 숫자와 '그릇' 사이를 띄우고 단위는 연하게 */
 /* 현재 마진: 총 매출 아래, 같은 크기로 강조 (가게 비용 − 재료비를 뺀 오늘 남는 돈) */
-.sp-margin { margin: 0 0 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.16); }
+.sp-margin { margin: auto 0 0; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.16); }
 .sp-m-val { color: #CDE8BC; }
 .sp-m-val.minus { color: #FFB4A8; }
 .sp-m-rows { display: grid; grid-template-columns: 1fr max-content; column-gap: 12px; margin: 8px 0 0; }

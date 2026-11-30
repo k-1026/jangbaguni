@@ -1330,8 +1330,8 @@ function renderSales() {
         <p class="sp-label">${isToday ? "오늘" : dayLabel(d.date)} 총 매출</p>
         <p class="sp-money" id="spMoney">0원</p>
         <p class="sp-bowls" id="spBowls">총 0그릇 판매</p>
-        <div class="sp-margin" id="spMargin"></div>
         <dl class="sp-channels" id="spChannels"></dl>
+        <div class="sp-margin" id="spMargin"></div>
       </aside>
     </div>`;
   salesTotals();
@@ -1405,6 +1405,11 @@ function salesMargin(money, rows) {
   if (!k.days || !k.fixed) {
     el.innerHTML = `<p class="sp-label">현재 마진</p><p class="sp-m-empty">임대료 · 인건비 같은 가게 비용을 넣으면<br>오늘 얼마 남는지 계산해 드려요</p>
       <button type="button" class="sp-m-btn" data-sales="costs">가게 비용 넣기 ›</button>`;
+    return;
+  }
+  // 판매를 아직 안 넣었으면 하루 고정 비용만 빠져 큰 마이너스가 뜨므로 숫자 대신 안내
+  if (!rows.some((r) => r.n > 0)) {
+    el.innerHTML = `<p class="sp-label">현재 마진</p><p class="sp-m-empty">판매 기록을 넣으면<br>오늘 얼마 남는지 보여 드려요</p>`;
     return;
   }
   const W = 10000, n = (v) => +v || 0;

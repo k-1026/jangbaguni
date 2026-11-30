@@ -2089,6 +2089,18 @@ function resetReceipt() {
   $("#receiptFile").value = "";
 }
 
+// 영수증 사진 크게 보기: 화면 가득 띄우고, 아무 데나 누르거나 Esc 로 닫음
+function zoomImage(src) {
+  const z = document.createElement("div");
+  z.className = "img-zoom";
+  z.innerHTML = `<img src="${esc(src)}" alt="영수증 크게 보기"><button type="button" aria-label="닫기">×</button>`;
+  const close = () => { z.remove(); removeEventListener("keydown", esc_); };
+  const esc_ = (e) => { if (e.key === "Escape") close(); };
+  z.onclick = close;
+  addEventListener("keydown", esc_);
+  document.body.append(z);
+}
+
 // 확인 · 수정 표: 새로 읽은 영수증(아래 화면)과 저장한 영수증 고치기(팝업)가 같이 씀
 // d = { date, supplier, items[{raw_name, item_id, base_unit, qty_base, amount, qty}], items_list, total_matches, ... }
 function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장", onSave, onCancel, stockHint = false }) {
@@ -2103,27 +2115,33 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
         <td><input class="rc-amount" type="number" min="0" value="${x.amount ?? ""}" aria-label="금액"></td>
         <td><button class="rc-del" type="button" title="이 줄 빼기">×</button></td></tr>`;
   box.innerHTML = `
-    <div class="receipt-edit ${thumb ? "" : "no-thumb"}">
-      ${thumb ? (image ? `<img class="receipt-thumb" src="${esc(image)}" alt="올린 영수증">` : `<div class="receipt-thumb no-photo">사진 없음</div>`) : ""}
+    <div class="receipt-edit ${!thumb ? "no-thumb" : image ? "rc-row" : ""}">
+      ${thumb && !image ? `<div class="receipt-thumb no-photo">사진 없음</div>` : ""}
       <div>
         <span class="badge">${badge || "살피가 읽은 내용이에요. 틀린 곳은 고쳐 주세요"}</span>
-        <div class="receipt-meta">
-          <label>날짜 <input type="date" class="rc-date" value="${esc(d.date || "")}"></label>
-          <label>판매처 <input class="rc-supplier" value="${esc(d.supplier ? supplierName(d.supplier) : "")}"></label>
-        </div>
+        ${stockHint ? `<p class="muted small rc-stock-note">저장하면 양만큼 재고에 더해져요.</p>` : ""}
         ${d.unclear_msg ? `<p class="rc-warn">${esc(d.unclear_msg)} 노란 줄은 직접 고쳐 주세요.</p>` : ""}
         ${d.total_matches === false ? `<p class="rc-warn">줄 금액을 더하면 ${won(d.line_sum)}인데 합계는 ${won(d.total)}이에요. 빠진 줄이 없는지 봐 주세요.</p>` : ""}
         ${d.skipped_pages ? `<p class="rc-warn">PDF가 길어서 앞 ${PDF_PAGES}쪽만 읽었어요 (${d.skipped_pages}쪽 빠짐). 나머지 줄은 아래 '줄 더하기'로 넣어 주세요.</p>` : ""}
       </div>
+      <div class="receipt-meta">
+        <label>날짜 <input type="date" class="rc-date" value="${esc(d.date || "")}"></label>
+        <label>판매처 <input class="rc-supplier" value="${esc(d.supplier ? supplierName(d.supplier) : "")}"></label>
+      </div>
     </div>
+    <div class="rc-work${thumb && image ? " open" : ""}">
+    ${thumb && image ? `<div class="rc-photo-panel"><img src="${esc(image)}" alt="영수증 사진" title="누르면 화면 가득"><small class="muted">누르면 크게 보여요</small></div>` : ""}
+    <div class="rc-body">
     <div class="table-scroll"><table class="price-table edit-table">
       <thead><tr><th>품목</th><th>양</th><th>금액(원)</th><th></th></tr></thead>
       <tbody>${d.items.map(row).join("")}</tbody>
     </table></div>
     <button class="rc-add" type="button">+ 줄 더하기</button>
-    ${stockHint ? `<p class="muted small">저장하면 양만큼 재고에 더해져요.</p>` : ""}
-    <p class="muted small">양은 재료 기준 단위(kg · 모)로 바꾼 전체 양이에요. 예: 깐양파 15kg 1망 → 15</p>
-    <div class="receipt-actions"><button class="btn rc-cancel" type="button">취소</button><button class="btn primary rc-save" type="button">${saveLabel}</button></div>`;
+    <p class="muted small">양은 재료 기준 단위(kg, 모)로 바꾼 전체 양이에요. 예: 양파 15kg 1망을 샀으면 양에 15를 적어요</p>
+    <div class="receipt-actions"><button class="btn rc-cancel" type="button">취소</button><button class="btn primary rc-save" type="button">${saveLabel}</button></div>
+    </div></div>`;
+  // 새 영수증: 표 왼쪽에 사진을 늘 띄워 한 줄씩 맞춰 봄. 사진을 누르면 화면 가득
+  box.querySelector(".rc-photo-panel img")?.addEventListener("click", () => zoomImage(image));
   const tb = box.querySelector("tbody");
   tb.onclick = (e) => { if (e.target.classList.contains("rc-del")) e.target.closest("tr").remove(); };
   tb.oninput = (e) => {   // 양을 고치면 '재고 +○'도 같이

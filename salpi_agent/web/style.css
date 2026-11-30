@@ -739,8 +739,24 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .demo-receipts button:hover { box-shadow: var(--e2); }
 .demo-receipts img { display: block; width: 100%; height: 110px; object-fit: cover; object-position: top; border-radius: 8px; margin-bottom: 4px; }
 .reading { text-align: center; padding: 30px 0; } .reading .spinner { margin: 0 auto 10px; }
-.receipt-edit { display: grid; grid-template-columns: 110px 1fr; gap: 14px; margin-bottom: 10px; }
-.receipt-thumb { width: 110px; max-height: 150px; object-fit: cover; object-position: top; border-radius: 8px; border: 1px solid var(--outline); }
+.receipt-edit { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 14px; margin-bottom: 10px; }   /* 한 줄: 작은 사진 | 안내 | 날짜 · 판매처 */
+.receipt-thumb { width: 56px; height: 72px; object-fit: cover; object-position: top; border-radius: 8px; border: 1px solid var(--outline); }
+img.receipt-thumb { cursor: zoom-in; }
+.receipt-edit .rc-stock-note { margin: 2px 0 0; }
+.receipt-edit .receipt-meta { margin-top: 0; align-items: center; }
+.receipt-edit .receipt-meta label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.receipt-edit .receipt-meta input { display: inline-block; }
+@media (max-width: 720px) { .receipt-edit, .receipt-edit.rc-row { grid-template-columns: 56px minmax(0, 1fr); } .receipt-edit.rc-row { grid-template-columns: 1fr; } .receipt-edit .receipt-meta { grid-column: 1 / -1; flex-wrap: wrap; } }   /* 좁으면 날짜 · 판매처는 밑 줄로 */
+/* 새 영수증: 표 왼쪽에 영수증 사진 (위 한 줄은 안내 | 날짜 · 판매처) */
+.rc-work.open { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+.rc-photo-panel { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.rc-photo-panel[hidden] { display: none; }
+.rc-photo-panel img { width: 100%; max-height: 70vh; object-fit: contain; object-position: top; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface-variant); cursor: zoom-in; }
+.rc-photo-panel small { text-align: center; }
+@media (max-width: 720px) { .rc-work.open { grid-template-columns: 1fr; } .rc-photo-panel { position: static; } .rc-photo-panel img { max-height: 50vh; } }
+.img-zoom { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .78); cursor: zoom-out; }
+.img-zoom img { max-width: 100%; max-height: 100%; border-radius: 8px; background: #fff; }
+.img-zoom button { position: absolute; top: 14px; right: 18px; border: 0; background: none; color: #fff; font-size: 34px; cursor: pointer; }
 .receipt-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; }
 .receipt-meta input { display: block; border: 1px solid var(--outline); border-radius: 8px; padding: 6px 8px; font: inherit; }
 .edit-table input, .edit-table select { width: 100%; border: 1px solid var(--outline); border-radius: 6px; padding: 5px 6px; font: inherit; font-size: 13px; background: #fff; }
@@ -796,8 +812,9 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 @media (max-width: 640px) { .rcs-body { grid-template-columns: 1fr; } .rcs-list { border-right: 0; border-bottom: 1px solid var(--outline-variant); } .rcs-head { flex-wrap: wrap; } }
 .edit-table .rc-item { min-width: 130px; } .edit-table .rc-name { min-width: 110px; }
 .rc-del { border: 0; background: none; color: var(--muted); font-size: 18px; }
-.receipt-edit.no-thumb { grid-template-columns: 1fr; }
-.receipt-thumb.no-photo { height: 150px; font-size: 12px; }
+.receipt-edit.rc-row { grid-template-columns: minmax(0, 1fr) auto; }   /* 새 영수증: 안내 | 날짜 · 판매처 (사진은 표 왼쪽) */
+.receipt-edit.no-thumb { grid-template-columns: 1fr; }   /* 고치기 창(사진은 왼쪽에 따로): 안내 밑에 날짜 · 판매처 */
+.receipt-thumb.no-photo { height: 72px; font-size: 11px; display: grid; place-items: center; text-align: center; }
 .table-scroll { overflow-x: auto; }
 .rc-add { border: 1px dashed var(--outline); background: var(--surface); border-radius: 8px; padding: 5px 12px; margin: 6px 0 4px; font-size: 13px; color: var(--ink); }
 .rc-add:hover { border-color: var(--primary); color: var(--primary); }

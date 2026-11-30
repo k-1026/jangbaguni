@@ -1,4 +1,4 @@
-"""무료 체험 — 로그인한 사장님마다 기능별. 영수증 분석 · 판매율 분석 모두 처음 쓴 날부터 한 달(30일).
+"""무료 체험 — 로그인한 사장님마다 기능별. 한 달 무료 하나: 영수증 분석이든 판매율 분석이든 처음 쓴 날부터 30일, 끝나면 둘 다 같은 날 잠금.
 
 - 기능(feature)마다 따로 셈. 쓴 횟수는 계정의 app_metadata 에
     receipt: 영수증 분석 → receipt_used (영수증을 한 장 읽을 때마다 +1, 읽기에 실패하면 세지 않음)
@@ -38,7 +38,8 @@ def _state(user, feature="receipt"):
     # 5번째로 쓴 날에는 그날 끝까지 볼 수 있음 (다음 날부터 잠금)
     used_today = feature in LAST_DAY and app.get(LAST_DAY[feature]) == subscription._today().isoformat()
     if feature in FREE_DAYS:   # 기간제: 아직 안 썼으면 한 달 전부 남음
-        since = app.get(SINCE[feature])
+        # 한 달 무료는 하나: 두 기능 중 먼저 쓴 날부터 셈 (영수증이 잠겼는데 원가율만 열려 있으면 헷갈리고 낡은 가격으로 계산됨)
+        since = min((app[k] for k in SINCE.values() if app.get(k)), default=None)
         days = FREE_DAYS[feature]
         left = max(0, days - (subscription._today() - date.fromisoformat(since)).days) if since else days
         return {"feature": feature, "limit": days, "unit": "day", "used": used, "left": left, "since": since, "paid": sub["paid"],

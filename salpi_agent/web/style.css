@@ -278,6 +278,9 @@ button.chip:hover { background: #F7FAF3; }
 /* 판매율 분석 잠금: 가짜 예시를 흐리게 깔고 위에 안내 (내일 준비 칸만 안내창, 원가율 칸은 한 줄) */
 .sales-locked { position: relative; min-height: 220px; }
 .lock-fake { filter: blur(12px); opacity: .6; pointer-events: none; user-select: none; }
+.lock-rows { display: grid; gap: 12px; padding: 8px 4px; }
+.lock-rows div { display: grid; grid-template-columns: 1fr 90px 90px; gap: 12px; font-size: 17px; }
+.lock-rows span { padding: 10px; border: 1px solid var(--outline); border-radius: 10px; text-align: right; font-weight: 700; }
 .sales-locked .receipt-lock { background: rgba(238, 245, 230, .35); }
 .sales-locked .lock-mini { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 12px 22px; border-radius: 999px;
   background: var(--surface); box-shadow: 0 4px 16px rgba(0,0,0,.12); font-size: 16px; font-weight: 800; color: var(--ink); white-space: nowrap; }

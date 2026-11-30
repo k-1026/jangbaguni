@@ -382,7 +382,7 @@ function loadFail(what, e) {
 
 // 판매율 분석(내일 예상 판매 · 메뉴별 원가율 · 남는 돈) 한 달 무료가 끝나면: 두 칸을 잠금 안내로 바꿈 (영수증 잠금과 같은 모양)
 // 기간은 서버(account/trial.py, feature=sales)가 판매를 처음 올린 날부터 30일로 셈
-// 안내창은 맨 위(내일 준비) 한 번만, 아래 메뉴별 원가율은 흐리게만 + 한 줄 안내 (같은 창이 두 번 뜨면 헷갈려서)
+// 한 달 무료가 하나라 영수증 분석과 같은 날 잠김 → 안내창은 맨 위 영수증 분석 칸에만, 여기 두 칸은 흐리게 + 한 줄 안내
 // 뒤에 깔리는 건 가짜 예시 (잠기면 서버가 진짜 숫자를 안 보냄 → F12로 흐림을 걷어도 진짜 숫자는 없음)
 // 진짜 화면과 같은 칸 모양(메뉴 카드 · 원가율 카드)에 예시 숫자만 넣음
 const DEMAND_FAKE = `<div class="lock-fake" aria-hidden="true"><div class="dm-cards">${[["김치찌개", 32, "up", "평소 +4"], ["된장찌개", 24, "", "평소 수준"],
@@ -392,16 +392,19 @@ const COST_FAKE = `<div class="lock-fake" aria-hidden="true"><div class="cost-ca
   .map(([m, v, tone, verdict, price, cost]) => `<article class="cost-card ${tone}"><div class="cost-menu-row"><h3 class="cost-menu">${m}</h3></div>
     <dl class="cost-stats"><div class="cost-main"><dt>원가율 <span class="cost-verdict">${verdict}</span></dt><dd>${v}<em>%</em></dd></div>
       <div><dt>판매가</dt><dd>${won(price)}</dd></div><div><dt>1인분 재료비</dt><dd>${won(cost)}</dd></div><div><dt>남는 금액</dt><dd>${won(price - cost)}</dd></div></dl></article>`).join("")}</div></div>`;
-const SALES_LOCK = `<div class="sales-locked">${DEMAND_FAKE}<div class="receipt-lock"><div class="lock-panel">
-    <p class="lock-title">무료 체험이 끝났어요</p>
-    <p class="lock-sub">살피 플러스로 내일 준비, 메뉴별 원가율을 <b>무제한</b> 써 보세요</p>
-    <button class="lock-btn sales-sub-btn" type="button">월 19,900원으로 구독하기</button></div></div></div>`;
-const SALES_LOCK_MINI = `<div class="sales-locked">${COST_FAKE}<p class="lock-mini">위에서 구독하면 같이 열려요</p></div>`;
+// 오늘 판매 기록도 잠금: 넣은 그릇 수 × 재료비로 남는 돈을 계산하는 칸인데, 잠기면 재료비가 안 와서 반쪽이 됨
+const SALES_FAKE = `<div class="lock-fake" aria-hidden="true"><div class="lock-rows">${[["김치찌개", 18, 6], ["된장찌개", 12, 4], ["제육볶음", 9, 7], ["김치볶음밥", 6, 2]]
+  .map(([m, h, d]) => `<div><b>${m}</b><span>${h}</span><span>${d}</span></div>`).join("")}</div></div>`;
+let salesLocked = false;   // 잠긴 뒤에 판매 기록을 늦게 받아 와도 다시 그리지 않게
+const lockMini = (fake) => `<div class="sales-locked">${fake}<p class="lock-mini">위에서 구독하면 같이 열려요</p></div>`;
 function showSalesLock() {
+  salesLocked = true;
+  $("#salesBadge").hidden = true;
+  $("#salesCard").innerHTML = lockMini(SALES_FAKE);
   $("#storeBasis").textContent = "";
-  $("#menuForecast").innerHTML = SALES_LOCK;
+  $("#menuForecast").innerHTML = lockMini(DEMAND_FAKE);
   $("#orderCard").hidden = true;
-  $("#costCard").innerHTML = SALES_LOCK_MINI;
+  $("#costCard").innerHTML = lockMini(COST_FAKE);
   if ($("#menuAddBtn")) $("#menuAddBtn").hidden = true;
 }
 const byItem = (name) => overview.find((r) => r.item === name);
@@ -1288,6 +1291,7 @@ async function loadSales(date, open = true) {
 }
 
 function renderSales() {
+  if (salesLocked) return;
   const d = sales.data, isToday = d.date === sales.today;
   $("#sales h2").textContent = isToday ? "오늘 판매 기록" : `${dayLabel(d.date)} 판매 기록`;
   $("#salesBadge").hidden = d.entered || !isToday;

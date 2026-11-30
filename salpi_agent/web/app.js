@@ -1428,7 +1428,7 @@ function salesMargin(money, rows) {
   el.innerHTML = `<p class="sp-label">현재 마진</p>
     <p class="sp-money sp-m-val${margin < 0 ? " minus" : ""}">${margin < 0 ? "−" : ""}${r0(Math.abs(margin))}<small>원</small></p>
     <details class="sp-m-more"${open ? " open" : ""}><summary>어떻게 계산했나요</summary>
-      <dl class="sp-m-rows">${row("재료비", material)}${row("임대료 · 인건비 등 하루 몫", daily)}${row("카드 수수료 · 부가세", card + vat)}</dl>
+      <dl class="sp-m-rows">${row("재료비", material)}${row("고정비", daily)}${row("수수료 · 세금", card + vat)}</dl>
       ${noCost ? `<p class="sp-m-note">재료비를 모르는 메뉴는 빼고 계산했어요</p>` : ""}
     </details>`;
 }

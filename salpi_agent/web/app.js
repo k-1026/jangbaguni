@@ -3249,7 +3249,9 @@ async function send(text) {
   const typing = addMsg("bot", "살피가 살펴보는 중이에요…");
   typing.classList.add("typing");
   try {
-    const r = await fetch("/api/chat/stream", { method: "POST", headers: { "Content-Type": "application/json" },
+    await LOGIN_READY;   // 로그인 표를 새로 받는 중이면 기다림 (만료된 표면 서버가 시연 가게로 답함)
+    const token = SIGNED_IN ? readLogin()?.access_token : null;   // 로그인했으면 우리 가게 · 내 원가율 기준으로 답함
+    const r = await fetch("/api/chat/stream", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ message: text, history, session: chatSession }) });
     if (!r.ok) {   // 너무 자주 물으면 429 (악용 막기) → 서버 안내 문구를 그대로 보여 줌
       const d = await r.json().catch(() => ({}));

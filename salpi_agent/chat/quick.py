@@ -63,9 +63,9 @@ def cost(rep):
     menus = (rep or {}).get("menus") or []
     if not menus:
         return None
-    high = [m for m in menus if m.get("high")]
-    lines = ["우리 가게 영수증 기준이에요. " + (f"**{', '.join(m['menu'] for m in high)}** 원가율이 40%를 넘어요."
-                                             if high else "모든 메뉴가 원가율 40% 아래예요.")]
+    high, t = [m for m in menus if m.get("high")], rep.get("target_ratio_pct") or 40   # t: 사장님이 고른 원가율 기준
+    lines = ["우리 가게 영수증 기준이에요. " + (f"**{', '.join(m['menu'] for m in high)}** 원가율이 {t}%를 넘어요."
+                                             if high else f"모든 메뉴가 원가율 {t}% 아래예요.")]
     for m in menus:
         nxt = m.get("next_ratio_pct")
         tail = f" (다음 주 {nxt}%)" if nxt is not None and abs(nxt - m["cost_ratio_pct"]) >= 1 else ""

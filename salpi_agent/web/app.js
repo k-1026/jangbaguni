@@ -2113,6 +2113,12 @@ function renderReceiptEdit() {
   receiptEditor($("#receiptResult"), receipt.data, {
     image: receipt.image, onCancel: resetReceipt,
     onSave: async (v) => {
+      // 날짜를 못 읽었거나 잘못 읽었어도 그대로 저장되지 않게, 저장 전에 한 번 보여 주고 확인
+      if (!(await askDate(v.date))) {
+        const btn = $("#receiptResult .rc-save");
+        btn.disabled = false; btn.textContent = "저장";
+        return $("#receiptResult .rc-date").focus();
+      }
       const r = await sendJSON("/api/receipt/save", "POST", { image: receipt.image, mime: receipt.mime, ...v });
       resetReceipt();
       $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 위 메뉴별 원가율이 새로 계산됐어요.</p>`;
@@ -2141,6 +2147,28 @@ function praiseFrom(j) {
   if (net <= 0) return;
   const best = j.lines.filter((x) => x.saved > 0).sort((a, b) => b.saved - a.saved)[0];
   showPraise(net, best);
+}
+
+// 영수증 날짜 확인 창 (살피 캐릭터) → 맞아요 true · 고칠게요 / Esc / 바깥 누르기 false
+function askDate(date) {
+  const d = date ? new Date(`${date}T00:00:00`) : null;
+  const shown = d ? `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})` : "날짜를 읽지 못했어요";
+  const pop = document.createElement("div");
+  pop.className = "praise-pop";
+  pop.innerHTML = `<div class="praise-box date-ask" role="dialog" aria-modal="true" aria-labelledby="dateAskTitle">
+    <img src="/static/img/salpi_pointer.png" alt="">
+    <p class="praise-msg" id="dateAskTitle">영수증 날짜가 맞나요?</p>
+    <p class="date-ask-day${d ? "" : " none"}">${shown}</p>
+    ${d ? "" : `<p class="praise-best">이대로 저장하면 오늘 날짜로 들어가요</p>`}
+    <div class="date-ask-btns"><button class="btn" type="button" data-a="0">고칠게요</button><button class="btn primary" type="button" data-a="1">맞아요, 저장</button></div></div>`;
+  document.body.append(pop);
+  pop.querySelector("[data-a='1']").focus();
+  return new Promise((done) => {
+    const close = (ok) => { document.removeEventListener("keydown", esc); pop.remove(); done(ok); };
+    const esc = (e) => { if (e.key === "Escape") close(false); };
+    document.addEventListener("keydown", esc);
+    pop.onclick = (e) => { const b = e.target.closest("[data-a]"); if (b) close(b.dataset.a === "1"); else if (e.target === pop) close(false); };
+  });
 }
 
 function showPraise(net, best) {

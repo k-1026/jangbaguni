@@ -1813,6 +1813,12 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .praise-best { margin: 0; font-size: 13.5px; color: var(--muted); word-break: keep-all; }
 .praise-best b { color: #0C6E52; }
 .praise-timer { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--accent); transform-origin: left; animation: praise-time 5s linear forwards; }
+.date-ask { animation: praise-fade .2s ease-out; }   /* 칭찬 창보다 차분하게 (튀는 효과 없이) */
+.date-ask img { width: 110px; animation: none; }
+.date-ask-day { margin: 6px 0 4px; font-size: 24px; font-weight: 900; color: var(--accent); letter-spacing: -.5px; }
+.date-ask-day.none { font-size: 18px; color: var(--muted); }
+.date-ask-btns { display: flex; gap: 8px; margin-top: 18px; }
+.date-ask-btns .btn { flex: 1; }
 @keyframes praise-fade { from { opacity: 0; } }
 @keyframes praise-in { 0% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; transform: scale(1.1); } 65% { transform: scale(.94); } 82% { transform: scale(1.03); } 100% { transform: none; } }
 @keyframes praise-bounce { 0% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-26px) rotate(-8deg); } 45% { transform: translateY(0) rotate(0); } 60% { transform: translateY(-12px) rotate(6deg); } 75% { transform: translateY(0) rotate(0); } 88% { transform: translateY(-4px); } 100% { transform: none; } }

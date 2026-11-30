@@ -3749,9 +3749,12 @@ function showReceiptView(id, d) {
       ${receiptPhoto(d)}
       <div>
         <table class="price-table rc-table">
-          <thead><tr><th>품목</th><th>양</th><th>금액</th><th>kg·모당</th><th></th></tr></thead>
-          <tbody>${d.items.map((x) => `<tr data-jk="${esc(judgeKey(x))}"><td>${esc(x.raw_name)}</td><td>${qtyTxt(x)}</td>
-            <td class="price">${won(x.amount)}</td><td>${x.unit_price ? won(x.unit_price) : "-"}</td><td class="rc-judge-cell"><span class="rc-chip"></span></td></tr>`).join("")}</tbody>
+          <thead><tr><th>품목</th><th>양</th><th>금액</th><th>kg(모)당</th><th></th></tr></thead>
+          <tbody>${d.items.map((x) => {
+            const per = x.unit && x.unit_price;   // 양을 모르면 kg(모)당 값도 뜻이 없어서 '-'
+            return `<tr data-jk="${esc(judgeKey(x))}"><td class="rc-name">${esc(x.raw_name)}</td><td class="rc-q${x.unit ? "" : " none"}">${qtyTxt(x)}</td>
+            <td class="price">${won(x.amount)}</td><td class="rc-per${per ? "" : " none"}" data-u="${esc(x.unit || "")}">${per ? won(x.unit_price) : "-"}</td><td class="rc-judge-cell"><span class="rc-chip"></span></td></tr>`;
+          }).join("")}</tbody>
           <!-- 맨 아래 한 줄: 합계 + 평소 가격과 비교한 결과 (구매가 점검을 표 안으로 합침) -->
           <tfoot><tr class="rc-total"><td colspan="5"><div><b>합계 ${won(d.total_amount)}</b>
             <span class="rc-judge-sum" id="rcJudgeSum">평소 가격과 비교하는 중이에요</span></div></td></tr></tfoot>

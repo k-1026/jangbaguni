@@ -1,0 +1,290 @@
+{
+ "야채": {
+  "config": {
+   "features": [
+    "item",
+    "dev",
+    "trend",
+    "wx",
+    "rain",
+    "volat",
+    "chg3",
+    "season",
+    "to_major",
+    "month"
+   ],
+   "params": {
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_leaf": 50,
+    "objective": "l1",
+    "l2": 5.0
+   }
+  },
+  "horizon": {
+   "7일": {
+    "n_test": 4509,
+    "dir3_2": {
+     "model": 57.0,
+     "guess_majority": 44.6,
+     "guess_no_change": 12.7
+    },
+    "dir3_5": {
+     "model": 54.1,
+     "guess_majority": 36.9,
+     "guess_no_change": 28.9
+    },
+    "dir2": {
+     "model": 69.0,
+     "guess_majority": 50.5
+    },
+    "range_70": {
+     "model": 72.7,
+     "guess_no_change": 64.4,
+     "half_width_pct": 15.1
+    },
+    "range_80": {
+     "model": 80.6,
+     "guess_no_change": 73.3,
+     "half_width_pct": 19.1
+    },
+    "mae_pp": 12.19,
+    "train_rows": 21420
+   },
+   "14일": {
+    "n_test": 4513,
+    "dir3_2": {
+     "model": 58.1,
+     "guess_majority": 46.4,
+     "guess_no_change": 10.1
+    },
+    "dir3_5": {
+     "model": 52.4,
+     "guess_majority": 39.5,
+     "guess_no_change": 24.4
+    },
+    "dir2": {
+     "model": 69.5,
+     "guess_majority": 51.5
+    },
+    "range_70": {
+     "model": 70.7,
+     "guess_no_change": 63.6,
+     "half_width_pct": 17.0
+    },
+    "range_80": {
+     "model": 79.3,
+     "guess_no_change": 73.1,
+     "half_width_pct": 21.5
+    },
+    "mae_pp": 14.37,
+    "train_rows": 21244
+   },
+   "28일": {
+    "n_test": 4528,
+    "dir3_2": {
+     "model": 59.2,
+     "guess_majority": 49.6,
+     "guess_no_change": 7.3
+    },
+    "dir3_5": {
+     "model": 52.3,
+     "guess_majority": 43.5,
+     "guess_no_change": 19.3
+    },
+    "dir2": {
+     "model": 68.5,
+     "guess_majority": 53.6
+    },
+    "range_70": {
+     "model": 66.5,
+     "guess_no_change": 59.7,
+     "half_width_pct": 19.1
+    },
+    "range_80": {
+     "model": 75.4,
+     "guess_no_change": 68.4,
+     "half_width_pct": 23.6
+    },
+    "mae_pp": 18.07,
+    "train_rows": 20944
+   }
+  },
+  "data_months": {
+   "-0개월": {
+    "train_rows": 21420,
+    "dir3_2": 57.0,
+    "dir2": 69.0,
+    "range_80": 80.6,
+    "mae_pp": 12.19
+   },
+   "-3개월": {
+    "train_rows": 20252,
+    "dir3_2": 56.4,
+    "dir2": 69.2,
+    "range_80": 80.2,
+    "mae_pp": 12.33
+   },
+   "-6개월": {
+    "train_rows": 19115,
+    "dir3_2": 56.9,
+    "dir2": 69.3,
+    "range_80": 79.6,
+    "mae_pp": 12.29
+   },
+   "-12개월": {
+    "train_rows": 16927,
+    "dir3_2": 56.4,
+    "dir2": 69.3,
+    "range_80": 80.1,
+    "mae_pp": 12.4
+   }
+  }
+ },
+ "과일": {
+  "config": {
+   "features": [
+    "item",
+    "dev",
+    "trend",
+    "vchg",
+    "wx",
+    "rain",
+    "cold",
+    "hot",
+    "volat",
+    "chg3",
+    "season",
+    "to_major",
+    "month",
+    "chg7"
+   ],
+   "params": {
+    "learning_rate": 0.05,
+    "max_depth": 5,
+    "min_leaf": 150,
+    "objective": "l1",
+    "l2": 5.0
+   }
+  },
+  "horizon": {
+   "7일": {
+    "n_test": 2900,
+    "dir3_2": {
+     "model": 50.1,
+     "guess_majority": 44.5,
+     "guess_no_change": 17.9
+    },
+    "dir3_5": {
+     "model": 54.6,
+     "guess_majority": 41.9,
+     "guess_no_change": 41.9
+    },
+    "dir2": {
+     "model": 66.2,
+     "guess_majority": 53.2
+    },
+    "range_70": {
+     "model": 72.1,
+     "guess_no_change": 63.9,
+     "half_width_pct": 9.9
+    },
+    "range_80": {
+     "model": 81.0,
+     "guess_no_change": 74.4,
+     "half_width_pct": 12.7
+    },
+    "mae_pp": 8.11,
+    "train_rows": 13718
+   },
+   "14일": {
+    "n_test": 2924,
+    "dir3_2": {
+     "model": 54.2,
+     "guess_majority": 47.6,
+     "guess_no_change": 13.6
+    },
+    "dir3_5": {
+     "model": 53.0,
+     "guess_majority": 36.0,
+     "guess_no_change": 34.6
+    },
+    "dir2": {
+     "model": 70.6,
+     "guess_majority": 54.9
+    },
+    "range_70": {
+     "model": 70.5,
+     "guess_no_change": 60.8,
+     "half_width_pct": 11.5
+    },
+    "range_80": {
+     "model": 79.6,
+     "guess_no_change": 70.9,
+     "half_width_pct": 14.4
+    },
+    "mae_pp": 9.64,
+    "train_rows": 13646
+   },
+   "28일": {
+    "n_test": 2929,
+    "dir3_2": {
+     "model": 62.1,
+     "guess_majority": 50.1,
+     "guess_no_change": 9.3
+    },
+    "dir3_5": {
+     "model": 54.0,
+     "guess_majority": 41.3,
+     "guess_no_change": 24.4
+    },
+    "dir2": {
+     "model": 72.2,
+     "guess_majority": 54.3
+    },
+    "range_70": {
+     "model": 68.9,
+     "guess_no_change": 54.4,
+     "half_width_pct": 12.7
+    },
+    "range_80": {
+     "model": 77.7,
+     "guess_no_change": 65.0,
+     "half_width_pct": 15.9
+    },
+    "mae_pp": 11.23,
+    "train_rows": 13463
+   }
+  },
+  "data_months": {
+   "-0개월": {
+    "train_rows": 13718,
+    "dir3_2": 50.1,
+    "dir2": 66.2,
+    "range_80": 81.0,
+    "mae_pp": 8.11
+   },
+   "-3개월": {
+    "train_rows": 12982,
+    "dir3_2": 49.3,
+    "dir2": 66.2,
+    "range_80": 81.1,
+    "mae_pp": 8.18
+   },
+   "-6개월": {
+    "train_rows": 12315,
+    "dir3_2": 48.2,
+    "dir2": 65.8,
+    "range_80": 79.9,
+    "mae_pp": 8.22
+   },
+   "-12개월": {
+    "train_rows": 10869,
+    "dir3_2": 47.3,
+    "dir2": 65.0,
+    "range_80": 80.4,
+    "mae_pp": 8.31
+   }
+  }
+ }
+}

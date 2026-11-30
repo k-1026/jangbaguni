@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="살피">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=348">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">   <!-- 글꼴 파일을 기다리지 않고 화면부터 그림 -->
+  <link rel="stylesheet" href="/static/style.css?v=385">
 </head>
 <body>
 <script>
@@ -279,7 +279,7 @@
         <div class="lock-panel">
           <p class="lock-title">무료 체험이 끝났어요</p>
           <p class="lock-found" id="receiptFound"></p>
-          <p class="lock-sub">살피 플러스로 영수증 분석을 <b>무제한</b> 써 보세요</p>
+          <p class="lock-sub">살피 플러스로 모든 분석을 <b>무제한</b> 써 보세요</p>
           <button class="lock-btn" type="button" id="receiptSubBtn">월 19,900원으로 구독하기</button>
         </div>
       </div>
@@ -452,7 +452,8 @@
   <div class="chat-head">
     <img src="/static/img/salpi_face.png" alt="">
     <div><strong>살피 챗봇</strong><small>대구 시세를 살펴 드려요</small></div>
-    <button class="chat-close" id="chatClose" aria-label="닫기">×</button>
+    <button class="chat-close chat-min" id="chatMin" aria-label="작게 줄이기" title="작게 줄이기 (대화는 그대로)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+    <button class="chat-close" id="chatClose" aria-label="닫기" title="닫기 (대화 지움)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="chat-body" id="chatBody"></div>
   <details class="quick-menu" id="quickMenu">
@@ -469,7 +470,7 @@
     <input id="chatText" autocomplete="off" placeholder="예: 대파 다음 주에 오를까?">
     <button type="submit">보내기</button>
   </form>
-  <p class="chat-note">더 좋은 답을 위해 질문과 답을 저장해요. 전화번호 같은 개인정보는 적지 말아 주세요.</p>
+  <p class="chat-note">살피는 AI라 실수할 수 있습니다. 더 좋은 답을 위해 질문과 답을 저장해요. 전화번호 같은 개인정보는 적지 말아 주세요.</p>
 </aside>
 
 <!-- 알림톡 시연: 실제 발송 없이 세그먼트별 메시지를 카톡 대화처럼 보여 줌 -->
@@ -487,6 +488,6 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="/static/app.js?v=295"></script>
+<script src="/static/app.js?v=347"></script>
 </body>
 </html>

@@ -28,7 +28,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-from account import auth
+from account import auth, store_costs
 from sources import supabase_db as db
 from sources.data_sources import ApiError
 
@@ -192,9 +192,10 @@ def _send(access, text):
 # 메시지 만들기 (숫자는 시세 예측 · 원가율 계산 결과만)
 # ---------------------------------------------------------------
 
-def message(store_id=None, outlook=None):
+def message(store_id=None, outlook=None, target=None):
     """→ 보낼 글 (200자 안). store_id 가 있으면 그 가게 메뉴 재료만, 없으면 대구 야채 전체에서.
-    outlook: {재료: 다음 7일 예상 변화율 %} — 대시보드가 이미 계산했으면 받아 씀."""
+    outlook: {재료: 다음 7일 예상 변화율 %} — 대시보드가 이미 계산했으면 받아 씀.
+    target: 사장님이 고른 원가율 기준(%, 없으면 기본 40)."""
     from price import analysis
     from store import receipts
     mine = None
@@ -224,16 +225,12 @@ def message(store_id=None, outlook=None):
         lines.append("다음 7일 크게 움직일 재료는 없어요. 평소대로 사면 돼요")
     if store_id:
         try:
-            # 오늘 새로 생긴 원가율 알림(시세가 바뀌어 다시 계산한 결과, store/cost_alert.py)이 있으면 그 문장 하나를,
-            # 없으면 지금 40% 넘은 메뉴 목록
-            from store import cost_alert
-            news = cost_alert.today_messages(store_id)
-            if news:
-                lines.append(news[0])
-            else:
-                high = [m for m in receipts.cost_report(store_id)["menus"] if m.get("high")]
-                if high:
-                    lines.append("원가율 40% 넘은 메뉴: " + ", ".join(f"{m['menu']} {m['cost_ratio_pct']}%" for m in high[:2]))
+            # 원가율 알림 문장은 위쪽 종에만 (spec F17) → 여기는 고른 기준을 넘은 메뉴 목록만 (spec F13)
+            t = target or receipts.TARGET_RATIO
+            high = [m["menu"] for m in receipts.cost_report(store_id, target=t)["menus"]
+                    if m.get("cost_ratio_pct") is not None and m["cost_ratio_pct"] >= t]
+            if high:
+                lines.append(f"원가율 {t}% 넘은 메뉴: " + " · ".join(high))
         except Exception:
             pass
     lines.append(("내 메뉴 재료 · " if mine else "") + "대구 도매 7일 예측 기준")
@@ -242,8 +239,8 @@ def message(store_id=None, outlook=None):
 
 
 def send_to(user, outlook=None):
-    store_id = (user.get("user_metadata") or {}).get("store_id")
-    text = message(store_id, outlook)
+    store_id = db.store_of(user.get("user_metadata") or {})
+    text = message(store_id, outlook, store_costs.target_of(user))
     access, user = _access(user)
     _send(access, text)
     talk = (user.get("app_metadata") or {}).get("kakao_talk") or {}

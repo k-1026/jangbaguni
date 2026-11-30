@@ -49,6 +49,7 @@ SUBSTITUTES = {"양파": ["양배추"], "대파": ["양파"], "애호박": ["감
 IMPORTED_ORIGIN_NOTICE = "원산지 표시 변경 필요: 수입산은 메뉴판 · 원산지 게시판에 나라 이름까지 적어야 해요"
 SWAP_SHARE = 0.5   # 오른 재료의 절반을 바꿨을 때로 계산 (전부 바꾸면 맛이 달라짐)
 MAX_PHOTOS = 5     # 긴 영수증을 나눠 찍을 때 한 번에 받는 사진 수 (많을수록 느리고 무료 AI 한도를 빨리 씀)
+UNREADABLE = "살피가 영수증 글자를 읽지 못했어요. 밝은 곳에서 다시 찍어 주세요."
 PATH_SEP = "|"     # 사진 여러 장의 보관 위치를 purchases.image_path 한 칸에 이어 둠 (표를 바꾸지 않으려고)
 
 
@@ -258,12 +259,17 @@ def _rows_from(data, items, model, n_photos):
         rows.append({"raw_name": str(x.get("raw_name") or "").strip(), "qty": qty, "amount": _num(x.get("amount")),
                      "item_id": it["id"] if it else None, "item": it["name"] if it else None,
                      "base_unit": it["base_unit"] if it else None, "qty_base": qty_base, "matched_by": how if it else None})
+        # AI 는 못 읽은 글자를 null 로 줌 (프롬프트 규칙) → 이름 · 금액이 비면 '못 읽은 줄' (spec F1 예외 C)
+        rows[-1]["unclear"] = not rows[-1]["raw_name"] or rows[-1]["amount"] is None
+    if not any(not r["unclear"] for r in rows):   # 읽은 줄이 하나도 없음: 흐린 사진 · 영수증이 아닌 사진
+        raise ValueError(UNREADABLE)
     total = _num(data.get("total"))
     line_sum = sum(r["amount"] or 0 for r in rows)
     return {"date": data.get("date"), "supplier": data.get("supplier"), "total": total, "items": rows,
             "items_list": [{"id": i["id"], "name": i["name"], "base_unit": i["base_unit"]} for i in items],
             "total_matches": total is None or abs(total - line_sum) < 1,   # 줄 금액 합 = 합계인지 (틀리면 다시 보라고 안내)
-            "line_sum": line_sum, "model": model, "photos": n_photos}
+            "line_sum": line_sum, "model": model, "photos": n_photos,
+            "unclear_msg": UNREADABLE if any(r["unclear"] for r in rows) else None}
 
 
 def _piece_qty(item, raw_name, qty, ai_qty_base):
@@ -309,6 +315,25 @@ def _item_rows(purchase_id, rows):
              "qty_base": float(r.get("qty_base") or r.get("qty") or 1), "amount": int(float(r["amount"]))} for r in rows]
 
 
+def _line_key(lines):
+    """영수증 줄 비교용: (품목 이름, 양, 금액) 묶음 — 순서는 상관없음."""
+    return sorted((r["raw_name"].strip(), round(float(r["qty_base"]), 3), int(r["amount"])) for r in lines)
+
+
+def _is_duplicate(store_id, day, supplier, rows):
+    """날짜 · 판매처 · 합계 · 모든 줄이 같은 영수증이 이미 있으면 True. 날짜가 같아도 줄이 하나라도 다르면 다른 영수증."""
+    total = int(sum(float(r["amount"]) for r in rows))
+    same = [p for p in db.select("purchases", store_id=f"eq.{store_id}", purchased_on=f"eq.{day}",
+                                 total_amount=f"eq.{total}", select="id,supplier")
+            if (p.get("supplier") or "").strip() == (supplier or "").strip()]
+    if not same:
+        return False
+    new = _line_key(_item_rows(None, rows))
+    old = db.select("purchase_items", purchase_id=f"in.({','.join(str(p['id']) for p in same)})",
+                    select="purchase_id,raw_name,qty_base,amount")
+    return any(_line_key([r for r in old if r["purchase_id"] == p["id"]]) == new for p in same)
+
+
 def _with_change(store_id, before):
     """저장 뒤 원가율 + 저장 전과 비교한 변화(%p)."""
     after = cost_report(store_id)
@@ -333,6 +358,8 @@ def save(store_id, data, images=()):
     if len(images) > MAX_PHOTOS:
         raise ValueError(f"사진은 한 번에 {MAX_PHOTOS}장까지 올릴 수 있어요")
     day = data.get("date") or str(datetime.now(KST).date())
+    if _is_duplicate(store_id, day, data.get("supplier"), rows):
+        raise ValueError("이미 업로드 완료된 영수증이에요")
     before = {m["menu_id"]: m for m in cost_report(store_id)["menus"]}
 
     base = f"{store_id}/{day}_{uuid.uuid4().hex[:8]}"

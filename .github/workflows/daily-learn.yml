@@ -6,6 +6,7 @@
 # - GitHub 예약 실행은 기본 작업 공간(main)에 있는 이 파일로만 돌고, 몰리는 시간에 몇 분~수십 분 늦을 수 있음
 # - 직접 돌리기: Actions 탭 → "매일 새벽 AI 예측 학습" → Run workflow (이때는 13개 기법 재시합도 같이 돌아감)
 # - 학습 전에 가락시장 야채 값(perDay)을 받아 보관함 forecast/garak_recent.json 에 쌓음 (price/garak_collect.py, 실패해도 학습은 계속)
+# - 학습 전에 품목 뉴스 키워드(구글 뉴스, 키워드 사전 검색어)를 받아 보관함 forecast/news_recent.json 에 쌓음 (price/news_collect.py, 실패해도 학습은 계속)
 # - 저장소 Secrets 필요: AT_SALE_API_KEY · AT_PERDAY_API_KEY · KMA_ASOS_API_KEY · SUPABASE_URL · SUPABASE_SECRET_KEY · GEMINI_API_KEY
 name: 매일 새벽 AI 예측 학습
 
@@ -48,6 +49,12 @@ jobs:
         working-directory: salpi_agent
         continue-on-error: true   # 못 받아도 학습은 그대로
         run: python -m price.garak_collect
+
+      - name: 품목 뉴스 키워드 받아 보관함에 쌓기 (최근 2주, 키워드 사전 검색어 포함)
+        working-directory: salpi_agent
+        continue-on-error: true   # 못 받아도 학습은 그대로
+        timeout-minutes: 10
+        run: python -m price.news_collect --weeks 2
 
       - name: 다시 학습 · 시험 · 교체 · 보관함에 올리기
         working-directory: salpi_agent

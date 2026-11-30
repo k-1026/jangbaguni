@@ -25,6 +25,9 @@ BAND = 2.0          # 오를 · 유지 · 내릴 기준 (화면 문구와 같음
 LOOK_AHEAD = 3      # 7일 뒤 시세가 없으면 사흘 안의 첫 시세로 채점
 WEEK_MIN_DAYS = 4   # 주 평균 모델: 다음 주 거래일이 이만큼 모이면 먼저 채점 (잠정)
 SURE_PCT = 8.0      # 확신 높은 예측: 예측 폭이 이만큼 이상 (11/27 실전 기록: 방향 맞음 83.3% · 예측의 14%, plan/forecast/1127_accuracy_80.md)
+# 12/4 발표용 숫자 고정 (spec F9): 11/25 예측까지만 저장 · 12/3까지만 채점 → 예측률 카드는 '~ 11/25 예측률 (확정)'
+LOG_UNTIL = date(2026, 11, 25)
+SCORE_UNTIL = date(2026, 12, 3)
 
 
 def today():
@@ -75,6 +78,8 @@ def _rows_for_log(veg_rows, extra_rows):
 
 
 def record(veg_rows, extra_rows):
+    if today() > LOG_UNTIL:
+        return 0
     rows = _rows_for_log(veg_rows, extra_rows)
     supabase_db.insert_ignore("forecast_log", rows, "run_date,item")
     return len(rows)
@@ -92,6 +97,8 @@ def _histories(veg_rows, extra_rows):
 
 def score(veg_rows, extra_rows):
     """기준 날짜에서 7일이 지난, 아직 채점 안 한 예측을 채점. 채점한 줄 수를 돌려줌."""
+    if today() > SCORE_UNTIL:
+        return 0
     hist, done = _histories(veg_rows, extra_rows), 0
     starts = [date.fromisoformat(h[0][0]) for h in hist.values() if h]
     if not starts:
@@ -154,11 +161,18 @@ def snapshot_shop(shop):
     return len(rows)
 
 
-def scorecard(weeks=4):
-    """최근 weeks주 동안 채점된 예측 요약: 종류별 · 품목별 방향 적중 · 범위 적중 · 정반대 비율."""
-    since = (today() - timedelta(weeks * 7)).isoformat()
-    rows = supabase_db.select("forecast_log", actual_date=f"gte.{since}", actual_price="not.is.null",
-                              select="item,kind,base_date,run_date,direction,expected_change_pct,actual_change_pct,direction_hit,in_range,formula_version")
+def _confirmed(r):
+    """확정 채점만: 주 평균 모델은 7일이 다 찬 것 (잠정 채점은 뺌), 예전 모델은 늘 확정."""
+    return not _is_week(r) or date.fromisoformat(r["actual_date"]) >= date.fromisoformat(r["base_date"]) + timedelta(7)
+
+
+def scorecard():
+    """~ LOG_UNTIL 예측 중 확정 채점된 것 요약: 종류별 · 품목별 방향 적중 · 범위 적중 · 정반대 비율 (숫자 고정)."""
+    rows = supabase_db.select("forecast_log", run_date=f"lte.{LOG_UNTIL.isoformat()}", actual_price="not.is.null",
+                              select="item,kind,base_date,run_date,direction,expected_change_pct,actual_change_pct,direction_hit,in_range,"
+                                     "range_low,range_high,base_price,formula_version,actual_date")
+    rows = [r for r in rows if _confirmed(r)]
+    since = min((r["run_date"] for r in rows), default=None)
     # 주말 · 휴장일에는 같은 기준 날짜로 만든 예측이 여러 날 저장됨 → 품목 · 기준 날짜마다 처음 저장한 것 하나만 셈
     first = {}
     for r in sorted(rows, key=lambda r: r["run_date"]):
@@ -176,7 +190,20 @@ def scorecard(weeks=4):
         opp = sum(1 for r in said if {r["direction"], _direction(float(r["actual_change_pct"]))} == {"up", "down"})
         ranged = [r for r in group if r["in_range"] is not None]
         sure = [r for r in said if abs(float(r.get("expected_change_pct") or 0)) >= SURE_PCT]
-        return {"n": n, "direction_hit_pct": round(sum(bool(r["direction_hit"]) for r in said) / n * 100, 1) if n else None,
+        # 화면 대표 숫자 (11/30, 모든 예측 채점 · 찍기와 나란히):
+        # ① 방향(오를 / 내릴): 예측 % 와 실제 % 의 부호가 같으면 맞음. 둘 중 하나가 0(값 그대로)이면 오르지도 내리지도 않아 셀 수 없음
+        #    찍기 = 오른 쪽 · 내린 쪽 중 많은 쪽으로 늘 찍기
+        ud = [(float(r["expected_change_pct"]), float(r["actual_change_pct"])) for r in group
+              if float(r.get("expected_change_pct") or 0) != 0 and float(r["actual_change_pct"]) != 0]
+        ups = sum(a > 0 for _, a in ud)
+        # ② 범위: 실제가 살피가 말한 범위 안 (in_range). 찍기 = 같은 폭으로 '지금 값 그대로'를 가운데 둔 범위
+        half = [((float(r["range_high"]) - float(r["range_low"])) / 2 / float(r["base_price"]) * 100, float(r["actual_change_pct"]))
+                for r in ranged if r.get("range_low") is not None and r.get("range_high") is not None and r.get("base_price")]
+        return {"up_down_n": len(ud), "up_down_hit_pct": round(sum((e > 0) == (a > 0) for e, a in ud) / len(ud) * 100, 1) if ud else None,
+                "up_down_guess_pct": round(max(ups, len(ud) - ups) / len(ud) * 100, 1) if ud else None,
+                "range_n": len(ranged), "range_guess_pct": round(sum(abs(a) <= h for h, a in half) / len(half) * 100, 1) if half else None,
+                "range_half_pct": round(sum(h for h, _ in half) / len(half), 1) if half else None,
+                "n": n, "direction_hit_pct": round(sum(bool(r["direction_hit"]) for r in said) / n * 100, 1) if n else None,
                 "in_range_pct": round(sum(r["in_range"] for r in ranged) / len(ranged) * 100, 1) if ranged else None,
                 "opposite_pct": round(opp / n * 100, 1) if n else None,
                 "stated_share_pct": round(n / len(group) * 100, 1), "scored": len(group),
@@ -188,9 +215,11 @@ def scorecard(weeks=4):
     for r in rows:
         by_kind.setdefault(r["kind"], []).append(r)
         by_item.setdefault(r["item"], []).append(r)
-    return {"weeks": weeks, "since": since, "formula_version": FORMULA_VERSION, "all": summary(rows),
+    return {"since": since, "until": LOG_UNTIL.isoformat(), "formula_version": FORMULA_VERSION, "all": summary(rows),
             "kinds": {k: summary(v) for k, v in by_kind.items()},
             "items": {k: {**summary(v), "kind": v[0]["kind"]} for k, v in by_item.items()},
             "week_model": weekly, "week_kinds": sorted(week_kinds),
-            "note": "채점은 기준 날짜 + 7일 이후 첫 시세와 비교. 방향은 ±2% 기준 (오를 · 유지 · 내릴). "
-                    "주 평균 모델(ai-week)은 다음 주 평균과 비교하고, 방향을 말한 예측만 방향을 채점 (stated_share_pct = 말한 비율)"}
+            "note": "화면 대표 숫자: 범위 적중(in_range_pct, 찍기 range_guess_pct · 평균 폭 ±range_half_pct%) · "
+                    "방향 정답률(up_down_hit_pct = 오를 / 내릴, 찍기 up_down_guess_pct) — 모두 전부 채점. "
+                    "채점은 기준 날짜 + 7일 이후 첫 시세와 비교, 주 평균 모델(ai-week)은 다음 주 평균과 비교. "
+                    "참고: direction_hit_pct 는 오를 · 유지 · 내릴(±2%) 세 갈래, 방향을 말한 예측만"}

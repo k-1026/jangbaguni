@@ -3,13 +3,14 @@
   🧭 안내        질문을 담당에게 보냄. 화면 버튼 질문은 규칙으로 바로, 자유 질문은 가벼운 모델이 고름 (실패하면 낱말 규칙)
                  섞인 질문은 여러 담당을 차례로 부르고 답을 순서대로 붙임
   📈 시세        "언제 살까"                 — 시세 · 7일 예측 · 지금 사기/기다리기 · 날씨 · 행사 · 공휴일
-  💰 원가 · 마진 "얼마 남나, 어떻게 줄일까"  — 메뉴 원가율 · 40% 이상이면 가격 조정 · 대체 재료 · 메뉴 제안 · 싸게/비싸게 판정
+  💰 원가 · 마진 "얼마 남나, 어떻게 줄일까"  — 메뉴 원가율 · 사장님 원가율 기준(기본 40%) 이상이면 가격 조정 · 대체 재료 · 메뉴 제안 · 싸게/비싸게 판정
   📦 내일 준비   "내일 무엇을 얼마나"        — 판매량 예측(시연 가게는 학습 모델) → 재료 필요량 → 재고 뺀 발주량
 담당마다 도구를 5~9개만 들고 있어서 고르기 실수가 줄고, 숫자는 모두 도구(계산 · 학습 모델)가 만든다.
 살피 말투는 모든 담당이 같은 규칙(brand/SKILL.md)을 씀.
 터미널에서 바로 대화: python -m chat.agent
 """
 
+import contextvars
 import functools
 import inspect
 import json
@@ -63,8 +64,20 @@ def _cool(model, err):
         _COOL[model] = time.time() + sec
 
 
-# 서버가 미리 계산해 둔 값 (server.py 가 채움: overview · demand · costs → 함수). 없으면 도구가 직접 계산
+# 서버가 미리 계산해 둔 값 (server.py 가 채움: overview · demand(가게) · costs(가게, 기준) → 함수). 없으면 도구가 직접 계산
 CACHED = {}
+# 지금 질문한 사장님의 (가게 번호, 원가율 기준 %) — SalpiAgent.ask 가 질문 하나 동안 넣음. 없으면 시연 가게 · 40%
+_STORE = contextvars.ContextVar("salpi_store", default=None)
+
+
+def _ctx():
+    return _STORE.get() or (supabase_db.DEMO_STORE, receipts.TARGET_RATIO)
+
+
+def _carry(fn):
+    """다른 스레드(동시에 도구 부르기 · 담당 여러 명)에서도 지금 사장님 가게 · 기준을 그대로 보게."""
+    ctx = contextvars.copy_context()
+    return lambda *a: ctx.copy().run(fn, *a)
 _tool_memo, TOOL_TTL = {}, 300
 
 
@@ -72,7 +85,7 @@ def _remember(fn):
     """같은 도구 · 같은 인자는 5분 동안 다시 계산하지 않음 (AI 가 같은 도구를 두 번 부를 때 · 질문이 이어질 때)."""
     @functools.wraps(fn)
     def inner(*a, **k):
-        key = (fn.__name__, a, tuple(sorted(k.items())))
+        key = (fn.__name__, _ctx(), a, tuple(sorted(k.items())))   # 가게 · 기준마다 따로
         hit = _tool_memo.get(key)
         if hit and time.time() - hit[0] < TOOL_TTL:
             return hit[1]
@@ -83,10 +96,10 @@ def _remember(fn):
     return inner
 
 
-def _cached(name):
+def _cached(name, *args):
     try:
         f = CACHED.get(name)
-        return f() if f else None
+        return f(*args) if f else None
     except Exception:
         return None
 
@@ -244,6 +257,7 @@ def list_standard_menus() -> dict:
 def calc_menu_margin(menu: str, sale_price: int, ingredients: str = "") -> dict:
     """메뉴 1인분 재료비, 원가율(재료비÷판매가), 재료비 뺀 남는 돈, 판단을 계산한다.
     채소는 오늘 대구 시세, 나머지는 참고 단가를 쓴다.
+    unknown_unit_items 가 있으면(큰술 · 꼬집처럼 무게로 못 바꾼 재료) 그 문장을 답에 그대로 전한다.
 
     Args:
         menu: 메뉴 이름 (예: 제육볶음)
@@ -252,11 +266,11 @@ def calc_menu_margin(menu: str, sale_price: int, ingredients: str = "") -> dict:
             "돼지고기 앞다리 150g, 양파 100g, 두부 0.5모, 계란 1개" 형식. 아니면 빈 문자열.
     """
     parsed = [{"name": m.group(1).strip(), "amount": m.group(2), "unit": m.group(3)}
-              for m in re.finditer(r"([^,\d]+?)\s*([\d.]+)\s*(kg|g|모|개)", ingredients or "")]
+              for m in re.finditer(r"([^,\d]+?)\s*([\d.]+)\s*(kg|g|mL|ml|L|모|개|[가-힣]+)", ingredients or "")]
     for p in parsed:   # kg는 g로 맞춤
         if p["unit"] == "kg":
             p["amount"], p["unit"] = float(p["amount"]) * 1000, "g"
-    return _safe(menu_cost.menu_cost, menu, sale_price, parsed or None)
+    return _safe(menu_cost.menu_cost, menu, sale_price, parsed or None, _ctx()[1])
 
 
 @_remember
@@ -266,7 +280,8 @@ def forecast_store_demand() -> dict:
     시연 가게는 가상 판매 기록 1년으로 학습한 모델(learned_model = true), 그 밖은 규칙.
     menus 와 orders 에 있는 숫자 · 재료만 그대로 말한다."""
     def run():
-        r = _cached("demand") or demand.forecast()   # 서버의 '내일 준비' 보관값 (시세 예측 반영) → 없으면 계산
+        store = _ctx()[0]
+        r = _cached("demand", store) or demand.forecast(store)   # 서버의 '내일 준비' 보관값 (시세 예측 반영) → 없으면 계산
         if r.get("error"):
             return r
         reason = {}
@@ -290,14 +305,16 @@ def forecast_store_demand() -> dict:
 
 @_remember
 def get_store_cost_ratio() -> dict:
-    """우리 가게 메뉴별 원가율. 가게가 영수증으로 실제 산 가격(최근 영수증 단가) 기준. 기준은 원가율 40%.
+    """우리 가게 메뉴별 원가율. 가게가 영수증으로 실제 산 가격(최근 영수증 단가) 기준.
+    target_ratio_pct 는 사장님이 고른 원가율 기준(%, 기본 40).
     menus 마다 cost_ratio_pct(원가율 %), next_ratio_pct(다음 주 예상 원가율, 야채 시세 예측 반영),
-    margin(재료비 뺀 남는 돈), verdict, high(지금 또는 다음 주 40% 이상), top_items(비싼 재료),
+    margin(재료비 뺀 남는 돈), verdict, high(지금 또는 다음 주 기준 이상), top_items(비싼 재료),
     tips(규칙으로 계산한 제안 문장), 그리고 high 일 때 마진 지키는 방법 3가지:
     price_up(가격 조정: 제안 판매가 · 올릴 금액 · 올린 뒤 원가율), swap(대체 재료: 바꿀 재료 · 1인분 아끼는 돈 · 바꾼 뒤 원가율, 없으면 null),
     push_menu(메뉴 제안: 원가율이 괜찮고 한 그릇에 가장 많이 남는 우리 가게 메뉴)."""
     def run():
-        r = _cached("costs") or receipts.cost_report(supabase_db.DEMO_STORE)   # 서버의 원가율 보관값 → 없으면 계산
+        store, target = _ctx()
+        r = _cached("costs", store, target) or receipts.cost_report(store, target=target)   # 서버의 원가율 보관값 → 없으면 계산
         pick = lambda d, ks: {k: d[k] for k in ks} if d else None
         return {"store": "우리 가게", "target_ratio_pct": r["target_ratio_pct"], "menus": [{
             "menu": m["menu"], "price": m["price"], "cost_per_serving": m["cost_per_serving"], "cost_ratio_pct": m["cost_ratio_pct"],
@@ -314,10 +331,10 @@ def get_store_cost_ratio() -> dict:
 def judge_receipt_prices() -> dict:
     """가장 최근 영수증의 품목마다 싸게/비싸게 샀는지 판정한다 (우리 가게 평소 단가 · 대구 시세와 비교, 10% 안쪽은 비슷해요).
     lines 마다 item, unit_price(기준 단위당 산 값), usual_price(평소 단가), retail_price(대구 소매 평균, 야채만),
-    verdict(비싸게 샀어요 / 시세가 올랐어요 / 싸게 샀어요 / 비슷해요), why, extra_paid(평소 값이면 덜 냈을 돈), saved(아낀 돈).
+    verdict(평소보다 비싸요 / 시세가 올랐어요 / 싸게 샀어요 / 비슷해요), why, extra_paid(평소 값이면 덜 냈을 돈), saved(아낀 돈).
     summary 에 품목 수와 더 낸 돈 · 아낀 돈 합계."""
     def run():
-        r = price_judge.judge(supabase_db.DEMO_STORE)
+        r = price_judge.judge(_ctx()[0])
         if r.get("error"):
             return r
         return {"store": "우리 가게", "date": r["date"], "supplier": r["supplier"], "summary": r["summary"],
@@ -422,7 +439,7 @@ F. 고기 · 계란 · 생선 · 오징어 · 젓갈 시세 질문 → get_meat_
    다음 7일 예측은 forecast 를 쓰되, 경매 자료(반입량)가 없어 농산물보다 이유가 적은 추정이라고 한 번 덧붙인다.
    가격은 소매가로 말하고, 경락가는 물어볼 때만 "도매 경매가(협신식품)"라고 구분해서 말한다 (예측 이유가 아님).
 """,
-    "원가": f"""너는 살피의 💰 원가 · 마진 담당이다. 사장님의 "이 메뉴로 얼마 남나, 어떻게 줄일까"에 답한다. 원가율 기준은 40%.
+    "원가": f"""너는 살피의 💰 원가 · 마진 담당이다. 사장님의 "이 메뉴로 얼마 남나, 어떻게 줄일까"에 답한다. 원가율 기준은 도구 결과의 target_ratio_pct(사장님이 고른 값, 기본 40%).
 E. "우리 가게 원가율", "영수증 기준 원가", "원가율 올랐어?", 가격 조정 · 대체 재료 · 메뉴 질문 → get_store_cost_ratio 를 부른다.
    첫 줄에 "우리 가게 영수증 기준"이라고 밝히고, 메뉴마다 원가율 · 남는 돈 · 판단을 한 줄씩 말한다.
    메뉴 하나를 물으면 그 메뉴만 말한다. 도구 결과에 없는 메뉴(예: 비빔밥)면 다른 메뉴 숫자를 그 이름으로 바꿔 말하지 말고,
@@ -622,7 +639,7 @@ def _prefetch(kind, message, on_status=None):
     if on_status:
         on_status(TOOL_STATUS.get(calls[0][0], "확인하는 중…"))
     with ThreadPoolExecutor(len(calls)) as pool:
-        res = list(pool.map(lambda c: funcs[c[0]](*c[1]), calls))
+        res = list(pool.map(_carry(lambda c: funcs[c[0]](*c[1])), calls))
     return {f"{n}({', '.join(a)})": _slim(_only_asked(r, text)) for (n, a), r in zip(calls, res)}, only
 
 
@@ -666,8 +683,10 @@ BRIEFING_PROMPT = ("오늘 아침 브리핑을 해 줘. 전체 시세에서 많�
 class SalpiAgent:
     """안내 → 담당 에이전트. 서버가 쓰는 모양(ask · last_tools · model)은 예전과 같음."""
 
-    def __init__(self, api_key=None, model=None, history=None):
-        """history: 지난 대화 [{"role": "user"|"bot", "text": ...}] — 화면이 보관했다가 보내 줌."""
+    def __init__(self, api_key=None, model=None, history=None, store=None, target=None):
+        """history: 지난 대화 [{"role": "user"|"bot", "text": ...}] — 화면이 보관했다가 보내 줌.
+        store · target: 로그인한 사장님 가게 번호 · 원가율 기준(%). 없으면 시연 가게 · 40%."""
+        self.store_ctx = (store or supabase_db.DEMO_STORE, target or receipts.TARGET_RATIO)
         key = api_key or os.getenv("GEMINI_API_KEY", "").strip()
         if not key:
             raise ApiKeyMissing(".env 의 GEMINI_API_KEY 가 비어 있어요 (aistudio.google.com 에서 무료 발급)")
@@ -734,7 +753,7 @@ class SalpiAgent:
                 except (TypeError, ValueError) as e:
                     return {"error": f"도구 인자가 이상해요: {e}"}
             with ThreadPoolExecutor(len(calls)) as pool:
-                res = list(pool.map(run, calls))
+                res = list(pool.map(_carry(run), calls))
             for c, out in zip(calls, res):
                 used.append(c["function"]["name"])
                 outs.append(out)
@@ -794,6 +813,13 @@ class SalpiAgent:
 
     def ask(self, message: str, on_text=None, on_status=None) -> str:
         """on_text: 답 조각을 받는 함수. 담당이 하나일 때만 글자가 흘러가고, 섞인 질문은 완성된 뒤 한 번에 옴."""
+        tok = _STORE.set(self.store_ctx)   # 이 질문 동안 도구가 이 사장님 가게 · 기준을 봄
+        try:
+            return self._ask(message, on_text, on_status)
+        finally:
+            _STORE.reset(tok)
+
+    def _ask(self, message, on_text=None, on_status=None):
         t0 = time.time()
         message = text = button(message)   # 직접 친 버튼 질문도 버튼 답으로
         if text in QUICK:   # 화면 버튼 질문: AI 없이 도구 값으로 바로 (보통 1초 안)
@@ -825,7 +851,7 @@ class SalpiAgent:
             jobs = [(k, f"{message}\n\n(이 질문은 여러 담당이 나눠 답한다. 너는 {AGENT_NAMES[k]} 담당 부분만 답하고 다른 부분은 말하지 마라)", None, on_status)
                     for k in kinds]
         with ThreadPoolExecutor(len(jobs)) as pool:
-            results = list(pool.map(lambda j: self._ask_one(*j), jobs))
+            results = list(pool.map(_carry(lambda j: self._ask_one(*j)), jobs))
         self.model = results[0][2]
         if len(results) == 1:
             reply = results[0][0]

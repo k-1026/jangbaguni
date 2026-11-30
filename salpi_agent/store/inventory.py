@@ -1,16 +1,18 @@
 """재고 — 사장님이 직접 입력 · 수정 + 영수증 저장 · 고치기 · 지우기 때 자동으로 늘고 줄기 (Supabase inventory).
 
 - listing : 재고 입력 창용. 메뉴에 들어가는 재료 + 이미 재고가 있는 재료를 이름순으로 (없으면 0) · 더 넣을 수 있는 재료(catalog)
-- remove  : 직접 넣은 재료 빼기 (메뉴에 쓰는 재료는 못 뺌)
+- remove  : 재료 빼기 (메뉴 재료는 menu=True 일 때만, 지금 파는 메뉴 레시피에서도 같이 뺌)
 - new_item: 검색해도 없는 재료를 표준 재료표(items)에 새로 만듦 (같은 이름이 있으면 그걸 씀)
 - set_qty : 사장님이 고친 남은 양을 그대로 저장 (기준 단위: kg · 모 · 개 · L)
-- adjust  : 재료별로 더하고 빼기 (영수증 저장 +, 지우기 −, 고치기는 바뀐 만큼). 0 밑으로는 안 내려감
+- adjust  : 재료별로 더하고 빼기 (영수증 저장 +, 지우기 −, 고치기는 바뀐 만큼 · 오늘 판매 기록 저장 −). 0 밑으로는 안 내려감
 """
 
 import re
 from datetime import datetime, timezone
 
 from sources import supabase_db as db
+
+MAX_ON_HAND = 1000   # 남은 양 최대 (기준 단위, spec F11 예외 C)
 
 
 def _now():
@@ -23,18 +25,21 @@ def _stock(store_id):
 
 
 def _used(store_id):
-    """지금 파는 메뉴에 들어가는 재료 id"""
-    menus = [m["id"] for m in db.select("menus", store_id=f"eq.{store_id}", is_active="eq.true", select="id")]
-    return {r["item_id"] for r in db.select("recipe_items", menu_id=f"in.({','.join(map(str, menus)) or 0})", select="item_id")}
+    """지금 파는 메뉴에 들어가는 재료 → {재료 id: [메뉴 이름, ...]}"""
+    menus = {m["id"]: m["name"] for m in db.select("menus", store_id=f"eq.{store_id}", is_active="eq.true", select="id,name")}
+    out = {}
+    for r in db.select("recipe_items", menu_id=f"in.({','.join(map(str, menus)) or 0})", select="menu_id,item_id"):
+        out.setdefault(r["item_id"], []).append(menus[r["menu_id"]])
+    return out
 
 
 def listing(store_id):
     stock, used = _stock(store_id), _used(store_id)
-    ids = used | set(stock)
+    ids = set(used) | set(stock)
     items = {i["id"]: i for i in db.select("items", select="id,name,base_unit,category")}   # 표준 재료 전체 (20여 개)
     rows = [{"item_id": i, "item": items[i]["name"], "unit": items[i]["base_unit"], "category": items[i]["category"],
              "on_hand": float(stock[i]["on_hand_qty"]) if i in stock else 0.0,
-             "updated_at": stock[i]["updated_at"] if i in stock else None, "in_menu": i in used}
+             "updated_at": stock[i]["updated_at"] if i in stock else None, "in_menu": i in used, "menus": sorted(used.get(i, []))}
             for i in ids if i in items]
     rows.sort(key=lambda r: (not r["in_menu"], r["item"]))
     catalog = sorted(({"item_id": i, "item": x["name"], "unit": x["base_unit"], "category": x["category"]}
@@ -43,12 +48,18 @@ def listing(store_id):
     return {"items": rows, "catalog": catalog, "next_delivery_date": nxt}
 
 
-def remove(store_id, item_id):
-    """직접 넣은 재료를 재고 목록에서 뺌. 메뉴 재료는 메뉴에서 먼저 빼야 함"""
-    if int(item_id) in _used(store_id):
-        raise ValueError("메뉴에 쓰는 재료는 뺄 수 없어요")
-    db.delete("inventory", store_id=f"eq.{store_id}", item_id=f"eq.{int(item_id)}")
-    return {"removed": int(item_id)}   # 화면은 이미 뺀 상태라 목록을 다시 만들지 않음 (조회 3번 줄임)
+def remove(store_id, item_id, menu=False):
+    """재료를 재고 목록에서 뺌. 메뉴 재료는 menu=True(사장님이 확인 창에서 '메뉴에서도 빼기')일 때만,
+    지금 파는 메뉴 레시피에서도 같이 지움 (판매 중지한 메뉴 레시피는 그대로)"""
+    item_id = int(item_id)
+    names = _used(store_id).get(item_id)
+    if names and not menu:
+        raise ValueError("메뉴에 쓰는 재료예요. 메뉴에서도 뺄지 확인해 주세요")
+    if names:
+        ids = [m["id"] for m in db.select("menus", store_id=f"eq.{store_id}", is_active="eq.true", select="id")]
+        db.delete("recipe_items", menu_id=f"in.({','.join(map(str, ids))})", item_id=f"eq.{item_id}")
+    db.delete("inventory", store_id=f"eq.{store_id}", item_id=f"eq.{item_id}")
+    return {"removed": item_id}   # 화면은 이미 뺀 상태라 목록을 다시 만들지 않음 (조회 3번 줄임)
 
 
 def set_qty(store_id, rows):
@@ -59,8 +70,10 @@ def set_qty(store_id, rows):
             q = float(r["on_hand"])
         except (KeyError, TypeError, ValueError):
             raise ValueError("남은 양은 숫자로 넣어 주세요")
-        if q < 0 or q > 100000:
+        if q < 0:
             raise ValueError("남은 양은 0 이상으로 넣어 주세요")
+        if q > MAX_ON_HAND:
+            raise ValueError(f"남은 양은 {MAX_ON_HAND:,}kg까지 넣을 수 있어요")
         out.append({"store_id": store_id, "item_id": int(r["item_id"]), "on_hand_qty": round(q, 3), "updated_at": _now()})
     db.upsert("inventory", out, "store_id,item_id")
     return listing(store_id)

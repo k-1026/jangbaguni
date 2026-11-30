@@ -1,0 +1,1273 @@
+{
+ "야채": {
+  "period": [
+   "2025-11-21",
+   "2026-11-20"
+  ],
+  "n_test": 4509,
+  "filled_pct": {
+   "정책": 100,
+   "수입": 73,
+   "환율": 100,
+   "전국 반입량": 27,
+   "관측 전망": 22,
+   "뉴스": 100
+  },
+  "base_features": [
+   "item",
+   "dev",
+   "trend",
+   "wx",
+   "rain",
+   "volat",
+   "chg3",
+   "season",
+   "to_major",
+   "month"
+  ],
+  "방법1 그대로(0%)": {
+   "n": 4509,
+   "opposite_pct": 0.0,
+   "direction_hit_pct": 12.7,
+   "mae_pp": 15.021,
+   "said_up_down_pct": 0.0,
+   "said_hit_pct": null,
+   "range_hit_pct": 100.0,
+   "within3_pct": 18.3
+  },
+  "방법1 고정 공식": {
+   "n": 4509,
+   "opposite_pct": 37.57,
+   "direction_hit_pct": 33.1,
+   "mae_pp": 16.466,
+   "said_up_down_pct": 76.2,
+   "said_hit_pct": 38.8,
+   "range_hit_pct": 100.0,
+   "within3_pct": 15.9
+  },
+  "지금 모델": {
+   "n": 4509,
+   "opposite_pct": 17.17,
+   "direction_hit_pct": 56.3,
+   "mae_pp": 12.34,
+   "said_up_down_pct": 79.1,
+   "said_hit_pct": 66.8,
+   "range_hit_pct": 100.0,
+   "within3_pct": 19.2
+  },
+  "요인 상관(학습 기간, Spearman)": {
+   "chg3": {
+    "rho": 0.41,
+    "n": 16792
+   },
+   "dev": {
+    "rho": 0.204,
+    "n": 16792
+   },
+   "wx": {
+    "rho": 0.147,
+    "n": 16792
+   },
+   "nv_chg": {
+    "rho": -0.142,
+    "n": 4185
+   },
+   "to_major": {
+    "rho": -0.109,
+    "n": 16792
+   },
+   "season": {
+    "rho": 0.107,
+    "n": 12863
+   },
+   "rain": {
+    "rho": 0.088,
+    "n": 16792
+   },
+   "nv_norm": {
+    "rho": -0.086,
+    "n": 3745
+   },
+   "imp_yoy": {
+    "rho": -0.057,
+    "n": 7941
+   },
+   "nv_yoy": {
+    "rho": -0.052,
+    "n": 4088
+   },
+   "nw_score": {
+    "rho": 0.04,
+    "n": 9512
+   },
+   "month": {
+    "rho": 0.037,
+    "n": 16792
+   },
+   "volat": {
+    "rho": 0.034,
+    "n": 16792
+   },
+   "trend": {
+    "rho": 0.029,
+    "n": 16792
+   },
+   "pol_down": {
+    "rho": -0.025,
+    "n": 16792
+   },
+   "nw_shock": {
+    "rho": 0.02,
+    "n": 9512
+   },
+   "nw_cnt": {
+    "rho": -0.016,
+    "n": 9512
+   },
+   "nw_down": {
+    "rho": -0.015,
+    "n": 9512
+   },
+   "fx_chg": {
+    "rho": -0.009,
+    "n": 16792
+   },
+   "pol_up": {
+    "rho": 0.008,
+    "n": 16792
+   },
+   "nw_up": {
+    "rho": 0.001,
+    "n": 9512
+   }
+  },
+  "방법2 뺀 요인": [],
+  "방법2 고른 요인": [],
+  "방법2 최종 요인": [
+   "item",
+   "dev",
+   "trend",
+   "wx",
+   "rain",
+   "volat",
+   "chg3",
+   "season",
+   "to_major",
+   "month"
+  ],
+  "방법2 학습 모델 + 요인": {
+   "n": 4509,
+   "opposite_pct": 17.17,
+   "direction_hit_pct": 56.3,
+   "mae_pp": 12.34,
+   "said_up_down_pct": 79.1,
+   "said_hit_pct": 66.8,
+   "range_hit_pct": 100.0,
+   "within3_pct": 19.2
+  },
+  "ralph_log": [
+   {
+    "step": 0,
+    "groups": [],
+    "val": {
+     "n": 2240,
+     "opposite_pct": 19.87,
+     "direction_hit_pct": 56.7,
+     "mae_pp": 14.842,
+     "said_up_down_pct": 81.2,
+     "said_hit_pct": 67.4,
+     "range_hit_pct": 100.0,
+     "within3_pct": 14.4
+    }
+   },
+   {
+    "step": 1,
+    "tried": {
+     "정책": {
+      "n": 2240,
+      "opposite_pct": 20.13,
+      "direction_hit_pct": 58.7,
+      "mae_pp": 14.681,
+      "said_up_down_pct": 83.3,
+      "said_hit_pct": 68.0,
+      "range_hit_pct": 100.0,
+      "within3_pct": 14.8
+     },
+     "수입": {
+      "n": 2240,
+      "opposite_pct": 19.64,
+      "direction_hit_pct": 56.0,
+      "mae_pp": 14.993,
+      "said_up_down_pct": 78.8,
+      "said_hit_pct": 67.6,
+      "range_hit_pct": 100.0,
+      "within3_pct": 15.0
+     },
+     "환율": {
+      "n": 2240,
+      "opposite_pct": 19.42,
+      "direction_hit_pct": 56.7,
+      "mae_pp": 14.898,
+      "said_up_down_pct": 79.9,
+      "said_hit_pct": 68.0,
+      "range_hit_pct": 100.0,
+      "within3_pct": 15.0
+     },
+     "전국 반입량": {
+      "n": 2240,
+      "opposite_pct": 19.87,
+      "direction_hit_pct": 56.9,
+      "mae_pp": 14.865,
+      "said_up_down_pct": 80.9,
+      "said_hit_pct": 67.6,
+      "range_hit_pct": 100.0,
+      "within3_pct": 14.4
+     },
+     "관측 전망": {
+      "n": 2240,
+      "opposite_pct": 19.2,
+      "direction_hit_pct": 56.8,
+      "mae_pp": 14.907,
+      "said_up_down_pct": 79.9,
+      "said_hit_pct": 68.1,
+      "range_hit_pct": 100.0,
+      "within3_pct": 14.9
+     },
+     "뉴스": {
+      "n": 2240,
+      "opposite_pct": 20.13,
+      "direction_hit_pct": 55.8,
+      "mae_pp": 15.067,
+      "said_up_down_pct": 79.4,
+      "said_hit_pct": 67.0,
+      "range_hit_pct": 100.0,
+      "within3_pct": 14.6
+     }
+    },
+    "kept": null
+   },
+   {
+    "drop_step": 1,
+    "base": {
+     "n": 2240,
+     "opposite_pct": 19.87,
+     "direction_hit_pct": 56.7,
+     "mae_pp": 14.842,
+     "said_up_down_pct": 81.2,
+     "said_hit_pct": 67.4,
+     "range_hit_pct": 100.0,
+     "within3_pct": 14.4
+    },
+    "tried": {
+     "trend": {
+      "n": 2240,
+      "opposite_pct": 20.67,
+      "direction_hit_pct": 57.4,
+      "mae_pp": 14.739,
+      "said_up_down_pct": 81.7,
+      "said_hit_pct": 67.2,
+      "range_hit_pct": 100.0,
+      "within3_pct": 14.2
+     },
+     "wx": {
+      "n": 2240,
+      "opposite_pct": 19.91,
+      "direction_hit_pct": 56.7,
+      "mae_pp": 14.868,
+      "said_up_down_pct": 81.2,
+      "said_hit_pct": 67.4,
+      "range_hit_pct": 100.0,
+      "within3_pct": 14.0
+     },
+     "rain": {
+      "n": 2240,
+      "opposite_pct": 19.78,
+      "direction_hit_pct": 56.3,
+      "mae_pp": 14.969,
+      "said_up_down_pct": 79.2,
+      "said_hit_pct": 67.6,
+      "range_hit_pct": 100.0,
+      "within3_pct": 15.1
+     },
+     "volat": {
+      "n": 2240,
+      "opposite_pct": 20.04,
+      "direction_hit_pct": 56.6,
+      "mae_pp": 14.953,
+      "said_up_down_pct": 80.1,
+      "said_hit_pct": 67.4,
+      "range_hit_pct": 100.0,
+      "within3_pct": 14.7
+     },
+     "chg3": {
+      "n": 2240,
+      "opposite_pct": 23.26,
+      "direction_hit_pct": 48.3,
+      "mae_pp": 16.728,
+      "said_up_down_pct": 75.2,
+      "said_hit_pct": 60.9,
+      "range_hit_pct": 100.0,
+      "within3_pct": 12.9
+     },
+     "season": {
+      "n": 2240,
+      "opposite_pct": 19.96,
+      "direction_hit_pct": 57.7,
+      "mae_pp": 14.93,
+      "said_up_down_pct": 81.1,
+      "said_hit_pct": 68.0,
+      "range_hit_pct": 100.0,
+      "within3_pct": 15.0
+     },
+     "to_major": {
+      "n": 2240,
+      "opposite_pct": 20.04,
+      "direction_hit_pct": 57.5,
+      "mae_pp": 14.797,
+      "said_up_down_pct": 81.3,
+      "said_hit_pct": 67.7,
+      "range_hit_pct": 100.0,
+      "within3_pct": 15.3
+     },
+     "month": {
+      "n": 2240,
+      "opposite_pct": 19.82,
+      "direction_hit_pct": 57.1,
+      "mae_pp": 14.967,
+      "said_up_down_pct": 81.2,
+      "said_hit_pct": 67.6,
+      "range_hit_pct": 100.0,
+      "within3_pct": 14.6
+     }
+    },
+    "dropped": null
+   }
+  ],
+  "방법3 비용 비율별": {
+   "r=1": {
+    "tau": 2.0,
+    "n": 4509,
+    "opposite_pct": 17.17,
+    "direction_hit_pct": 56.3,
+    "mae_pp": 12.34,
+    "said_up_down_pct": 79.1,
+    "said_hit_pct": 66.8,
+    "range_hit_pct": 100.0,
+    "within3_pct": 19.2
+   },
+   "r=2": {
+    "tau": 3.5,
+    "n": 4509,
+    "opposite_pct": 12.15,
+    "direction_hit_pct": 50.9,
+    "mae_pp": 12.34,
+    "said_up_down_pct": 64.1,
+    "said_hit_pct": 70.3,
+    "range_hit_pct": 100.0,
+    "within3_pct": 19.2
+   },
+   "r=3": {
+    "tau": 6.5,
+    "n": 4509,
+    "opposite_pct": 6.63,
+    "direction_hit_pct": 41.3,
+    "mae_pp": 12.34,
+    "said_up_down_pct": 42.2,
+    "said_hit_pct": 76.0,
+    "range_hit_pct": 100.0,
+    "within3_pct": 19.2
+   },
+   "r=4": {
+    "tau": 10.0,
+    "n": 4509,
+    "opposite_pct": 3.17,
+    "direction_hit_pct": 32.2,
+    "mae_pp": 12.34,
+    "said_up_down_pct": 25.6,
+    "said_hit_pct": 82.1,
+    "range_hit_pct": 100.0,
+    "within3_pct": 19.2
+   }
+  },
+  "방법3 τ 후보(검증)": {
+   "2": {
+    "opposite_pct": 19.85,
+    "direction_hit_pct": 54.5,
+    "said_up_down_pct": 79.5,
+    "said_hit_pct": 65.5
+   },
+   "2.5": {
+    "opposite_pct": 18.1,
+    "direction_hit_pct": 52.5,
+    "said_up_down_pct": 74.7,
+    "said_hit_pct": 66.4
+   },
+   "3": {
+    "opposite_pct": 16.3,
+    "direction_hit_pct": 51.0,
+    "said_up_down_pct": 70.2,
+    "said_hit_pct": 67.6
+   },
+   "3.5": {
+    "opposite_pct": 14.71,
+    "direction_hit_pct": 49.6,
+    "said_up_down_pct": 65.5,
+    "said_hit_pct": 69.0
+   },
+   "4": {
+    "opposite_pct": 13.53,
+    "direction_hit_pct": 47.4,
+    "said_up_down_pct": 61.4,
+    "said_hit_pct": 69.5
+   },
+   "4.5": {
+    "opposite_pct": 12.33,
+    "direction_hit_pct": 45.7,
+    "said_up_down_pct": 57.2,
+    "said_hit_pct": 70.5
+   },
+   "5": {
+    "opposite_pct": 11.05,
+    "direction_hit_pct": 43.8,
+    "said_up_down_pct": 53.1,
+    "said_hit_pct": 71.5
+   },
+   "5.5": {
+    "opposite_pct": 9.96,
+    "direction_hit_pct": 42.2,
+    "said_up_down_pct": 49.6,
+    "said_hit_pct": 72.5
+   },
+   "6": {
+    "opposite_pct": 8.94,
+    "direction_hit_pct": 40.7,
+    "said_up_down_pct": 46.3,
+    "said_hit_pct": 73.6
+   },
+   "6.5": {
+    "opposite_pct": 8.07,
+    "direction_hit_pct": 39.4,
+    "said_up_down_pct": 43.5,
+    "said_hit_pct": 74.6
+   },
+   "7": {
+    "opposite_pct": 7.45,
+    "direction_hit_pct": 38.1,
+    "said_up_down_pct": 41.0,
+    "said_hit_pct": 75.3
+   },
+   "7.5": {
+    "opposite_pct": 6.94,
+    "direction_hit_pct": 36.5,
+    "said_up_down_pct": 38.5,
+    "said_hit_pct": 75.5
+   },
+   "8": {
+    "opposite_pct": 6.14,
+    "direction_hit_pct": 34.9,
+    "said_up_down_pct": 35.3,
+    "said_hit_pct": 76.7
+   },
+   "8.5": {
+    "opposite_pct": 5.57,
+    "direction_hit_pct": 33.5,
+    "said_up_down_pct": 32.9,
+    "said_hit_pct": 77.4
+   },
+   "9": {
+    "opposite_pct": 4.92,
+    "direction_hit_pct": 32.2,
+    "said_up_down_pct": 30.5,
+    "said_hit_pct": 78.4
+   },
+   "9.5": {
+    "opposite_pct": 4.33,
+    "direction_hit_pct": 30.8,
+    "said_up_down_pct": 28.3,
+    "said_hit_pct": 79.3
+   },
+   "10": {
+    "opposite_pct": 3.88,
+    "direction_hit_pct": 29.9,
+    "said_up_down_pct": 26.6,
+    "said_hit_pct": 80.3
+   }
+  },
+  "방법3 비용 비율별 (방법2 요인 모델)": {
+   "r=1": {
+    "tau": 2.0,
+    "n": 4509,
+    "opposite_pct": 17.17,
+    "direction_hit_pct": 56.3,
+    "mae_pp": 12.34,
+    "said_up_down_pct": 79.1,
+    "said_hit_pct": 66.8,
+    "range_hit_pct": 100.0,
+    "within3_pct": 19.2
+   },
+   "r=2": {
+    "tau": 3.5,
+    "n": 4509,
+    "opposite_pct": 12.15,
+    "direction_hit_pct": 50.9,
+    "mae_pp": 12.34,
+    "said_up_down_pct": 64.1,
+    "said_hit_pct": 70.3,
+    "range_hit_pct": 100.0,
+    "within3_pct": 19.2
+   },
+   "r=3": {
+    "tau": 6.5,
+    "n": 4509,
+    "opposite_pct": 6.63,
+    "direction_hit_pct": 41.3,
+    "mae_pp": 12.34,
+    "said_up_down_pct": 42.2,
+    "said_hit_pct": 76.0,
+    "range_hit_pct": 100.0,
+    "within3_pct": 19.2
+   },
+   "r=4": {
+    "tau": 10.0,
+    "n": 4509,
+    "opposite_pct": 3.17,
+    "direction_hit_pct": 32.2,
+    "mae_pp": 12.34,
+    "said_up_down_pct": 25.6,
+    "said_hit_pct": 82.1,
+    "range_hit_pct": 100.0,
+    "within3_pct": 19.2
+   }
+  },
+  "온톨로지 영향력(시험, 섞었을 때 나빠지는 만큼)": {
+   "가격 자체": {
+    "mae_up_pp": 3.437,
+    "opposite_up_pp": 12.66
+   },
+   "수요 · 달력": {
+    "mae_up_pp": 0.738,
+    "opposite_up_pp": 2.17
+   },
+   "날씨": {
+    "mae_up_pp": 0.569,
+    "opposite_up_pp": 1.95
+   }
+  },
+  "seconds": 77
+ },
+ "과일": {
+  "period": [
+   "2025-11-21",
+   "2026-11-20"
+  ],
+  "n_test": 2900,
+  "filled_pct": {
+   "정책": 100,
+   "수입": 54,
+   "환율": 100,
+   "전국 반입량": 0,
+   "관측 전망": 0,
+   "뉴스": 100
+  },
+  "base_features": [
+   "item",
+   "dev",
+   "trend",
+   "vchg",
+   "wx",
+   "rain",
+   "cold",
+   "hot",
+   "volat",
+   "chg3",
+   "season",
+   "to_major",
+   "month",
+   "chg7"
+  ],
+  "방법1 그대로(0%)": {
+   "n": 2900,
+   "opposite_pct": 0.0,
+   "direction_hit_pct": 17.9,
+   "mae_pp": 9.528,
+   "said_up_down_pct": 0.0,
+   "said_hit_pct": null,
+   "range_hit_pct": 100.0,
+   "within3_pct": 26.6
+  },
+  "방법1 고정 공식": {
+   "n": 2900,
+   "opposite_pct": 28.52,
+   "direction_hit_pct": 27.7,
+   "mae_pp": 10.563,
+   "said_up_down_pct": 54.0,
+   "said_hit_pct": 32.6,
+   "range_hit_pct": 100.0,
+   "within3_pct": 22.9
+  },
+  "지금 모델": {
+   "n": 2900,
+   "opposite_pct": 14.66,
+   "direction_hit_pct": 50.4,
+   "mae_pp": 8.195,
+   "said_up_down_pct": 67.9,
+   "said_hit_pct": 63.2,
+   "range_hit_pct": 100.0,
+   "within3_pct": 29.8
+  },
+  "요인 상관(학습 기간, Spearman)": {
+   "chg3": {
+    "rho": 0.314,
+    "n": 10688
+   },
+   "chg7": {
+    "rho": 0.267,
+    "n": 10680
+   },
+   "dev": {
+    "rho": 0.252,
+    "n": 10711
+   },
+   "vchg": {
+    "rho": -0.21,
+    "n": 10626
+   },
+   "season": {
+    "rho": 0.19,
+    "n": 8139
+   },
+   "trend": {
+    "rho": 0.147,
+    "n": 10711
+   },
+   "cold": {
+    "rho": 0.077,
+    "n": 10711
+   },
+   "to_major": {
+    "rho": -0.067,
+    "n": 10711
+   },
+   "volat": {
+    "rho": 0.063,
+    "n": 10688
+   },
+   "imp_yoy": {
+    "rho": -0.055,
+    "n": 3899
+   },
+   "rain": {
+    "rho": -0.036,
+    "n": 10711
+   },
+   "fx_chg": {
+    "rho": -0.032,
+    "n": 10711
+   },
+   "nw_up": {
+    "rho": 0.029,
+    "n": 6012
+   },
+   "nw_shock": {
+    "rho": -0.029,
+    "n": 6012
+   },
+   "hot": {
+    "rho": -0.023,
+    "n": 10711
+   },
+   "nw_cnt": {
+    "rho": 0.021,
+    "n": 6012
+   },
+   "nw_score": {
+    "rho": 0.02,
+    "n": 6012
+   },
+   "pol_down": {
+    "rho": -0.016,
+    "n": 10711
+   },
+   "wx": {
+    "rho": -0.013,
+    "n": 10711
+   },
+   "month": {
+    "rho": -0.011,
+    "n": 10711
+   },
+   "nw_down": {
+    "rho": -0.01,
+    "n": 6012
+   }
+  },
+  "방법2 뺀 요인": [
+   "trend"
+  ],
+  "방법2 고른 요인": [],
+  "방법2 최종 요인": [
+   "item",
+   "dev",
+   "vchg",
+   "wx",
+   "rain",
+   "cold",
+   "hot",
+   "volat",
+   "chg3",
+   "season",
+   "to_major",
+   "month",
+   "chg7"
+  ],
+  "방법2 학습 모델 + 요인": {
+   "n": 2900,
+   "opposite_pct": 15.0,
+   "direction_hit_pct": 49.3,
+   "mae_pp": 8.273,
+   "said_up_down_pct": 65.8,
+   "said_hit_pct": 62.4,
+   "range_hit_pct": 100.0,
+   "within3_pct": 30.0
+  },
+  "ralph_log": [
+   {
+    "step": 0,
+    "groups": [],
+    "val": {
+     "n": 1458,
+     "opposite_pct": 14.61,
+     "direction_hit_pct": 52.4,
+     "mae_pp": 9.742,
+     "said_up_down_pct": 67.8,
+     "said_hit_pct": 66.5,
+     "range_hit_pct": 100.0,
+     "within3_pct": 26.3
+    }
+   },
+   {
+    "step": 1,
+    "tried": {
+     "정책": {
+      "n": 1458,
+      "opposite_pct": 15.84,
+      "direction_hit_pct": 53.4,
+      "mae_pp": 9.637,
+      "said_up_down_pct": 72.1,
+      "said_hit_pct": 65.4,
+      "range_hit_pct": 100.0,
+      "within3_pct": 27.2
+     },
+     "수입": {
+      "n": 1458,
+      "opposite_pct": 15.09,
+      "direction_hit_pct": 51.4,
+      "mae_pp": 9.711,
+      "said_up_down_pct": 69.6,
+      "said_hit_pct": 65.0,
+      "range_hit_pct": 100.0,
+      "within3_pct": 27.2
+     },
+     "환율": {
+      "n": 1458,
+      "opposite_pct": 14.68,
+      "direction_hit_pct": 52.1,
+      "mae_pp": 9.673,
+      "said_up_down_pct": 68.4,
+      "said_hit_pct": 66.1,
+      "range_hit_pct": 100.0,
+      "within3_pct": 27.1
+     },
+     "뉴스": {
+      "n": 1458,
+      "opposite_pct": 15.29,
+      "direction_hit_pct": 53.0,
+      "mae_pp": 9.586,
+      "said_up_down_pct": 70.9,
+      "said_hit_pct": 65.7,
+      "range_hit_pct": 100.0,
+      "within3_pct": 27.4
+     }
+    },
+    "kept": null
+   },
+   {
+    "drop_step": 1,
+    "base": {
+     "n": 1458,
+     "opposite_pct": 14.61,
+     "direction_hit_pct": 52.4,
+     "mae_pp": 9.742,
+     "said_up_down_pct": 67.8,
+     "said_hit_pct": 66.5,
+     "range_hit_pct": 100.0,
+     "within3_pct": 26.3
+    },
+    "tried": {
+     "trend": {
+      "n": 1458,
+      "opposite_pct": 13.17,
+      "direction_hit_pct": 51.3,
+      "mae_pp": 9.74,
+      "said_up_down_pct": 64.3,
+      "said_hit_pct": 67.7,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.7
+     },
+     "vchg": {
+      "n": 1458,
+      "opposite_pct": 15.84,
+      "direction_hit_pct": 51.0,
+      "mae_pp": 9.81,
+      "said_up_down_pct": 68.1,
+      "said_hit_pct": 64.5,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.2
+     },
+     "wx": {
+      "n": 1458,
+      "opposite_pct": 14.33,
+      "direction_hit_pct": 52.7,
+      "mae_pp": 9.678,
+      "said_up_down_pct": 68.3,
+      "said_hit_pct": 66.8,
+      "range_hit_pct": 100.0,
+      "within3_pct": 27.0
+     },
+     "rain": {
+      "n": 1458,
+      "opposite_pct": 14.88,
+      "direction_hit_pct": 53.8,
+      "mae_pp": 9.653,
+      "said_up_down_pct": 70.9,
+      "said_hit_pct": 66.6,
+      "range_hit_pct": 100.0,
+      "within3_pct": 27.6
+     },
+     "cold": {
+      "n": 1458,
+      "opposite_pct": 13.58,
+      "direction_hit_pct": 50.8,
+      "mae_pp": 9.734,
+      "said_up_down_pct": 65.2,
+      "said_hit_pct": 66.7,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.7
+     },
+     "hot": {
+      "n": 1458,
+      "opposite_pct": 14.13,
+      "direction_hit_pct": 51.8,
+      "mae_pp": 9.659,
+      "said_up_down_pct": 68.0,
+      "said_hit_pct": 66.3,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.6
+     },
+     "volat": {
+      "n": 1458,
+      "opposite_pct": 14.47,
+      "direction_hit_pct": 53.4,
+      "mae_pp": 9.526,
+      "said_up_down_pct": 69.4,
+      "said_hit_pct": 66.9,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.7
+     },
+     "chg3": {
+      "n": 1458,
+      "opposite_pct": 13.65,
+      "direction_hit_pct": 49.3,
+      "mae_pp": 10.06,
+      "said_up_down_pct": 63.6,
+      "said_hit_pct": 65.9,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.5
+     },
+     "season": {
+      "n": 1458,
+      "opposite_pct": 14.4,
+      "direction_hit_pct": 51.0,
+      "mae_pp": 9.809,
+      "said_up_down_pct": 67.4,
+      "said_hit_pct": 65.7,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.2
+     },
+     "to_major": {
+      "n": 1458,
+      "opposite_pct": 15.09,
+      "direction_hit_pct": 53.4,
+      "mae_pp": 9.701,
+      "said_up_down_pct": 68.1,
+      "said_hit_pct": 66.8,
+      "range_hit_pct": 100.0,
+      "within3_pct": 27.7
+     },
+     "month": {
+      "n": 1458,
+      "opposite_pct": 13.99,
+      "direction_hit_pct": 51.4,
+      "mae_pp": 9.722,
+      "said_up_down_pct": 66.6,
+      "said_hit_pct": 66.5,
+      "range_hit_pct": 100.0,
+      "within3_pct": 25.9
+     },
+     "chg7": {
+      "n": 1458,
+      "opposite_pct": 13.99,
+      "direction_hit_pct": 51.2,
+      "mae_pp": 9.761,
+      "said_up_down_pct": 65.9,
+      "said_hit_pct": 66.5,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.4
+     }
+    },
+    "dropped": "trend"
+   },
+   {
+    "drop_step": 2,
+    "base": {
+     "n": 1458,
+     "opposite_pct": 13.17,
+     "direction_hit_pct": 51.3,
+     "mae_pp": 9.74,
+     "said_up_down_pct": 64.3,
+     "said_hit_pct": 67.7,
+     "range_hit_pct": 100.0,
+     "within3_pct": 26.7
+    },
+    "tried": {
+     "vchg": {
+      "n": 1458,
+      "opposite_pct": 16.12,
+      "direction_hit_pct": 53.2,
+      "mae_pp": 9.727,
+      "said_up_down_pct": 70.5,
+      "said_hit_pct": 65.4,
+      "range_hit_pct": 100.0,
+      "within3_pct": 27.2
+     },
+     "wx": {
+      "n": 1458,
+      "opposite_pct": 12.76,
+      "direction_hit_pct": 51.1,
+      "mae_pp": 9.767,
+      "said_up_down_pct": 63.0,
+      "said_hit_pct": 68.2,
+      "range_hit_pct": 100.0,
+      "within3_pct": 27.0
+     },
+     "rain": {
+      "n": 1458,
+      "opposite_pct": 14.75,
+      "direction_hit_pct": 52.6,
+      "mae_pp": 9.602,
+      "said_up_down_pct": 69.8,
+      "said_hit_pct": 66.1,
+      "range_hit_pct": 100.0,
+      "within3_pct": 28.2
+     },
+     "cold": {
+      "n": 1458,
+      "opposite_pct": 14.81,
+      "direction_hit_pct": 53.6,
+      "mae_pp": 9.697,
+      "said_up_down_pct": 69.9,
+      "said_hit_pct": 66.7,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.7
+     },
+     "hot": {
+      "n": 1458,
+      "opposite_pct": 13.44,
+      "direction_hit_pct": 51.2,
+      "mae_pp": 9.648,
+      "said_up_down_pct": 65.6,
+      "said_hit_pct": 67.0,
+      "range_hit_pct": 100.0,
+      "within3_pct": 27.6
+     },
+     "volat": {
+      "n": 1458,
+      "opposite_pct": 15.09,
+      "direction_hit_pct": 53.8,
+      "mae_pp": 9.629,
+      "said_up_down_pct": 69.5,
+      "said_hit_pct": 66.8,
+      "range_hit_pct": 100.0,
+      "within3_pct": 27.0
+     },
+     "chg3": {
+      "n": 1458,
+      "opposite_pct": 13.79,
+      "direction_hit_pct": 50.1,
+      "mae_pp": 10.043,
+      "said_up_down_pct": 63.3,
+      "said_hit_pct": 66.5,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.9
+     },
+     "season": {
+      "n": 1458,
+      "opposite_pct": 14.95,
+      "direction_hit_pct": 51.6,
+      "mae_pp": 9.761,
+      "said_up_down_pct": 68.9,
+      "said_hit_pct": 65.4,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.5
+     },
+     "to_major": {
+      "n": 1458,
+      "opposite_pct": 13.51,
+      "direction_hit_pct": 50.3,
+      "mae_pp": 9.838,
+      "said_up_down_pct": 62.7,
+      "said_hit_pct": 67.1,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.7
+     },
+     "month": {
+      "n": 1458,
+      "opposite_pct": 13.65,
+      "direction_hit_pct": 50.7,
+      "mae_pp": 9.801,
+      "said_up_down_pct": 64.1,
+      "said_hit_pct": 66.8,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.3
+     },
+     "chg7": {
+      "n": 1458,
+      "opposite_pct": 14.61,
+      "direction_hit_pct": 51.2,
+      "mae_pp": 9.762,
+      "said_up_down_pct": 67.8,
+      "said_hit_pct": 65.6,
+      "range_hit_pct": 100.0,
+      "within3_pct": 26.2
+     }
+    },
+    "dropped": null
+   }
+  ],
+  "방법3 비용 비율별": {
+   "r=1": {
+    "tau": 2.0,
+    "n": 2900,
+    "opposite_pct": 14.66,
+    "direction_hit_pct": 50.4,
+    "mae_pp": 8.195,
+    "said_up_down_pct": 67.9,
+    "said_hit_pct": 63.2,
+    "range_hit_pct": 100.0,
+    "within3_pct": 29.8
+   },
+   "r=2": {
+    "tau": 3.0,
+    "n": 2900,
+    "opposite_pct": 11.03,
+    "direction_hit_pct": 45.6,
+    "mae_pp": 8.195,
+    "said_up_down_pct": 54.0,
+    "said_hit_pct": 65.4,
+    "range_hit_pct": 100.0,
+    "within3_pct": 29.8
+   },
+   "r=3": {
+    "tau": 5.5,
+    "n": 2900,
+    "opposite_pct": 4.83,
+    "direction_hit_pct": 36.8,
+    "mae_pp": 8.195,
+    "said_up_down_pct": 29.6,
+    "said_hit_pct": 73.7,
+    "range_hit_pct": 100.0,
+    "within3_pct": 29.8
+   },
+   "r=4": {
+    "tau": 8.0,
+    "n": 2900,
+    "opposite_pct": 2.45,
+    "direction_hit_pct": 30.8,
+    "mae_pp": 8.195,
+    "said_up_down_pct": 17.7,
+    "said_hit_pct": 79.5,
+    "range_hit_pct": 100.0,
+    "within3_pct": 29.8
+   }
+  },
+  "방법3 τ 후보(검증)": {
+   "2": {
+    "opposite_pct": 15.47,
+    "direction_hit_pct": 50.4,
+    "said_up_down_pct": 66.8,
+    "said_hit_pct": 62.5
+   },
+   "2.5": {
+    "opposite_pct": 13.18,
+    "direction_hit_pct": 48.5,
+    "said_up_down_pct": 60.0,
+    "said_hit_pct": 64.3
+   },
+   "3": {
+    "opposite_pct": 10.96,
+    "direction_hit_pct": 46.7,
+    "said_up_down_pct": 53.1,
+    "said_hit_pct": 66.5
+   },
+   "3.5": {
+    "opposite_pct": 9.26,
+    "direction_hit_pct": 44.6,
+    "said_up_down_pct": 47.6,
+    "said_hit_pct": 68.1
+   },
+   "4": {
+    "opposite_pct": 7.82,
+    "direction_hit_pct": 42.8,
+    "said_up_down_pct": 42.7,
+    "said_hit_pct": 69.7
+   },
+   "4.5": {
+    "opposite_pct": 6.69,
+    "direction_hit_pct": 41.0,
+    "said_up_down_pct": 38.0,
+    "said_hit_pct": 71.2
+   },
+   "5": {
+    "opposite_pct": 5.57,
+    "direction_hit_pct": 38.8,
+    "said_up_down_pct": 33.7,
+    "said_hit_pct": 72.3
+   },
+   "5.5": {
+    "opposite_pct": 4.61,
+    "direction_hit_pct": 37.5,
+    "said_up_down_pct": 29.7,
+    "said_hit_pct": 74.7
+   },
+   "6": {
+    "opposite_pct": 4.06,
+    "direction_hit_pct": 36.0,
+    "said_up_down_pct": 26.8,
+    "said_hit_pct": 75.6
+   },
+   "6.5": {
+    "opposite_pct": 3.31,
+    "direction_hit_pct": 34.4,
+    "said_up_down_pct": 23.6,
+    "said_hit_pct": 77.3
+   },
+   "7": {
+    "opposite_pct": 3.04,
+    "direction_hit_pct": 33.1,
+    "said_up_down_pct": 21.3,
+    "said_hit_pct": 77.9
+   },
+   "7.5": {
+    "opposite_pct": 2.49,
+    "direction_hit_pct": 32.2,
+    "said_up_down_pct": 19.2,
+    "said_hit_pct": 79.9
+   },
+   "8": {
+    "opposite_pct": 2.05,
+    "direction_hit_pct": 31.3,
+    "said_up_down_pct": 17.4,
+    "said_hit_pct": 81.7
+   },
+   "8.5": {
+    "opposite_pct": 1.84,
+    "direction_hit_pct": 30.3,
+    "said_up_down_pct": 15.8,
+    "said_hit_pct": 82.5
+   },
+   "9": {
+    "opposite_pct": 1.5,
+    "direction_hit_pct": 29.5,
+    "said_up_down_pct": 14.2,
+    "said_hit_pct": 84.4
+   },
+   "9.5": {
+    "opposite_pct": 1.3,
+    "direction_hit_pct": 28.4,
+    "said_up_down_pct": 12.8,
+    "said_hit_pct": 84.8
+   },
+   "10": {
+    "opposite_pct": 1.09,
+    "direction_hit_pct": 27.6,
+    "said_up_down_pct": 11.7,
+    "said_hit_pct": 85.4
+   }
+  },
+  "방법3 비용 비율별 (방법2 요인 모델)": {
+   "r=1": {
+    "tau": 2.0,
+    "n": 2900,
+    "opposite_pct": 15.0,
+    "direction_hit_pct": 49.3,
+    "mae_pp": 8.273,
+    "said_up_down_pct": 65.8,
+    "said_hit_pct": 62.4,
+    "range_hit_pct": 100.0,
+    "within3_pct": 30.0
+   },
+   "r=2": {
+    "tau": 3.0,
+    "n": 2900,
+    "opposite_pct": 10.69,
+    "direction_hit_pct": 45.3,
+    "mae_pp": 8.273,
+    "said_up_down_pct": 51.9,
+    "said_hit_pct": 66.1,
+    "range_hit_pct": 100.0,
+    "within3_pct": 30.0
+   },
+   "r=3": {
+    "tau": 6.5,
+    "n": 2900,
+    "opposite_pct": 3.52,
+    "direction_hit_pct": 32.9,
+    "mae_pp": 8.273,
+    "said_up_down_pct": 22.5,
+    "said_hit_pct": 75.5,
+    "range_hit_pct": 100.0,
+    "within3_pct": 30.0
+   },
+   "r=4": {
+    "tau": 7.5,
+    "n": 2900,
+    "opposite_pct": 2.55,
+    "direction_hit_pct": 30.7,
+    "mae_pp": 8.273,
+    "said_up_down_pct": 18.3,
+    "said_hit_pct": 78.0,
+    "range_hit_pct": 100.0,
+    "within3_pct": 30.0
+   }
+  },
+  "온톨로지 영향력(시험, 섞었을 때 나빠지는 만큼)": {
+   "가격 자체": {
+    "mae_up_pp": 1.377,
+    "opposite_up_pp": 6.41
+   },
+   "수요 · 달력": {
+    "mae_up_pp": 0.388,
+    "opposite_up_pp": 1.28
+   },
+   "공급(대구)": {
+    "mae_up_pp": 0.319,
+    "opposite_up_pp": 0.9
+   },
+   "날씨": {
+    "mae_up_pp": -0.025,
+    "opposite_up_pp": -1.1
+   }
+  },
+  "seconds": 74
+ }
+}

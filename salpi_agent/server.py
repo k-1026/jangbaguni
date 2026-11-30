@@ -175,8 +175,6 @@ def _peek_shared(key):
 
 # 우리 가게 자료(영수증 · 메뉴 · 판매 · 재고)로 계산한 보관값 — 자료가 바뀌면 _store_changed 가 메모리 · 보관함에서 같이 지움
 STORE_KEYS = ("costs_report", "receipts_recent", "my_items", "receipts_all")
-# 시연 계정: 로그인해도 시연 가게(더미 영수증 · 메뉴 · 판매 기록)를 봄. Vercel 환경 변수에 아이디를 쉼표로 (예: salpi_demo,salpi_demo2)
-DEMO_ACCOUNTS = {x.strip().lower() for x in os.getenv("DEMO_ACCOUNTS", "").split(",") if x.strip()}
 
 
 def _sk(key, store):
@@ -354,10 +352,15 @@ def model_status(days: int = 14):
 
 
 @app.get("/api/forecast-score")
-def forecast_score(weeks: int = 4):
-    """최근 weeks주 실제 화면 예측의 채점 결과 (종류별 · 품목별 방향 적중 · 범위 적중 · 정반대)."""
-    weeks = max(1, min(weeks, 26))
-    return _guard(lambda: memo(f"forecast_score:{weeks}", lambda: forecast_log.scorecard(weeks), ttl=1800))
+def forecast_score():
+    """~ 11/25 실제 화면 예측의 확정 채점 결과 (종류별 · 품목별 방향 적중 · 범위 적중 · 정반대). 숫자 고정 (spec F9)."""
+    def build():
+        # + 최근 1년 시험 성적 (학습 때 안 본 기간, 매일 새벽 학습이 기록) — 화면 큰 숫자: 범위 적중 · 방향(오를 / 내릴), 찍기 · 범위 폭과 같이
+        keys = ("n", "range_hit_pct", "range_guess_pct", "range_half_pct", "up_down_hit_pct", "up_down_guess_pct")
+        test = {k: {x: m.blob["metrics"].get(x) for x in keys} for k, m in forecast_model.models().items()
+                if m.blob["metrics"].get("up_down_hit_pct") is not None}
+        return {**forecast_log.scorecard(), "test": test, "test_period": next((m.blob.get("test_period") for m in forecast_model.models().values()), None)}
+    return _guard(lambda: memo("forecast_score", build, ttl=1800))
 
 
 @app.get("/api/event/{content_id}")
@@ -438,9 +441,10 @@ def _forecasts():
 # 챗봇 도구가 화면과 같은 보관값을 씀 → 처음 부르는 도구도 다시 계산하지 않음 (11/25: 7 ~ 9초 → 보관값이면 1초 안)
 chat_agent.CACHED.update({
     "overview": lambda: shared("overview", _overview),
-    "demand": lambda: shared(_demand_key(), lambda: demand.forecast(price_outlook=_price_outlook()), ttl=600) if _price_outlook() else None,
-    # shortcut: 챗봇 원가율 · 내일 준비는 아직 시연 가게 기준 (채팅에 로그인 표를 안 보냄). 사장님 가게로 답해야 하면 _store 를 SalpiAgent 에 넘길 것
-    "costs": lambda: shared("costs_report", lambda: receipts.cost_report(supabase_db.DEMO_STORE, _forecasts()), 600),
+    # 가게 · 기준은 챗봇이 로그인한 사장님 것으로 넘김 (_chat_store) → 화면 '내일 준비' · 원가율과 같은 보관값
+    "demand": lambda store=supabase_db.DEMO_STORE: (shared(_demand_key(store), lambda: demand.forecast(store, price_outlook=_price_outlook()), ttl=600)
+                                                   if _price_outlook() else None),
+    "costs": lambda store=supabase_db.DEMO_STORE, target=receipts.TARGET_RATIO: _costs_report(store, target),
 })
 
 
@@ -507,13 +511,13 @@ def sales_hours(body: HoursIn, authorization: str | None = Header(None)):
 @app.put("/api/sales")
 def sales_save(body: SalesIn, authorization: str | None = Header(None)):
     """판매 기록 입력 → 내일 준비 · 원가율 다시 계산. 로그인 표가 있으면 새 날짜를 올릴 때 판매율 분석 1회
-    (같은 날짜를 고치면 안 셈, 무료 5회를 다 썼으면 새 날짜는 402)."""
+    (같은 날짜를 고치면 안 셈, 한 달 무료가 끝났으면 새 날짜는 402)."""
     store = _store(authorization)
     user = _sales_user(authorization)
     if user:
         st = trial._state(user, "sales")
         new = not _receipt_guard(lambda: sales.day(store, body.date))["entered"]
-        if new and not st["paid"] and st["used"] >= trial.FREE:
+        if new and st["locked"]:
             raise HTTPException(402, trial.LOCKED_MSG)
     out = _receipt_guard(lambda: _store_changed(sales.save(store, body.model_dump()), store))
     if user:
@@ -686,7 +690,7 @@ def receipt_save(body: ReceiptSave, request: Request, authorization: str | None 
 @app.get("/api/costs")
 def costs(authorization: str | None = Header(None)):
     """메뉴별 원가율 · 남는 돈 (판매율 분석) + 최근 영수증 목록.
-    로그인 표를 보내고 판매율 분석 무료 5회를 다 썼으면 원가율 · 마진은 빼고 {locked: true, trial, receipts} 만 (영수증 목록은 그대로 보여 주게).
+    로그인 표를 보내고 판매율 분석 한 달 무료가 끝났으면 원가율 · 마진은 빼고 {locked: true, trial, receipts} 만 (영수증 목록은 그대로 보여 주게).
     보는 것은 횟수를 세지 않음 (세는 곳은 PUT /api/sales)."""
     store, target = _store(authorization), _target(authorization)
     data = _receipt_guard(lambda: _costs_data(store, target))
@@ -832,10 +836,10 @@ def inventory_new_item(body: NewItemIn, authorization: str | None = Header(None)
 
 
 @app.delete("/api/inventory/{item_id}")
-def inventory_remove(item_id: int, authorization: str | None = Header(None)):
-    """직접 넣은 재료 빼기 (메뉴 재료는 400)."""
+def inventory_remove(item_id: int, menu: bool = False, authorization: str | None = Header(None)):
+    """재료 빼기. 메뉴 재료는 ?menu=1 일 때만 (메뉴 레시피에서도 빠짐, 아니면 400)."""
     store = _store(authorization)
-    return _receipt_guard(lambda: _store_changed(inventory.remove(store, item_id), store))
+    return _receipt_guard(lambda: _store_changed(inventory.remove(store, item_id, menu), store))
 
 
 @app.get("/api/receipts")
@@ -901,9 +905,7 @@ def _store(authorization):
         return supabase_db.DEMO_STORE
     user = _user(token)
     meta = user.get("user_metadata") or {}
-    if (meta.get("login_id") or "").lower() in DEMO_ACCOUNTS:
-        return supabase_db.DEMO_STORE
-    store = meta.get("store_id") or (_auth(lambda: auth._store_of(user["id"])) or {}).get("id")
+    store = supabase_db.store_of(meta) or (_auth(lambda: auth._store_of(user["id"])) or {}).get("id")
     if not store:
         raise HTTPException(404, "가게 정보를 먼저 넣어 주세요.")
     return store
@@ -919,9 +921,10 @@ def _user(token):
 
 
 def _target(authorization):
-    """사장님이 고른 원가율 기준(%). 로그인 전이거나 고른 적 없으면 40."""
+    """사장님이 고른 원가율 기준(%). 로그인 전이거나 고른 적 없으면 40.
+    5분 보관한 계정(_user)이 아니라 매번 새로 읽음 — Vercel 은 서버가 여러 대라, 기준을 바꾼 서버가 아닌 곳은 5분 동안 예전 기준을 썼음 (11/30)."""
     token = _bearer(authorization)
-    return (store_costs.target_of(_user(token)) if token else None) or receipts.TARGET_RATIO
+    return (store_costs.target_of(_auth(lambda: auth.user_of(token))) if token else None) or receipts.TARGET_RATIO
 
 
 def _auth(fn):
@@ -1072,17 +1075,51 @@ def push_test(authorization: str | None = Header(None)):
     return _auth(lambda: app_push.test(_bearer(authorization), _price_outlook()))
 
 
+def _alert_stores():
+    """원가율 알림을 만들 가게 → {가게 번호: 그 사장님이 고른 원가율 기준(%)}. 시연 가게는 늘 넣음.
+    한 가게를 여러 계정이 보면(시연 계정들) 기준을 고른 계정의 값을 씀, 아무도 안 골랐으면 40."""
+    out = {supabase_db.DEMO_STORE: None}
+    for u in auth._users():
+        store = supabase_db.store_of(u.get("user_metadata") or {})
+        if not store:
+            try:
+                store = (auth._store_of(u["id"]) or {}).get("id")
+            except Exception:
+                continue
+        if store:
+            out[store] = out.get(store) or store_costs.target_of(u)
+    return {s: t or receipts.TARGET_RATIO for s, t in out.items()}
+
+
 def _run_cost_alerts(save=True):
-    """새 시세 예측으로 원가율 다시 계산 → 어제와 비교해 원가율 알림 (store/cost_alert.py).
-    다시 계산한 원가율은 원가율 보관값에도 넣음 → 화면 숫자와 알림 숫자가 같음."""
-    out = cost_alert.check(supabase_db.DEMO_STORE, _forecasts(), save=save)
+    """새 시세 예측으로 가게마다 원가율 다시 계산 → 어제와 비교해 원가율 알림 (store/cost_alert.py), 기준은 그 가게 사장님이 고른 값.
+    다시 계산한 원가율은 원가율 보관값에도 넣음 → 화면 숫자와 알림 숫자가 같음. 한 가게가 실패해도 나머지는 계속."""
+    forecasts, stores = _forecasts(), _alert_stores()
+
+    def one(store, target):
+        try:
+            out = cost_alert.check(store, forecasts, save=save, target=target)
+        except Exception as e:
+            print(f"[원가율 알림] {store[:8]} 실패: {e}", flush=True)
+            return store, {"error": str(e)[:200]}
+        if save:   # 화면 원가율 보관값과 같은 이름 (_costs_report)
+            ts, key = time.time(), _sk("costs_report", store)
+            if target == receipts.TARGET_RATIO:
+                _memo[key] = (ts, out["report"])
+                _save_shared(key, ts, out["report"])
+            else:
+                _memo[f"{key}_t{target}"] = (ts, out["report"])
+        return store, out
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = dict(pool.map(lambda kv: one(*kv), stores.items()))
     if save:
-        ts = time.time()
-        _memo["costs_report"] = (ts, out["report"])
-        _save_shared("costs_report", ts, out["report"])
         for k in [k for k in _memo if k.startswith("cost_alerts:")]:   # 알림 목록 보관값도 새로
             _memo.pop(k, None)
-    return {k: v for k, v in out.items() if k != "report"}
+    return {"stores": len(results), "failed": sum(1 for r in results.values() if "error" in r),
+            "alerts": [{**a, "store": s} for s, r in results.items() for a in r.get("alerts", [])],
+            "by_store": {s[:8]: {k: v for k, v in r.items() if k not in ("report", "alerts")} | {"alerts": len(r.get("alerts", []))}
+                         for s, r in results.items()}}
 
 
 @app.post("/api/jobs/cost-alerts")
@@ -1158,7 +1195,7 @@ class TargetIn(BaseModel):
 
 @app.put("/api/store/target")
 def store_target_put(body: TargetIn, authorization: str | None = Header(None)):
-    """원가율 기준 바꾸기 (30 · 35 · 40 · 45%, 계정 정보에 저장) → 새 기준으로 다시 계산한 원가율 (GET /api/costs 와 같은 모양)."""
+    """원가율 기준 바꾸기 (20~50% 5%씩, 계정 정보에 저장) → 새 기준으로 다시 계산한 원가율 (GET /api/costs 와 같은 모양)."""
     token = _bearer(authorization)
     if not token:
         raise HTTPException(401, "로그인이 필요해요.")
@@ -1213,20 +1250,33 @@ class ChatIn(BaseModel):
     session: str = ""      # 같은 채팅창의 대화 묶음 (화면이 만든 임의 번호, 대화 기록용)
 
 
-def _answer(body, on_text=None, on_status=None):
-    """질문 하나에 답하고 대화 기록까지 남김 → 답 글. (/api/chat 과 /api/chat/stream 이 같이 씀)"""
+def _chat_store(authorization):
+    """챗봇이 볼 (가게 번호, 원가율 기준 %) — 로그인한 사장님 것. 로그인 전 · 표 만료 · 가게 없음이면 시연 가게 · 40 (채팅은 끊기지 않게)."""
+    try:
+        return _store(authorization), _target(authorization)
+    except HTTPException:
+        return supabase_db.DEMO_STORE, receipts.TARGET_RATIO
+
+
+def _answer(body, on_text=None, on_status=None, ctx=(supabase_db.DEMO_STORE, receipts.TARGET_RATIO)):
+    """질문 하나에 답하고 대화 기록까지 남김 → 답 글. (/api/chat 과 /api/chat/stream 이 같이 씀). ctx: (가게, 원가율 기준)"""
     question, started, agent, status = button(body.message[:1000]), time.time(), None, "ok"
+    store, target = ctx
     try:
         if question in BUTTON_ROUTES:   # 화면 버튼 질문은 답이 정해져 있어 3시간 동안 같은 답을 재사용 (모델 호출 없이 바로)
             def fresh():
                 nonlocal agent
-                agent = SalpiAgent()   # 버튼 답은 지난 대화와 무관하게 같아야 함
+                agent = SalpiAgent(store=store, target=target)   # 버튼 답은 지난 대화와 무관하게 같아야 함
                 return agent.ask(question)
-            reply = shared("chat-" + hashlib.md5(question.encode()).hexdigest()[:8], fresh, ttl=3 * 3600)
+            key = "chat-" + hashlib.md5(question.encode()).hexdigest()[:8]
+            if ctx == (supabase_db.DEMO_STORE, receipts.TARGET_RATIO):
+                reply = shared(key, fresh, ttl=3 * 3600)
+            else:   # 사장님 가게 · 기준마다 답이 달라 따로 (보관함 파일이 쌓이지 않게 메모리에만)
+                reply = memo(f"{key}-{store}-{target}", fresh, ttl=3 * 3600)
             if agent is None:
                 agent = type("Cached", (), {"last_tools": ["안내:버튼", "저장된 답"], "model": None})()
         else:
-            agent = SalpiAgent(history=body.history)
+            agent = SalpiAgent(history=body.history, store=store, target=target)
             reply = agent.ask(question, on_text, on_status)
     except ApiKeyMissing as e:
         reply, status = str(e), "nokey"
@@ -1248,19 +1298,20 @@ def _chat_limit(body, request):
 
 
 @app.post("/api/chat")
-def chat(body: ChatIn, request: Request):
+def chat(body: ChatIn, request: Request, authorization: str | None = Header(None)):
     _chat_limit(body, request)
-    return {"reply": _answer(body)}
+    return {"reply": _answer(body, ctx=_chat_store(authorization))}
 
 
 @app.post("/api/chat/stream")
-def chat_stream(body: ChatIn, request: Request):
+def chat_stream(body: ChatIn, request: Request, authorization: str | None = Header(None)):
     """답이 써지는 대로 한 줄씩(JSON) 보냄: {"s": 지금 하는 일} · {"t": 글자 조각} ... 마지막에 {"done": true, "reply": 완성된 답}"""
     _chat_limit(body, request)
     pieces: queue.Queue = queue.Queue()
+    ctx = _chat_store(authorization)
 
     def work():
-        reply = _answer(body, lambda t: pieces.put({"t": t}), lambda s: pieces.put({"s": s}))
+        reply = _answer(body, lambda t: pieces.put({"t": t}), lambda s: pieces.put({"s": s}), ctx)
         pieces.put({"done": True, "reply": reply})
 
     threading.Thread(target=work, daemon=True).start()

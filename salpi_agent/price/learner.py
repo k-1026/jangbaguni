@@ -21,7 +21,7 @@
   범위 적중 : 7일 뒤 실제 값이 화면의 예상 범위 안에 든 비율 → 화면 · 사장님용
 교체 기준: 시험 기간(최근 1년)에서 정반대가 0.3%p 이상 줄고, 평균 오차는 같거나 줄 것
 
-모델 확정 (MODEL_FREEZE_DATE, 기본 2026-12-02 — 12/4 최종 발표 · 시연 숫자를 같게)
+모델 확정 (MODEL_FREEZE_DATE, 기본 2026-12-03 — 12/4 최종 발표 · 시연 숫자를 같게)
   그날 새벽: 위 흐름 + 지금까지 화면에 썼던 주 평균 모델(ai-week) 설정을 모두 같은 자료 · 같은 시험으로 다시 채점
             → 평균 오차가 늘지 않으면서 정반대가 가장 낮은 설정으로 확정해 올림
   그 다음 날부터: 학습 · 교체 · 올리기를 하지 않음 (보관함 모델 그대로, 예측 저장 · 채점은 계속)
@@ -46,9 +46,9 @@ from price import seoul_history as SH
 KST = timezone(timedelta(hours=9))
 BUCKET = "models"
 PROMOTE_OPP = 0.3            # 정반대가 이만큼(%p) 이상 줄어야 교체
-RANGE_Q = 70                 # 예상 범위 = 지난 1년 오차의 70% 지점 (범위 적중 70% 목표)
+RANGE_Q = 80                 # 예상 범위 = 지난 1년 오차의 80% 지점 (범위 적중 80% 목표, 11/30: 화면 대표 숫자 "10번 중 8번은 이 범위 안")
 EXPERIMENTS_PER_DAY = 2
-FREEZE_DATE = os.getenv("MODEL_FREEZE_DATE", "2026-12-02")   # 빈 값이면 확정 없이 매일 교체
+FREEZE_DATE = os.getenv("MODEL_FREEZE_DATE", "2026-12-03")   # 빈 값이면 확정 없이 매일 교체
 
 DEFAULT_CONFIG = {
     "features": ["item", "dev", "trend", "vchg", "wx", "rain", "cold", "hot", "volat", "chg3", "season", "to_major", "month"],
@@ -186,7 +186,19 @@ def score(pred, act, half):
             "direction_hit_pct": round(float((p == a).mean() * 100), 1),   # 참고용 (판단에는 안 씀)
             # 화면 기준: 확신(±CONFIDENT_PCT) 있을 때만 방향을 말함 → 말한 방향의 정답률 · 말한 비율
             "stated_hit_pct": round(float((p[sure] == a[sure]).mean() * 100), 1) if sure.any() else None,
-            "stated_share_pct": round(float(sure.mean() * 100), 1)}
+            "stated_share_pct": round(float(sure.mean() * 100), 1),
+            # 화면 대표 숫자 (11/30, 모든 예측 채점 · 찍기와 나란히): 방향 = 오를 / 내릴 (예측 · 실제가 0 이 아닌 것),
+            # 범위 찍기 = 같은 폭으로 '지금 값 그대로'를 가운데 둔 범위
+            **_headline(pred, act, half)}
+
+
+def _headline(pred, act, half):
+    k = (pred != 0) & (act != 0)
+    up = float((act[k] > 0).mean()) if k.any() else 0.5
+    return {"up_down_hit_pct": round(float(((pred[k] > 0) == (act[k] > 0)).mean() * 100), 1) if k.any() else None,
+            "up_down_guess_pct": round(max(up, 1 - up) * 100, 1),
+            "range_guess_pct": round(float((np.abs(act) <= half).mean() * 100), 1),
+            "range_half_pct": round(float(np.mean(half)), 1)}
 
 
 class Data:

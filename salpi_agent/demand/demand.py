@@ -263,6 +263,7 @@ def forecast(store_id=db.DEMO_STORE, target=None, price_outlook=None, save=True)
         "store": {"id": store["id"], "name": store["name"], "district": store.get("district"), "is_demo": store.get("is_demo")},
         "target_date": str(target), "target_weekday": WEEKDAYS[target.weekday()], "is_open": is_open(target),
         "is_holiday": str(target) in holidays, "last_sales_date": str(last_sale),
+        "sales_days": len({s["sale_date"] for s in sales}),   # 7일 미만이면 화면에 "기록이 적어 정확하지 않아요" (spec F10 예외 D)
         "next_delivery_date": str(next_delivery) if next_delivery else None,
         "period": [str(today), str(horizon_end)],
         "total_predicted": sum(m["predicted"] for m in result_menus),

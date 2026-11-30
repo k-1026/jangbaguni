@@ -209,7 +209,7 @@ if (!ITEM && PAGE === "oauth") (async () => {
 
 // 로그인 · 회원가입 카드에서 같이 쓰는 것: 안내 한 줄, 비밀번호 보기 눈 버튼, 아직 연결 전인 버튼(data-soon)
 function authMsg(box) {
-  return (text) => { box.textContent = text; box.hidden = !text; };
+  return (text, kind) => { box.textContent = text; box.hidden = !text; box.classList.toggle("info", kind === "info"); };   // kind 'info' = 회색 안내
 }
 function eyeToggle(btn, input) {
   btn.onclick = () => {
@@ -224,7 +224,7 @@ function soonButtons(form, msg) {
     const s = e.target.closest("[data-soon]");
     if (!s) return;
     e.preventDefault();
-    msg(`${s.dataset.soon} 기능은 준비 중이에요.`);   // '아이디 찾기은(는)'처럼 어색한 조사가 붙지 않게
+    msg(`${s.dataset.soon} 기능은 준비 중이에요.`, "info");   // '아이디 찾기은(는)'처럼 어색한 조사가 붙지 않게
   });
 }
 // 로그인 ↔ 회원가입을 오가도 원래 가려던 곳(next)은 그대로
@@ -1304,6 +1304,7 @@ function renderSales() {
   $("#sales h2").textContent = isToday ? "오늘 판매 기록" : `${dayLabel(d.date)} 판매 기록`;
   $("#salesBadge").hidden = d.entered || !isToday;
   if (!d.menus.length) {
+    $("#salesBadge").hidden = true;   // 메뉴가 없으면 넣을 게 없으니 '아직 안 넣었어요'도 안 띄움
     $("#salesCard").innerHTML = `<p class="muted">판매 중인 메뉴가 없어요. 아래 메뉴별 원가율에서 메뉴를 먼저 추가해 주세요.</p>`;
     return;
   }
@@ -1348,7 +1349,7 @@ function renderSales() {
               <th scope="col">홀 판매</th><th scope="col">배달 판매</th><th scope="col" class="num">합계</th><th scope="col" class="num rev">매출</th></tr></thead>
             <tbody>${d.menus.map((m) => `<tr data-mid="${m.menu_id}">
               <th scope="row">${esc(m.name)}<small>${won(m.price)}</small></th>
-              <td>${cell(m, "hall", "홀 판매")}</td><td>${cell(m, "delivery", "배달 판매")}</td><td class="num sales-sum" data-sum="${m.menu_id}"></td>
+              <td data-label="홀">${cell(m, "hall", "홀 판매")}</td><td data-label="배달">${cell(m, "delivery", "배달 판매")}</td><td class="num sales-sum" data-sum="${m.menu_id}"></td>
               <td class="num rev" data-rev="${m.menu_id}"></td>
             </tr>`).join("")}</tbody>
           </table>
@@ -1496,6 +1497,7 @@ async function autoSave() {
     sales.refresh = setTimeout(() => { loadDemand(); loadCosts(false); }, 1500);
   }).catch((e) => {
     sales.failed = true;
+    $("#salesBadge").hidden = sales.data.entered || sales.data.date !== sales.today;   // 미리 내린 배지 되돌림
     salesStatus("failed");
     salesMsg(e.status === 402 ? `${e.message} (이미 넣은 날짜는 계속 고칠 수 있어요)` : e.message);
   }).finally(() => {
@@ -1528,6 +1530,8 @@ function salesLeave(el) {
   }
   if (v === null && savedVal(el) !== null) el.value = "0";
   if (!salesChanges().length) return;
+  // 저장이 몇 초 걸려서, 숫자를 넣자마자 제목 옆 '아직 안 넣었어요'를 내림 (실패하면 autoSave 가 되돌림)
+  if (sales.data.date === sales.today && v) $("#salesBadge").hidden = true;
   salesStatus("saving");
   clearTimeout(sales.timer);
   sales.timer = setTimeout(autoSave, 300);   // Enter 로 여러 칸을 빠르게 넘어가도 한 번에 묶어 저장
@@ -2301,6 +2305,7 @@ function renderReceiptEdit() {
       resetReceipt();
       $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 아래 메뉴별 원가율이 새로 계산됐어요.</p>${stockGainHTML(stockGain(v.items, list))}`;
       loadDemand();   // 산 만큼 재고가 늘어남 → 재고 관리 칸 다시 (안 하면 '재고 0kg'이 그대로 보임)
+      menusStale();   // 재료 가격이 바뀜 → 메뉴 창 자료도 새로
       $("#receiptResult .rc-stock-open").onclick = openStock;
       if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id, list, { date: v.date || r.date, supplier: v.supplier, items: v.items.map((x) => ({ ...x })) });
       renderCosts(r, true);
@@ -2401,7 +2406,7 @@ function renderCosts(r, withChange) {
         <div class="cost-menu-row"><h3 class="cost-menu">${esc(m.menu)}</h3>
           <button class="btn cost-edit" type="button" data-mid="${m.menu_id}"><span class="pen-flip" aria-hidden="true">✎</span> 수정</button></div>
         <dl class="cost-stats">
-          <div class="cost-main"><dt>원가율 <span class="cost-verdict">${esc(m.verdict)}</span></dt><dd>${v ?? "-"}<em>%</em>${ch}</dd></div>
+          <div class="cost-main"><dt>원가율 <span class="cost-verdict">${esc(m.verdict)}</span></dt>${v == null ? `<dd class="cost-none">계산 전</dd>` : `<dd>${v}<em>%</em>${ch}</dd>`}</div>
           <div><dt>판매가</dt><dd>${won(m.price)}</dd></div>
           <div><dt>1인분 재료비</dt><dd>${v == null ? "-" : won(m.cost_per_serving)}</dd></div>
           <div><dt>남는 금액</dt><dd>${v == null ? "-" : won(m.margin)}</dd></div>
@@ -2521,6 +2526,11 @@ function showReceiptList(list, all = false) {
   $("#receiptList").innerHTML = receiptList(list, all);
   rcArrows();
   document.querySelectorAll("#receiptList .rc-strip img").forEach((i) => i.addEventListener("load", rcArrows, { once: true }));
+  // 사진이 다 오면 깜빡임(자리표시)을 멈춤. 실패해도 멈춤
+  document.querySelectorAll("#receiptList .rc-thumb img").forEach((i) => {
+    const done = () => i.classList.add("loaded");
+    if (i.complete) done(); else { i.addEventListener("load", done, { once: true }); i.addEventListener("error", done, { once: true }); }
+  });
 }
 $("#receiptList").addEventListener("scroll", rcArrows, true);
 addEventListener("resize", rcArrows);
@@ -2531,7 +2541,7 @@ async function loadCosts(full = true) {
     sales.costPer = Object.fromEntries((r.menus || []).filter((m) => m.cost_per_serving != null).map((m) => [m.menu_id, m.cost_per_serving]));
     if (sales.data && sales.open && $("#spMargin")) salesTotals();
     if (r.locked) showSalesLock();
-    else if (full) renderCosts(r, false);
+    else if (full) { renderCosts(r, false); if (!menuFetch) menusStale(); }   // 처음 열 때 메뉴 창 자료 미리 받기
     showReceiptList(r.receipts);
   } catch (e) {
     if (full) $("#costCard").innerHTML = `<p class="muted">${loadFail("원가율", e)}</p>`;
@@ -2549,11 +2559,17 @@ const qtyUnit = (it) => (!it ? "" : it.unit === "kg" ? "g" : it.unit);
 const showQty = (it, q) => (it && it.unit === "kg" ? +(q * 1000).toFixed(1) : +(+q).toFixed(3));
 const saveQty = (it, v) => (it && it.unit === "kg" ? v / 1000 : v);
 
+// 메뉴 창 자료는 3초쯤 걸려서 미리 받아 둠 → [수정] · [+ 메뉴 추가]를 누르면 바로 열림
+// 메뉴 · 영수증(재료 가격)이 바뀌면 다시 받아 둠 (menusStale)
+let menuFetch = null;
+function menusStale() {
+  menuFetch = getJSON("/api/menus").catch(() => null);
+}
 async function openMenuEditor(menuId) {
   const modal = $("#menuModal"), box = $("#menuModalBody");
   box.innerHTML = `<div class="reading"><div class="spinner"></div><b>메뉴를 불러오는 중이에요</b></div>`;
   modal.hidden = false;
-  try { menuData = await getJSON("/api/menus"); }
+  try { menuData = (menuFetch && await menuFetch) || await getJSON("/api/menus"); }
   catch (e) { box.innerHTML = `<p class="rc-warn">${esc(e.message)}</p>`; return; }
   menuForm(menuId ? menuData.menus.find((x) => x.id === +menuId) : null);
 }
@@ -2716,6 +2732,7 @@ async function stopMenu(m) {
 }
 
 function afterMenuChange(r, text) {
+  menusStale();
   renderCosts(r, false);
   $("#costCard").insertAdjacentHTML("afterbegin", `<p class="ok">${esc(text)}</p>`);
   showReceiptList(r.receipts);
@@ -2745,7 +2762,18 @@ $("#demoReceipts").onclick = async (e) => {
   if (!b) return;
   readReceipt(await (await fetch(`/receipts_demo/${b.dataset.f}.png`)).blob());
 };
-$("#receiptFile").onchange = (e) => { if (e.target.files[0]) readReceipt(e.target.files[0]); };
+$("#receiptFile").onchange = (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  // 사진 · PDF 가 아니면 읽기 전에 바로 알려 줌 ('사진을 열지 못했어요'보다 무엇을 올려야 하는지 알게)
+  if (f.type && !/^image\//.test(f.type) && !isPdf(f)) {   // 종류를 모르는 파일(type 빈칸)은 일단 읽어 봄
+    $("#receiptStart").hidden = true;
+    $("#receiptResult").innerHTML = `<p class="rc-warn">영수증 사진이나 PDF만 올릴 수 있어요.</p><button class="btn" id="receiptAgain">다시 하기</button>`;
+    $("#receiptAgain").onclick = resetReceipt;
+    return;
+  }
+  readReceipt(f);
+};
 
 // 영수증 분석 한 달 무료 (로그인한 사장님마다, 처음 읽은 날부터 30일 — 서버 account/trial.py)
 // - 첫 화면 체험 버튼: 한 달 무료 → (시작 전) · 무료 D-n → · 끝나면 구독하기 →
@@ -3265,7 +3293,7 @@ async function loadContext() {
   try { c = await getJSON("/api/context"); }
   catch (e) {   // 못 받으면 '불러오는 중'에 멈춰 있지 않게 세 칸 모두 실패 안내로
     const msg = loadFail("시세 영향 정보", e);
-    ["#weatherCard", "#holidayCard", "#eventCard"].forEach((id) => { const p = $(`${id} p.muted`); if (p) p.textContent = msg; });
+    ["#weatherCard", "#holidayCard", "#eventCard"].forEach((id) => { const p = $(`${id} p.muted`); if (p) { p.textContent = msg; p.classList.remove("skel-text"); } });
     return;
   }
   const fc = c.weather_forecast || [], w = c.weather;
@@ -3800,7 +3828,7 @@ function showReceiptView(id, d) {
 }
 // 영수증을 지운 뒤: 나의 가게면 원가율 · 사진 줄, 마이페이지 '나의 영수증'이 열려 있으면 그 목록도 새로
 function afterReceiptDelete(r) {
-  if (STORE_VIEW) { renderCosts(r, false); loadCosts(false); loadDemand(); }   // 지운 영수증만큼 재고도 줄어듦
+  if (STORE_VIEW) { renderCosts(r, false); loadCosts(false); loadDemand(); menusStale(); }   // 지운 영수증만큼 재고도 줄어듦
   if ($("#mypage")?.classList.contains("open") && $("#mypageTitle").textContent === "나의 영수증") renderMypage("receipts");
 }
 
@@ -3899,6 +3927,7 @@ function editReceiptView(id, d) {
       renderCosts(r, true);
       loadCosts(false);
       loadDemand();   // 영수증 양이 바뀌면 재고도 바뀜 → 재고 관리 칸 다시
+      menusStale();
     },
   });
 }

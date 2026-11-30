@@ -1,7 +1,7 @@
 // 살피 앱 백그라운드 작업 (서비스 워커) — /sw.js 로 열려서 사이트 전체(/)를 맡음
 // 1) 앱 알림: 서버가 보낸 아침 시세 알림(push)을 휴대폰 알림으로 띄우고, 누르면 살피를 엶
 // 2) 빠르게 열기: 화면 파일(app.js · style.css · 아이콘)은 저장해 두고 뒤에서 새로 받음. 시세 · 원가 같은 /api 는 늘 서버에서
-const CACHE = "salpi-v3";   // 모바일 파일 주소가 /mobile/ 로 바뀌어 새로 받게
+const CACHE = "salpi-v4";   // 모바일 파일 주소가 /mobile/ 로 바뀌어 새로 받게
 const SHELL = ["/m/", "/mobile/app.css?v=1", "/mobile/js/main.js?v=1", "/mobile/img/splash_logo.webp",
   "/static/img/icon-192.png", "/static/img/salpi_face.png", "/manifest.webmanifest"];
 
@@ -17,6 +17,14 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;   // 서버 자료는 건드리지 않음
+  if (req.mode === "navigate" && url.pathname === "/" && navigator.userAgent.includes("SalpiApp")) {   // 안드로이드 앱: 저장해 둔 첫 화면을 바로 띄우고 뒤에서 새로 받음 (빠르게 열기). 최신 화면은 다음에 열 때 반영
+    e.respondWith(caches.open(CACHE).then(async (c) => {
+      const hit = await c.match("/");
+      const fresh = fetch(req).then((r) => { if (r.ok) c.put("/", r.clone()); return r; }).catch(() => hit);
+      return hit || fresh;
+    }));
+    return;
+  }
   if (req.mode === "navigate") {   // 화면: 서버 먼저, 인터넷이 끊기면 저장해 둔 첫 화면
     e.respondWith(fetch(req).catch(() => caches.match(url.pathname.startsWith("/m") ? "/m/" : "/")));
     return;

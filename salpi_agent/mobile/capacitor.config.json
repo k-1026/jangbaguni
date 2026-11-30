@@ -3,12 +3,21 @@
   "appName": "살피",
   "webDir": "www",
   "backgroundColor": "#FFFFFF",
+  "appendUserAgent": "SalpiApp",
+  "server": {
+    "url": "https://jangbaguni-ten.vercel.app",
+    "allowNavigation": [
+      "jangbaguni-ten.vercel.app",
+      "*.kakao.com"
+    ],
+    "errorPath": "offline.html"
+  },
   "android": {
     "allowMixedContent": false
   },
   "plugins": {
     "CapacitorHttp": {
-      "enabled": true
+      "enabled": false
     },
     "SplashScreen": {
       "launchShowDuration": 0

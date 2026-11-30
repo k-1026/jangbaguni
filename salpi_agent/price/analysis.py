@@ -498,7 +498,9 @@ def _with_week_ai(out, ai):
     elif w <= -sure:
         code, direction, tip = "down", "다음 주 평균이 내릴 가능성이 커요", "급하지 않으면 다음 주에 사는 편이 나아요"
     else:
-        code, direction, tip = "unsure", "다음 주에 크게 바뀌지 않을 것 같아요", "평소대로 사면 돼요"
+        # 작은 변화도 방향은 말함 (11/30: 방향 정답률은 모든 예측을 오를 / 내릴로 채점). 'unsure' 는 화면 색 · 조언만 차분하게
+        lean = "조금 오를" if w > 0 else "조금 내릴" if w < 0 else "비슷할"
+        code, direction, tip = "unsure", f"다음 주 평균이 {lean} 것 같아요 (큰 변화는 아니에요)", "평소대로 사면 돼요"
     m = ai.get("metrics") or {}
     return {**out, "horizon": "다음 주 평균 (내일 ~ 7일)",
             "expected_change_pct": round((nxt / base - 1) * 100, 1) if base else w,

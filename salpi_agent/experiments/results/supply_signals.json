@@ -1,0 +1,158 @@
+{
+ "야채": {
+  "지금 모델": {
+   "opposite_pct": 16.79,
+   "mae_pp": 12.189,
+   "direction_hit_pct": 57.0,
+   "stated_hit_pct": 83.4,
+   "stated_share_pct": 27.2,
+   "importance_new": {}
+  },
+  "+보도자료": {
+   "opposite_pct": 17.41,
+   "mae_pp": 12.292,
+   "direction_hit_pct": 56.4,
+   "stated_hit_pct": 83.5,
+   "stated_share_pct": 25.5,
+   "importance_new": {
+    "pol_down": 2,
+    "pol_up": 1
+   }
+  },
+  "+수입량": {
+   "opposite_pct": 17.96,
+   "mae_pp": 12.324,
+   "direction_hit_pct": 56.8,
+   "stated_hit_pct": 82.7,
+   "stated_share_pct": 27.0,
+   "importance_new": {
+    "imp_yoy": 7
+   }
+  },
+  "+환율": {
+   "opposite_pct": 16.88,
+   "mae_pp": 12.247,
+   "direction_hit_pct": 55.6,
+   "stated_hit_pct": 84.5,
+   "stated_share_pct": 24.3,
+   "importance_new": {
+    "fx_chg": 6
+   }
+  },
+  "+셋 다": {
+   "opposite_pct": 17.83,
+   "mae_pp": 12.44,
+   "direction_hit_pct": 55.6,
+   "stated_hit_pct": 84.2,
+   "stated_share_pct": 24.3,
+   "importance_new": {
+    "pol_down": 2,
+    "pol_up": 1,
+    "imp_yoy": 6,
+    "fx_chg": 5
+   }
+  }
+ },
+ "과일": {
+  "지금 모델": {
+   "opposite_pct": 13.66,
+   "mae_pp": 8.107,
+   "direction_hit_pct": 50.1,
+   "stated_hit_pct": 80.7,
+   "stated_share_pct": 17.5,
+   "importance_new": {}
+  },
+  "+보도자료": {
+   "opposite_pct": 14.24,
+   "mae_pp": 8.108,
+   "direction_hit_pct": 50.2,
+   "stated_hit_pct": 80.4,
+   "stated_share_pct": 19.6,
+   "importance_new": {
+    "pol_down": 1,
+    "pol_up": 0
+   }
+  },
+  "+수입량": {
+   "opposite_pct": 13.45,
+   "mae_pp": 8.138,
+   "direction_hit_pct": 49.0,
+   "stated_hit_pct": 78.7,
+   "stated_share_pct": 20.8,
+   "importance_new": {
+    "imp_yoy": 6
+   }
+  },
+  "+환율": {
+   "opposite_pct": 13.1,
+   "mae_pp": 8.144,
+   "direction_hit_pct": 49.3,
+   "stated_hit_pct": 78.1,
+   "stated_share_pct": 21.0,
+   "importance_new": {
+    "fx_chg": 7
+   }
+  },
+  "+셋 다": {
+   "opposite_pct": 14.45,
+   "mae_pp": 8.186,
+   "direction_hit_pct": 48.8,
+   "stated_hit_pct": 78.8,
+   "stated_share_pct": 22.1,
+   "importance_new": {
+    "pol_down": 1,
+    "pol_up": 0,
+    "imp_yoy": 5,
+    "fx_chg": 7
+   }
+  }
+ },
+ "육류": {
+  "고정 공식": {
+   "opposite_pct": 0.91,
+   "mae_pp": 4.576,
+   "direction_hit_pct": 44.0
+  },
+  "AI (지금 요인)": {
+   "opposite_pct": 3.17,
+   "mae_pp": 4.491,
+   "direction_hit_pct": 48.8,
+   "stated_hit_pct": 56.5,
+   "stated_share_pct": 9.8,
+   "importance_new": {}
+  },
+  "+수입량 · 환율": {
+   "opposite_pct": 3.35,
+   "mae_pp": 4.521,
+   "direction_hit_pct": 49.1,
+   "stated_hit_pct": 57.6,
+   "stated_share_pct": 9.6,
+   "importance_new": {
+    "imp_yoy": 13,
+    "fx_chg": 7
+   }
+  },
+  "+경락 두수": {
+   "opposite_pct": 3.11,
+   "mae_pp": 4.469,
+   "direction_hit_pct": 49.5,
+   "stated_hit_pct": 56.3,
+   "stated_share_pct": 8.5,
+   "importance_new": {
+    "pig_cnt": 5
+   }
+  },
+  "+셋 다": {
+   "opposite_pct": 3.07,
+   "mae_pp": 4.52,
+   "direction_hit_pct": 48.7,
+   "stated_hit_pct": 57.8,
+   "stated_share_pct": 10.5,
+   "importance_new": {
+    "imp_yoy": 15,
+    "fx_chg": 7,
+    "pig_cnt": 3
+   }
+  }
+ }
+}

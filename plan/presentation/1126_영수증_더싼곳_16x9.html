@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>영수증 더 싼 곳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--green:#12302A;--orange:#E86A2E;--cream:#F5F3EE;--ink:#1B1F1D;--sub:#5E6662;--line:#DDD8CC;--card:#fff;--mint:#1D6B57;--red:#C0392B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2a2d2c;font-family:'Noto Sans KR',sans-serif;color:var(--ink);word-break:keep-all;overflow-wrap:break-word;display:flex;justify-content:center;padding:24px 0}
+.slide{width:1920px;height:1080px;background:var(--cream);padding:56px 72px 64px;display:flex;flex-direction:column;position:relative}
+.tag{font-size:20px;font-weight:700;color:var(--orange);margin-bottom:6px}
+h1{font-size:46px;font-weight:900;color:var(--green)}
+.lead{font-size:22px;color:var(--sub);margin:8px 0 28px}
+.lead b{color:var(--green)}
+.cols{display:grid;grid-template-columns:1.1fr 1fr;gap:36px;flex:1;min-height:0}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:32px 40px;display:flex;flex-direction:column}
+.sec h2{font-size:30px;font-weight:900;color:var(--green);display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec h2 .n{background:var(--green);color:var(--cream);font-size:20px;border-radius:999px;padding:5px 16px}
+/* 화면 예시 */
+table{width:100%;border-collapse:collapse;font-size:20px}
+th{text-align:left;color:var(--sub);font-weight:500;font-size:17px;padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:13px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right;white-space:nowrap}
+.chip{display:inline-block;font-size:16px;font-weight:700;border-radius:999px;padding:4px 12px;white-space:nowrap}
+.up{color:var(--red)}.down{color:var(--mint)}
+.chip.up{background:#FBE7E4}.chip.down{background:#E2F1EC}.chip.rise{background:#FFF3D6;color:#8a6d00}
+.money{font-weight:700;margin-left:6px;font-size:17px;white-space:nowrap}
+.btn{display:inline-block;margin-left:6px;font-size:15px;font-weight:700;color:var(--green);border:1.5px solid var(--green);border-radius:8px;padding:2px 9px;white-space:nowrap}
+.sum td{border-bottom:none;padding-top:16px;font-weight:700;font-size:20px}
+.ex{font-size:15px;color:#9a9f9b;margin-top:10px}
+/* 오른쪽 */
+.fb{background:#FFF4EC;border-left:6px solid var(--orange);border-radius:12px;padding:16px 20px;font-size:20px;line-height:1.5;margin-bottom:20px}
+.fb b{color:var(--orange)}
+.step{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.step .i{width:44px;height:44px;border-radius:50%;background:var(--green);color:var(--cream);font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center}
+.step .t{font-size:22px;font-weight:700;color:var(--green)}
+.step .d{font-size:18px;color:var(--sub);margin-top:4px;line-height:1.45}
+.src{position:absolute;left:72px;bottom:22px;font-size:15px;color:#9a9f9b}
+</style>
+</head>
+<body>
+<div class="slide">
+  <div class="tag">2-1. 추가 · 수정 기능</div>
+  <h1>영수증 분석 - 더 싼 곳 추천</h1>
+  <p class="lead">영수증을 찍으면 재료마다 <b>싸게 · 비싸게 샀는지</b> 바로 보이고, 비싸게 산 재료는 <b>더 싼 판매처</b>까지</p>
+
+  <div class="cols">
+    <div class="sec">
+      <h2><span class="n">화면</span>재료 옆에 칩, 아래에 합산</h2>
+      <table>
+        <thead><tr><th>재료</th><th class="r">금액</th><th>산 값 판정</th></tr></thead>
+        <tbody>
+          <tr><td>양파 15kg</td><td class="r">24,000원</td><td><span class="chip up">비싸게 샀어요</span><span class="money up">4,500원</span><span class="btn">더 싼 곳</span></td></tr>
+          <tr><td>대파 1단 × 8</td><td class="r">22,400원</td><td><span class="chip down">싸게 샀어요</span><span class="money down">3,200원</span></td></tr>
+          <tr><td>애호박 1개 × 20</td><td class="r">30,000원</td><td><span class="chip rise">시세가 올랐어요</span></td></tr>
+          <tr><td>돼지 앞다리 1kg × 10</td><td class="r">103,000원</td><td style="color:#9a9f9b">비슷해요 (칩 없음)</td></tr>
+          <tr class="sum"><td>합계</td><td class="r">179,400원</td><td><span class="up">4,500원 과지출</span> · <span class="down">3,200원 절약</span></td></tr>
+        </tbody>
+      </table>
+      <p class="ex">※ 화면 이해를 돕는 예시 숫자</p>
+    </div>
+
+    <div class="sec">
+      <h2><span class="n">피드백 반영</span>이렇게 바꿨어요</h2>
+      <div class="fb">피드백: 재료 목록 <b>바로 옆에</b> 싸게 삼 · 비싸게 삼을 <b>칩으로</b>, <b>아래에 합산</b> 얼마</div>
+      <div class="step"><div class="i">1</div><div>
+        <div class="t">재료 줄 맨 오른쪽에 판정 칩 + 금액</div>
+        <div class="d">따로 있던 '구매가 점검'을 표 안으로 합침 · 빨강 = 더 낸 돈, 초록 = 아낀 돈</div></div></div>
+      <div class="step"><div class="i">2</div><div>
+        <div class="t">표 맨 아래에 과지출 · 절약 합계</div>
+        <div class="d">이번 영수증에서 얼마 더 냈고 얼마 아꼈는지 한 줄로</div></div></div>
+      <div class="step"><div class="i">3</div><div>
+        <div class="t">판정 기준 — AI 없이 계산</div>
+        <div class="d">우리 가게 평소 단가(앞 영수증 8장 가운데값) · 대구 도매 · 소매 시세와 비교, 10% 안쪽은 '비슷해요'. 시세 탓이면 '시세가 올랐어요'</div></div></div>
+      <div class="step"><div class="i">4</div><div>
+        <div class="t">'더 싼 곳' 버튼</div>
+        <div class="d">비싸게 산 재료만 · 누르면 식봄 판매처를 kg당 싼 순서로 (제휴 · 소매가 · 무료배송 칩)</div></div></div>
+    </div>
+  </div>
+
+  <div class="src">출처: salpi_agent/price/price_judge.py · cheaper.py · web/app.js (11/18~11/24 작업)</div>
+</div>
+</body>
+</html>

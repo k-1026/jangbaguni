@@ -2089,18 +2089,6 @@ function resetReceipt() {
   $("#receiptFile").value = "";
 }
 
-// 영수증 사진 크게 보기: 화면 가득 띄우고, 아무 데나 누르거나 Esc 로 닫음
-function zoomImage(src) {
-  const z = document.createElement("div");
-  z.className = "img-zoom";
-  z.innerHTML = `<img src="${esc(src)}" alt="영수증 크게 보기"><button type="button" aria-label="닫기">×</button>`;
-  const close = () => { z.remove(); removeEventListener("keydown", esc_); };
-  const esc_ = (e) => { if (e.key === "Escape") close(); };
-  z.onclick = close;
-  addEventListener("keydown", esc_);
-  document.body.append(z);
-}
-
 // 확인 · 수정 표: 새로 읽은 영수증(아래 화면)과 저장한 영수증 고치기(팝업)가 같이 씀
 // d = { date, supplier, items[{raw_name, item_id, base_unit, qty_base, amount, qty}], items_list, total_matches, ... }
 function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장", onSave, onCancel, stockHint = false }) {
@@ -2130,7 +2118,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
       </div>
     </div>
     <div class="rc-work${thumb && image ? " open" : ""}">
-    ${thumb && image ? `<div class="rc-photo-panel"><img src="${esc(image)}" alt="영수증 사진" title="누르면 화면 가득"><small class="muted">누르면 크게 보여요</small></div>` : ""}
+    ${thumb && image ? `<div class="rc-photo-panel"><img src="${esc(image)}" alt="영수증 사진"></div>` : ""}
     <div class="rc-body">
     <div class="table-scroll"><table class="price-table edit-table">
       <thead><tr><th>품목</th><th>양</th><th>금액(원)</th><th></th></tr></thead>
@@ -2140,8 +2128,6 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
     <p class="muted small">양은 재료 기준 단위(kg, 모)로 바꾼 전체 양이에요. 예: 양파 15kg 1망을 샀으면 양에 15를 적어요</p>
     <div class="receipt-actions"><button class="btn rc-cancel" type="button">취소</button><button class="btn primary rc-save" type="button">${saveLabel}</button></div>
     </div></div>`;
-  // 새 영수증: 표 왼쪽에 사진을 늘 띄워 한 줄씩 맞춰 봄. 사진을 누르면 화면 가득
-  box.querySelector(".rc-photo-panel img")?.addEventListener("click", () => zoomImage(image));
   const tb = box.querySelector("tbody");
   tb.onclick = (e) => { if (e.target.classList.contains("rc-del")) e.target.closest("tr").remove(); };
   tb.oninput = (e) => {   // 양을 고치면 '재고 +○'도 같이

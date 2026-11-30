@@ -330,7 +330,7 @@ def get_store_cost_ratio() -> dict:
 def judge_receipt_prices() -> dict:
     """가장 최근 영수증의 품목마다 싸게/비싸게 샀는지 판정한다 (우리 가게 평소 단가 · 대구 시세와 비교, 10% 안쪽은 비슷해요).
     lines 마다 item, unit_price(기준 단위당 산 값), usual_price(평소 단가), retail_price(대구 소매 평균, 야채만),
-    verdict(비싸게 샀어요 / 시세가 올랐어요 / 싸게 샀어요 / 비슷해요), why, extra_paid(평소 값이면 덜 냈을 돈), saved(아낀 돈).
+    verdict(평소보다 비싸요 / 시세가 올랐어요 / 싸게 샀어요 / 비슷해요), why, extra_paid(평소 값이면 덜 냈을 돈), saved(아낀 돈).
     summary 에 품목 수와 더 낸 돈 · 아낀 돈 합계."""
     def run():
         r = price_judge.judge(_ctx()[0])

@@ -3112,13 +3112,8 @@ function edgeAt(e) {
 let rs = null;
 chatEl.addEventListener("pointermove", (e) => {
   if (rs) {
-    let dx = e.clientX - rs.x, dy = e.clientY - rs.y;
+    const dx = e.clientX - rs.x, dy = e.clientY - rs.y;
     let { left, top, width, height } = rs.box;
-    if (rs.fab) {   // 창 + 살피를 한 덩어리로: 둘 중 하나라도 화면 끝에 닿으면 같이 멈춤 (따로 멈추면 창이 살피를 덮어 살피가 사라져 보임)
-      const f = rs.fab, W = window.innerWidth, H = window.innerHeight;
-      dx = Math.max(-Math.min(left, f.left), Math.min(W - Math.max(left + width, f.right), dx));
-      dy = Math.max(-Math.min(top, f.top - 64), Math.min(H - Math.max(top + height, f.bottom), dy));   // 64: placeFab 살피 위쪽 한계
-    }
     if (rs.dir.includes("e")) width += dx;
     if (rs.dir.includes("s")) height += dy;
     if (rs.dir.includes("w")) { width -= dx; left += dx; }
@@ -3128,9 +3123,14 @@ chatEl.addEventListener("pointermove", (e) => {
     const h = Math.max(360, Math.min(window.innerHeight - 16, height));
     if (rs.dir.includes("w")) left += width - w;   // 최소 크기에 걸리면 반대쪽이 밀리지 않게
     if (rs.dir.includes("n")) top += height - h;
-    Object.assign(chatEl.style, { width: `${w}px`, height: `${h}px`, right: "auto", bottom: "auto",
-      left: `${Math.max(0, Math.min(window.innerWidth - w, left))}px`, top: `${Math.max(0, Math.min(window.innerHeight - h, top))}px` });
-    if (rs.fab) placeFab(rs.fab.left + dx, rs.fab.top + dy, false);   // 살피 캐릭터도 같은 만큼 함께 이동
+    // 창을 옮길 때 살피는 창 옆에 붙어 따라옴: 창이 화면 오른쪽 반이면 창 오른쪽, 왼쪽 반이면 창 왼쪽 (살피를 끌 때 placeChat 과 같은 규칙)
+    // 살피 자리만큼 창이 덜 가게 해서, 화면 끝에서도 창이 살피를 덮지 않음
+    const W = window.innerWidth, fw = fab.offsetWidth, fabRight = left + w / 2 >= W / 2;
+    if (rs.fab) left = fabRight ? Math.min(left, W - w - 8 - fw) : Math.max(left, fw + 8);
+    left = Math.max(0, Math.min(W - w, left));
+    top = Math.max(0, Math.min(window.innerHeight - h, top));
+    Object.assign(chatEl.style, { width: `${w}px`, height: `${h}px`, right: "auto", bottom: "auto", left: `${left}px`, top: `${top}px` });
+    if (rs.fab) placeFab(fabRight ? left + w + 8 : left - fw - 8, top + h - fab.offsetHeight, false);   // 살피 발끝 = 창 아래쪽
     return;
   }
   chatEl.style.cursor = CURSOR[edgeAt(e)] || (onChatHead(e) ? "move" : "");

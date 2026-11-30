@@ -24,7 +24,7 @@ def rows():
     out, page = [], 0
     while True:   # 한 번에 1000줄까지라 나눠 받음
         got = supabase_db.select("forecast_log", actual_price="not.is.null", order="run_date,item", offset=str(page * 1000), limit="1000",
-                                 select="item,kind,base_date,run_date,direction,expected_change_pct,actual_change_pct,direction_hit,formula_version")
+                                 select="item,kind,base_date,run_date,direction,expected_change_pct,actual_change_pct,direction_hit,formula_version,in_range")
         out += got
         if len(got) < 1000:
             break

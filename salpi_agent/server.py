@@ -921,9 +921,10 @@ def _user(token):
 
 
 def _target(authorization):
-    """사장님이 고른 원가율 기준(%). 로그인 전이거나 고른 적 없으면 40."""
+    """사장님이 고른 원가율 기준(%). 로그인 전이거나 고른 적 없으면 40.
+    5분 보관한 계정(_user)이 아니라 매번 새로 읽음 — Vercel 은 서버가 여러 대라, 기준을 바꾼 서버가 아닌 곳은 5분 동안 예전 기준을 썼음 (11/30)."""
     token = _bearer(authorization)
-    return (store_costs.target_of(_user(token)) if token else None) or receipts.TARGET_RATIO
+    return (store_costs.target_of(_auth(lambda: auth.user_of(token))) if token else None) or receipts.TARGET_RATIO
 
 
 def _auth(fn):

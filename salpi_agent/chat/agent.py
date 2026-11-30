@@ -257,6 +257,7 @@ def list_standard_menus() -> dict:
 def calc_menu_margin(menu: str, sale_price: int, ingredients: str = "") -> dict:
     """메뉴 1인분 재료비, 원가율(재료비÷판매가), 재료비 뺀 남는 돈, 판단을 계산한다.
     채소는 오늘 대구 시세, 나머지는 참고 단가를 쓴다.
+    unknown_unit_items 가 있으면(큰술 · 꼬집처럼 무게로 못 바꾼 재료) 그 문장을 답에 그대로 전한다.
 
     Args:
         menu: 메뉴 이름 (예: 제육볶음)
@@ -265,7 +266,7 @@ def calc_menu_margin(menu: str, sale_price: int, ingredients: str = "") -> dict:
             "돼지고기 앞다리 150g, 양파 100g, 두부 0.5모, 계란 1개" 형식. 아니면 빈 문자열.
     """
     parsed = [{"name": m.group(1).strip(), "amount": m.group(2), "unit": m.group(3)}
-              for m in re.finditer(r"([^,\d]+?)\s*([\d.]+)\s*(kg|g|모|개)", ingredients or "")]
+              for m in re.finditer(r"([^,\d]+?)\s*([\d.]+)\s*(kg|g|mL|ml|L|모|개|[가-힣]+)", ingredients or "")]
     for p in parsed:   # kg는 g로 맞춤
         if p["unit"] == "kg":
             p["amount"], p["unit"] = float(p["amount"]) * 1000, "g"
@@ -330,7 +331,7 @@ def get_store_cost_ratio() -> dict:
 def judge_receipt_prices() -> dict:
     """가장 최근 영수증의 품목마다 싸게/비싸게 샀는지 판정한다 (우리 가게 평소 단가 · 대구 시세와 비교, 10% 안쪽은 비슷해요).
     lines 마다 item, unit_price(기준 단위당 산 값), usual_price(평소 단가), retail_price(대구 소매 평균, 야채만),
-    verdict(비싸게 샀어요 / 시세가 올랐어요 / 싸게 샀어요 / 비슷해요), why, extra_paid(평소 값이면 덜 냈을 돈), saved(아낀 돈).
+    verdict(평소보다 비싸요 / 시세가 올랐어요 / 싸게 샀어요 / 비슷해요), why, extra_paid(평소 값이면 덜 냈을 돈), saved(아낀 돈).
     summary 에 품목 수와 더 낸 돈 · 아낀 돈 합계."""
     def run():
         r = price_judge.judge(_ctx()[0])

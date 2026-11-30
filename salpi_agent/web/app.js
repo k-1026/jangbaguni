@@ -373,6 +373,12 @@ async function getJSON(url) {
   if (!r.ok) throw Object.assign(new Error(body.detail || "데이터를 불러오지 못했어요"), { status: r.status });
   return body;
 }
+// 불러오기 실패 공통 문구 (spec 공통 규칙). 개발자용 오류 글자는 화면 대신 콘솔에만
+function loadFail(what, e) {
+  if (e) console.error(what, e);
+  const c = what.charCodeAt(what.length - 1) - 0xAC00;   // 받침 있으면 '을', 없으면 '를'
+  return `${what}${c >= 0 && c % 28 ? "을" : "를"} 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.`;
+}
 
 // 판매율 분석(내일 예상 판매 · 메뉴별 원가율 · 남는 돈) 무료 5회를 다 쓰면: 두 칸을 잠금 안내로 바꿈 (영수증 잠금과 같은 모양)
 // 횟수는 서버(account/trial.py, feature=sales)가 하루에 처음 볼 때 1회로 셈
@@ -415,9 +421,9 @@ async function loadOverview(attempt = 1) {
     overview = (await getJSON("/api/overview")).items;
   } catch (e) {
     if (attempt < 4) { setTimeout(() => loadOverview(attempt + 1), 5000); return; }   // 서버가 막 켜졌을 때는 잠시 뒤 다시
-    if (ITEM) { if (!itemDone) $("#itemHead").innerHTML = `<p class="muted">시세를 불러오지 못했어요. ${esc(e.message)}</p>`; return; }
-    if (PRODUCE(boardTab)) $("#slider").innerHTML = `<article class="slide card loading-card"><b>시세를 불러오지 못했어요</b>
-      <p class="muted">${esc(e.message)}</p><button class="sort" onclick="location.reload()">다시 불러오기</button></article>`;
+    if (ITEM) { if (!itemDone) $("#itemHead").innerHTML = `<p class="muted">${loadFail("시세", e)}</p>`; return; }
+    if (PRODUCE(boardTab)) $("#slider").innerHTML = `<article class="slide card loading-card"><b>${loadFail("시세", e)}</b>
+      <button class="sort" onclick="location.reload()">다시 불러오기</button></article>`;
     $("#summary").innerHTML = "";
     return;
   }
@@ -713,8 +719,8 @@ function vegShape(r) {
 function renderExtraSlides() {
   if (!extra) { $("#basis").textContent = ""; $("#slider").innerHTML = LOADING_SLIDE(boardTab); return; }
   if (extra.error) {
-    $("#slider").innerHTML = `<article class="slide card loading-card"><b>${boardTab} 시세를 불러오지 못했어요</b>
-      <p class="muted">${esc(extra.error)}</p><button class="sort" type="button" id="extraRetry">다시 불러오기</button></article>`;
+    $("#slider").innerHTML = `<article class="slide card loading-card"><b>${loadFail(`${boardTab} 시세`, extra.error)}</b>
+      <button class="sort" type="button" id="extraRetry">다시 불러오기</button></article>`;
     $("#extraRetry").onclick = () => { extra = null; extraReq = null; setBoardTab(boardTab); };
     return;
   }
@@ -1266,7 +1272,7 @@ async function loadSales(date, open = true) {
     if (date) sales.savedAt = null;
     renderSales();
   } catch (e) {
-    $("#salesCard").innerHTML = `<p class="muted">판매 기록을 불러오지 못했어요. ${esc(e.message)}</p>`;
+    $("#salesCard").innerHTML = `<p class="muted">${loadFail("판매 기록", e)}</p>`;
   }
 }
 
@@ -1599,14 +1605,14 @@ async function loadDemand() {
   } catch (e) {
     if (e.status === 402) return showSalesLock();
     $("#storeBasis").textContent = "";
-    $("#menuForecast").innerHTML = `<p class="muted">판매 기록을 불러오지 못했어요. ${esc(e.message)}</p>`;
+    $("#menuForecast").innerHTML = `<p class="muted">${loadFail("판매 기록", e)}</p>`;
     return;
   }
   if (d.error) { $("#menuForecast").innerHTML = `<p class="muted">${esc(d.error)}</p>`; return; }
   const day = `${mmdd(d.target_date)}(${d.target_weekday})`;
   // 메뉴끼리 그릇 수를 막대 높이로 비교할 수 있게 같은 눈금을 씀 (위 여백은 숫자 자리)
   const max = Math.max(...d.menus.flatMap((m) => [m.predicted, ...m.recent.map((x) => x.qty)]), 1) * 1.2;
-  $("#storeBasis").textContent = `판매 기록 ${mmdd(d.last_sales_date)}까지`;
+  $("#storeBasis").textContent = `판매 기록 ${mmdd(d.last_sales_date)}까지${d.sales_days < 7 ? " · 기록이 적어 정확하지 않아요" : ""}`;   // spec F10 예외 D
   $("#storeBasis").title = d.method;
   // 메뉴별 숫자 카드: 많이 팔릴 순서로 한 줄에
   const menus = [...d.menus].sort((a, b) => b.predicted - a.predicted);
@@ -2059,7 +2065,7 @@ function resetReceipt() {
 // d = { date, supplier, items[{raw_name, item_id, base_unit, qty_base, amount, qty}], items_list, total_matches, ... }
 function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장", onSave, onCancel }) {
   // 재료 분류는 살피(AI)가 정하고 사장님 화면에는 안 보임 → 읽은 값(item_id)을 줄에 그대로 들고 있다가 저장
-  const row = (x, i) => `<tr data-i="${i}" data-item="${x.item_id ?? ""}">
+  const row = (x, i) => `<tr data-i="${i}" data-item="${x.item_id ?? ""}"${x.unclear ? ` class="rc-unclear" title="살피가 이 줄 글자를 확실히 읽지 못했어요"` : ""}>
         <td><input class="rc-name" value="${esc(x.raw_name || "")}" aria-label="품목"></td>
         <td class="qty-cell"><input class="rc-qty" type="number" step="0.1" min="0" value="${x.qty_base ?? ""}" aria-label="양"><span class="rc-unit">${esc(x.base_unit || "")}</span></td>
         <td><input class="rc-amount" type="number" min="0" value="${x.amount ?? ""}" aria-label="금액"></td>
@@ -2073,6 +2079,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
           <label>날짜 <input type="date" class="rc-date" value="${esc(d.date || "")}"></label>
           <label>판매처 <input class="rc-supplier" value="${esc(d.supplier ? supplierName(d.supplier) : "")}"></label>
         </div>
+        ${d.unclear_msg ? `<p class="rc-warn">${esc(d.unclear_msg)} 노란 줄은 직접 고쳐 주세요.</p>` : ""}
         ${d.total_matches === false ? `<p class="rc-warn">줄 금액을 더하면 ${won(d.line_sum)}인데 합계는 ${won(d.total)}이에요. 빠진 줄이 없는지 봐 주세요.</p>` : ""}
         ${d.skipped_pages ? `<p class="rc-warn">PDF가 길어서 앞 ${PDF_PAGES}쪽만 읽었어요 (${d.skipped_pages}쪽 빠짐). 나머지 줄은 아래 '줄 더하기'로 넣어 주세요.</p>` : ""}
       </div>
@@ -2366,7 +2373,7 @@ async function loadCosts(full = true) {
     else if (full) renderCosts(r, false);
     showReceiptList(r.receipts);
   } catch (e) {
-    if (full) $("#costCard").innerHTML = `<p class="muted">원가율을 불러오지 못했어요. ${esc(e.message)}</p>`;
+    if (full) $("#costCard").innerHTML = `<p class="muted">${loadFail("원가율", e)}</p>`;
   }
 }
 
@@ -2918,7 +2925,7 @@ document.fonts?.ready.then(fitMartNames);                            // 글꼴�
 
 async function loadMart() {
   try { mart = await getJSON("/api/mart"); }
-  catch (e) { $("#martBasis").textContent = "대형마트 판매가를 불러오지 못했어요"; $("#martGrid").innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  catch (e) { $("#martBasis").textContent = ""; $("#martGrid").innerHTML = `<p class="muted">${loadFail("대형마트 판매가", e)}</p>`; return; }
   $("#martBasis").textContent = "한국소비자원 참가격";
   renderMart();
 }
@@ -3563,7 +3570,7 @@ function afterReceiptDelete(r) {
 // 싸게/비싸게 판정 (/api/price-judge): 표 맨 오른쪽 칸에 칩 하나씩 + 맨 아래 합계 줄에 더 낸 돈 · 아낀 돈
 // 표 줄과 판정 줄은 '영수증 품목 · 재료 · 금액'으로 짝을 맞춤
 const judgeKey = (x) => `${x.raw_name}|${x.item || ""}|${x.amount}`;
-const JUDGE_CHIP = { "비싸게 샀어요": "up", "싸게 샀어요": "down", "시세가 올랐어요": "rise" };
+const JUDGE_CHIP = { "평소보다 비싸요": "up", "싸게 샀어요": "down" };   // 시세가 올랐어요는 칩 없음 (spec F5)
 function judgeChipText(x) {   // 판정 글자 그대로 (비슷해요 · 비교할 값 없음은 칩 없음)
   return JUDGE_CHIP[x.verdict] ? x.verdict : "";
 }
@@ -3583,7 +3590,7 @@ async function loadJudge(id) {
     // 칩 바로 옆에 같은 줄로 금액만 (빨강 = 더 낸 돈, 초록 = 아낀 돈 · '과지출 · 절약' 글자는 합계 줄에만)
     const money = x.extra_paid ? `<b class="up">${won(x.extra_paid)}</b>` : x.saved ? `<b class="down">${won(x.saved)}</b>` : "";
     // 비싸게 산 재료는 '더 싼 곳' 버튼 → 누르면 그 줄 아래에 판매처 목록 (/api/cheaper)
-    const more = x.verdict === "비싸게 샀어요" && x.item && x.cheaper_ok !== false   // 비교 못 하는 재료(고기 · 양념 등)는 버튼 없음
+    const more = x.verdict === "평소보다 비싸요" && x.item && x.cheaper_ok !== false   // 비교 못 하는 재료(고기 · 양념 등)는 버튼 없음
       ? `<button class="rc-cheaper-btn" type="button" data-item="${esc(x.item)}" data-paid="${x.unit_price || ""}" aria-expanded="false">더 싼 곳</button>` : "";
     tr.querySelector(".rc-chip").outerHTML = `<span class="demand-chip rc-chip ${JUDGE_CHIP[x.verdict] || ""}" title="${esc(why)}">${esc(text)}</span>`
       + (money ? `<span class="rc-why">${money}</span>` : "") + more;

@@ -309,6 +309,25 @@ def _item_rows(purchase_id, rows):
              "qty_base": float(r.get("qty_base") or r.get("qty") or 1), "amount": int(float(r["amount"]))} for r in rows]
 
 
+def _line_key(lines):
+    """영수증 줄 비교용: (품목 이름, 양, 금액) 묶음 — 순서는 상관없음."""
+    return sorted((r["raw_name"].strip(), round(float(r["qty_base"]), 3), int(r["amount"])) for r in lines)
+
+
+def _is_duplicate(store_id, day, supplier, rows):
+    """날짜 · 판매처 · 합계 · 모든 줄이 같은 영수증이 이미 있으면 True. 날짜가 같아도 줄이 하나라도 다르면 다른 영수증."""
+    total = int(sum(float(r["amount"]) for r in rows))
+    same = [p for p in db.select("purchases", store_id=f"eq.{store_id}", purchased_on=f"eq.{day}",
+                                 total_amount=f"eq.{total}", select="id,supplier")
+            if (p.get("supplier") or "").strip() == (supplier or "").strip()]
+    if not same:
+        return False
+    new = _line_key(_item_rows(None, rows))
+    old = db.select("purchase_items", purchase_id=f"in.({','.join(str(p['id']) for p in same)})",
+                    select="purchase_id,raw_name,qty_base,amount")
+    return any(_line_key([r for r in old if r["purchase_id"] == p["id"]]) == new for p in same)
+
+
 def _with_change(store_id, before):
     """저장 뒤 원가율 + 저장 전과 비교한 변화(%p)."""
     after = cost_report(store_id)
@@ -333,6 +352,8 @@ def save(store_id, data, images=()):
     if len(images) > MAX_PHOTOS:
         raise ValueError(f"사진은 한 번에 {MAX_PHOTOS}장까지 올릴 수 있어요")
     day = data.get("date") or str(datetime.now(KST).date())
+    if _is_duplicate(store_id, day, data.get("supplier"), rows):
+        raise ValueError("이미 업로드 완료된 영수증이에요")
     before = {m["menu_id"]: m for m in cost_report(store_id)["menus"]}
 
     base = f"{store_id}/{day}_{uuid.uuid4().hex[:8]}"

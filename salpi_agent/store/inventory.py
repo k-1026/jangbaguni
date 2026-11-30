@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 
 from sources import supabase_db as db
 
+MAX_ON_HAND = 1000   # 남은 양 최대 (기준 단위, spec F11 예외 C)
+
 
 def _now():
     return datetime.now(timezone.utc).isoformat()
@@ -59,8 +61,10 @@ def set_qty(store_id, rows):
             q = float(r["on_hand"])
         except (KeyError, TypeError, ValueError):
             raise ValueError("남은 양은 숫자로 넣어 주세요")
-        if q < 0 or q > 100000:
+        if q < 0:
             raise ValueError("남은 양은 0 이상으로 넣어 주세요")
+        if q > MAX_ON_HAND:
+            raise ValueError(f"남은 양은 {MAX_ON_HAND:,}kg까지 넣을 수 있어요")
         out.append({"store_id": store_id, "item_id": int(r["item_id"]), "on_hand_qty": round(q, 3), "updated_at": _now()})
     db.upsert("inventory", out, "store_id,item_id")
     return listing(store_id)

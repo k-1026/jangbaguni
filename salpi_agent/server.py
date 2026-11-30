@@ -1154,7 +1154,7 @@ class TargetIn(BaseModel):
 
 @app.put("/api/store/target")
 def store_target_put(body: TargetIn, authorization: str | None = Header(None)):
-    """원가율 기준 바꾸기 (30 · 35 · 40 · 45%, 계정 정보에 저장) → 새 기준으로 다시 계산한 원가율 (GET /api/costs 와 같은 모양)."""
+    """원가율 기준 바꾸기 (20~50% 5%씩, 계정 정보에 저장) → 새 기준으로 다시 계산한 원가율 (GET /api/costs 와 같은 모양)."""
     token = _bearer(authorization)
     if not token:
         raise HTTPException(401, "로그인이 필요해요.")

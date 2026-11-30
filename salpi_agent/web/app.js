@@ -2192,7 +2192,7 @@ function showPraise(net, best) {
 
 let costTarget = 40;   // 원가율 기준(%): 기본 40% (유저플로우 v2), 로그인한 사장님은 직접 고름 (서버가 target_ratio_pct 로 줌)
 const ratioCls = (v) => (v == null ? "" : v >= costTarget ? "up" : "down");
-const COST_TARGETS = [30, 35, 40, 45];   // 서버 account/store_costs.py TARGETS 와 같게
+const COST_TARGETS = [20, 25, 30, 35, 40, 45, 50];   // 서버 account/store_costs.py TARGETS 와 같게
 // 기준을 고르면 서버(계정)에 저장 → 새 기준으로 다시 계산한 원가율로 다시 그림 (11/27 피드백)
 $("#costCard")?.addEventListener("change", async (e) => {
   if (e.target.id !== "costTarget") return;
@@ -2208,7 +2208,7 @@ function renderCosts(r, withChange) {
     ? `<select id="costTarget" class="cost-target" aria-label="원가율 기준">${COST_TARGETS.map((t) => `<option value="${t}"${t === T ? " selected" : ""}>${t}%</option>`).join("")}</select>`
     : `<b>${T}%</b>`;
   $("#costCard").innerHTML = `
-    <p class="cost-guide"><b>원가율</b> = 판매가 중 <b>재료비 비율</b>. 우리 가게 기준 ${pick} <b>아래</b>면 괜찮아요.</p>
+    <p class="cost-guide">우리 가게 원가율 기준 ${pick} <b>아래</b>면 괜찮아요.</p>
     <div class="cost-cards">${r.menus.map((m) => {
       const v = m.cost_ratio_pct;
       const ch = withChange && m.change_pt
@@ -3123,9 +3123,14 @@ chatEl.addEventListener("pointermove", (e) => {
     const h = Math.max(360, Math.min(window.innerHeight - 16, height));
     if (rs.dir.includes("w")) left += width - w;   // 최소 크기에 걸리면 반대쪽이 밀리지 않게
     if (rs.dir.includes("n")) top += height - h;
-    Object.assign(chatEl.style, { width: `${w}px`, height: `${h}px`, right: "auto", bottom: "auto",
-      left: `${Math.max(0, Math.min(window.innerWidth - w, left))}px`, top: `${Math.max(0, Math.min(window.innerHeight - h, top))}px` });
-    if (rs.fab) placeFab(rs.fab.left + dx, rs.fab.top + dy, false);   // 살피 캐릭터도 같은 만큼 함께 이동
+    // 창을 옮길 때 살피는 창 옆에 붙어 따라옴: 창이 화면 오른쪽 반이면 창 오른쪽, 왼쪽 반이면 창 왼쪽 (살피를 끌 때 placeChat 과 같은 규칙)
+    // 살피 자리만큼 창이 덜 가게 해서, 화면 끝에서도 창이 살피를 덮지 않음
+    const W = window.innerWidth, fw = fab.offsetWidth, fabRight = left + w / 2 >= W / 2;
+    if (rs.fab) left = fabRight ? Math.min(left, W - w - 8 - fw) : Math.max(left, fw + 8);
+    left = Math.max(0, Math.min(W - w, left));
+    top = Math.max(0, Math.min(window.innerHeight - h, top));
+    Object.assign(chatEl.style, { width: `${w}px`, height: `${h}px`, right: "auto", bottom: "auto", left: `${left}px`, top: `${top}px` });
+    if (rs.fab) placeFab(fabRight ? left + w + 8 : left - fw - 8, top + h - fab.offsetHeight, false);   // 살피 발끝 = 창 아래쪽
     return;
   }
   chatEl.style.cursor = CURSOR[edgeAt(e)] || (onChatHead(e) ? "move" : "");

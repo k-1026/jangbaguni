@@ -2164,7 +2164,7 @@ function showPraise(net, best) {
 
 let costTarget = 40;   // 원가율 기준(%): 기본 40% (유저플로우 v2), 로그인한 사장님은 직접 고름 (서버가 target_ratio_pct 로 줌)
 const ratioCls = (v) => (v == null ? "" : v >= costTarget ? "up" : "down");
-const COST_TARGETS = [30, 35, 40, 45];   // 서버 account/store_costs.py TARGETS 와 같게
+const COST_TARGETS = [20, 25, 30, 35, 40, 45, 50];   // 서버 account/store_costs.py TARGETS 와 같게
 // 기준을 고르면 서버(계정)에 저장 → 새 기준으로 다시 계산한 원가율로 다시 그림 (11/27 피드백)
 $("#costCard")?.addEventListener("change", async (e) => {
   if (e.target.id !== "costTarget") return;

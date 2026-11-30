@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from account import auth
 from account import fcm
 from account import kakao_alert
+from sources import supabase_db
 from sources.data_sources import ApiError
 
 KST = timezone(timedelta(hours=9))
@@ -154,7 +155,7 @@ def _push(user, payload):
 
 
 def payload_for(user, outlook=None):
-    text = kakao_alert.message((user.get("user_metadata") or {}).get("store_id"), outlook)
+    text = kakao_alert.message(supabase_db.store_of(user.get("user_metadata") or {}), outlook)
     first, _, rest = text.partition("\n")
     return {"title": first.replace("[살피] ", "살피 · "), "body": rest, "url": "/m/#/store", "tag": "salpi-morning"}
 

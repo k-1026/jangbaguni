@@ -22,6 +22,13 @@ def _http():
 
 
 DEMO_STORE = "00000000-0000-0000-0000-000000000001"   # 시연용 가게 '살피 시연 한식당' (seed.sql)
+# 시연 계정: 로그인해도 시연 가게(더미 영수증 · 메뉴 · 판매 기록)를 봄. Vercel 환경 변수에 아이디를 쉼표로 (예: salpi_demo,salpi_demo2)
+DEMO_ACCOUNTS = {x.strip().lower() for x in os.getenv("DEMO_ACCOUNTS", "").split(",") if x.strip()}
+
+
+def store_of(meta):
+    """계정 정보(user_metadata) → 그 사장님 가게 번호. 시연 계정은 시연 가게 (화면 · 앱 알림 · 카카오 알림이 같은 가게를 보게)."""
+    return DEMO_STORE if (meta.get("login_id") or "").lower() in DEMO_ACCOUNTS else meta.get("store_id")
 
 
 def _base():

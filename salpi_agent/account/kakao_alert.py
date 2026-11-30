@@ -242,7 +242,7 @@ def message(store_id=None, outlook=None):
 
 
 def send_to(user, outlook=None):
-    store_id = (user.get("user_metadata") or {}).get("store_id")
+    store_id = db.store_of(user.get("user_metadata") or {})
     text = message(store_id, outlook)
     access, user = _access(user)
     _send(access, text)

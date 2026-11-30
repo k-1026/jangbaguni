@@ -175,8 +175,6 @@ def _peek_shared(key):
 
 # 우리 가게 자료(영수증 · 메뉴 · 판매 · 재고)로 계산한 보관값 — 자료가 바뀌면 _store_changed 가 메모리 · 보관함에서 같이 지움
 STORE_KEYS = ("costs_report", "receipts_recent", "my_items", "receipts_all")
-# 시연 계정: 로그인해도 시연 가게(더미 영수증 · 메뉴 · 판매 기록)를 봄. Vercel 환경 변수에 아이디를 쉼표로 (예: salpi_demo,salpi_demo2)
-DEMO_ACCOUNTS = {x.strip().lower() for x in os.getenv("DEMO_ACCOUNTS", "").split(",") if x.strip()}
 
 
 def _sk(key, store):
@@ -901,9 +899,7 @@ def _store(authorization):
         return supabase_db.DEMO_STORE
     user = _user(token)
     meta = user.get("user_metadata") or {}
-    if (meta.get("login_id") or "").lower() in DEMO_ACCOUNTS:
-        return supabase_db.DEMO_STORE
-    store = meta.get("store_id") or (_auth(lambda: auth._store_of(user["id"])) or {}).get("id")
+    store = supabase_db.store_of(meta) or (_auth(lambda: auth._store_of(user["id"])) or {}).get("id")
     if not store:
         raise HTTPException(404, "가게 정보를 먼저 넣어 주세요.")
     return store

@@ -2057,11 +2057,14 @@ function resetReceipt() {
 
 // 확인 · 수정 표: 새로 읽은 영수증(아래 화면)과 저장한 영수증 고치기(팝업)가 같이 씀
 // d = { date, supplier, items[{raw_name, item_id, base_unit, qty_base, amount, qty}], items_list, total_matches, ... }
-function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장", onSave, onCancel }) {
+function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장", onSave, onCancel, stockHint = false }) {
   // 재료 분류는 살피(AI)가 정하고 사장님 화면에는 안 보임 → 읽은 값(item_id)을 줄에 그대로 들고 있다가 저장
+  // stockHint: 새 영수증만 줄마다 '재고 +○' 미리 보기 (저장한 영수증 고치기는 바뀐 만큼만 늘고 줄어서 안 보여 줌)
+  const hint = (id, q, unit) => (stockHint && id && q > 0 ? `재고 +${qty(q, unit)}` : "");
   const row = (x, i) => `<tr data-i="${i}" data-item="${x.item_id ?? ""}">
         <td><input class="rc-name" value="${esc(x.raw_name || "")}" aria-label="품목"></td>
-        <td class="qty-cell"><input class="rc-qty" type="number" step="0.1" min="0" value="${x.qty_base ?? ""}" aria-label="양"><span class="rc-unit">${esc(x.base_unit || "")}</span></td>
+        <td class="qty-cell"><input class="rc-qty" type="number" step="0.1" min="0" value="${x.qty_base ?? ""}" aria-label="양"><span class="rc-unit">${esc(x.base_unit || "")}</span>
+          <small class="rc-stock-hint">${hint(x.item_id, x.qty_base, x.base_unit || "")}</small></td>
         <td><input class="rc-amount" type="number" min="0" value="${x.amount ?? ""}" aria-label="금액"></td>
         <td><button class="rc-del" type="button" title="이 줄 빼기">×</button></td></tr>`;
   box.innerHTML = `
@@ -2086,6 +2089,11 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
     <div class="receipt-actions"><button class="btn rc-cancel" type="button">취소</button><button class="btn primary rc-save" type="button">${saveLabel}</button></div>`;
   const tb = box.querySelector("tbody");
   tb.onclick = (e) => { if (e.target.classList.contains("rc-del")) e.target.closest("tr").remove(); };
+  tb.oninput = (e) => {   // 양을 고치면 '재고 +○'도 같이
+    if (!e.target.classList.contains("rc-qty")) return;
+    const td = e.target.closest("td");
+    td.querySelector(".rc-stock-hint").textContent = hint(e.target.closest("tr").dataset.item, parseFloat(e.target.value), td.querySelector(".rc-unit").textContent);
+  };
   box.querySelector(".rc-add").onclick = () => {
     tb.insertAdjacentHTML("beforeend", row({}, -1));
     tb.lastElementChild.querySelector(".rc-name").focus();
@@ -2109,9 +2117,32 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
   };
 }
 
+// 저장한 영수증이 재고에 넣은 양 (서버 receipts.save → inventory.adjust 와 같은 규칙: 재료로 알아본 줄(item_id)만 기준 단위 양만큼)
+// → { added: [{name, q, unit}], skipped: [재료로 못 알아본 줄 이름] }
+function stockGain(items, list) {
+  const byId = new Map((list || []).map((i) => [i.id, i])), sum = new Map(), skipped = [];
+  for (const x of items) {
+    if (!x.raw_name || !x.amount) continue;   // 서버도 빼는 줄
+    if (x.item_id && x.qty_base) sum.set(x.item_id, (sum.get(x.item_id) || 0) + x.qty_base);
+    else skipped.push(x.raw_name);
+  }
+  const added = [...sum].map(([id, q]) => ({ name: byId.get(id)?.name || "", q, unit: byId.get(id)?.base_unit || "" })).filter((a) => a.name);
+  return { added, skipped };
+}
+function stockGainHTML({ added, skipped }) {
+  // 한 줄: 제목 · 재료 알약들 · [재고 보기](오른쪽 끝), 좁으면 알약이 다음 줄로. 못 넣은 줄 안내는 맨 아래 따로
+  return `<div class="rc-stock">
+    <b class="rc-stock-title">${added.length ? "재고에 더했어요" : "재고에 더한 재료가 없어요"}</b>
+    ${added.map((a) => `<span class="rc-gain">${esc(a.name)} <b>+${qty(a.q, a.unit)}</b></span>`).join("")}
+    <button class="btn rc-stock-open" type="button">재고 보기</button>
+    ${skipped.length ? `<p class="muted small">재료로 알아보지 못해 재고에 안 넣은 줄 ${skipped.length}개: ${skipped.map(esc).join(" · ")}. 재료라면 재고 창에서 직접 넣어 주세요.</p>` : ""}
+  </div>`;
+}
+
 function renderReceiptEdit() {
+  const list = receipt.data.items_list;
   receiptEditor($("#receiptResult"), receipt.data, {
-    image: receipt.image, onCancel: resetReceipt,
+    image: receipt.image, onCancel: resetReceipt, stockHint: true,
     onSave: async (v) => {
       // 날짜를 못 읽었거나 잘못 읽었어도 그대로 저장되지 않게, 저장 전에 한 번 보여 주고 확인
       if (!(await askDate(v.date))) {
@@ -2121,7 +2152,8 @@ function renderReceiptEdit() {
       }
       const r = await sendJSON("/api/receipt/save", "POST", { image: receipt.image, mime: receipt.mime, ...v });
       resetReceipt();
-      $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 위 메뉴별 원가율이 새로 계산됐어요.</p>`;
+      $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 위 메뉴별 원가율이 새로 계산됐어요.</p>${stockGainHTML(stockGain(v.items, list))}`;
+      $("#receiptResult .rc-stock-open").onclick = openStock;
       renderCosts(r, true);
       loadCosts(false);
       praiseIfSaved(r.purchase_id);

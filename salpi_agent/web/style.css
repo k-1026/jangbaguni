@@ -739,6 +739,12 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .receipt-meta input:focus, .edit-table input:focus, .edit-table select:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
 .edit-table td { color: var(--ink); padding: 4px; }
 .edit-table .qty-cell { display: flex; align-items: center; gap: 4px; } .edit-table .qty-cell input { width: 70px; }
+.edit-table .rc-stock-hint { font-size: 12px; font-weight: 700; color: var(--primary); white-space: nowrap; }   /* 새 영수증 줄마다 '재고 +○' 미리 보기 */
+.rc-stock { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--primary-container); font-size: 14px; }   /* 저장 뒤 재고에 더한 양: 한 줄 */
+.rc-stock-title { margin-right: 4px; color: var(--ink); }
+.rc-gain { padding: 4px 10px; border-radius: 999px; background: var(--surface); color: var(--ink); white-space: nowrap; } .rc-gain b { color: var(--primary); }
+.rc-stock .rc-stock-open { margin-left: auto; padding: 6px 14px; font-size: 13px; }
+.rc-stock p { flex-basis: 100%; margin: 2px 0 0; }
 .edit-table .rc-item { min-width: 130px; } .edit-table .rc-name { min-width: 110px; }
 .rc-del { border: 0; background: none; color: var(--muted); font-size: 18px; }
 .receipt-edit.no-thumb { grid-template-columns: 1fr; }

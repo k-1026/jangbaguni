@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>살피 · 대구 야채 시세</title>
+  <title>살피 - 대구 야채 시세</title>
   <link rel="icon" href="/static/img/salpi_face.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#3B7A0A">
@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=390">
+  <link rel="stylesheet" href="/static/style.css?v=392">
 </head>
 <body>
 <script>
@@ -73,7 +73,7 @@
           <img class="hero-salpi" src="/static/img/salpi_think.png" alt="이마에 손을 얹고 시세를 살피는 살피">
           <div class="hero-copy">
             <h1>사장님, 오늘 시세<br>살피가 먼저 살펴왔어요</h1>
-            <p class="hero-sub">날짜 · 날씨 · 공휴일 · 대구 행사까지 함께 보고<br>오를 재료와 기다릴 재료를 알려 드려요.</p>
+            <p class="hero-sub">날짜, 날씨, 공휴일, 대구 행사까지 함께 보고<br>오를 재료와 기다릴 재료를 알려 드려요.</p>
           </div>
         </div>
         <div class="summary" id="summary">
@@ -207,9 +207,9 @@
       </div>
 
       <h2 class="signup-sec">로그인 정보</h2>
-      <label class="login-label" for="suId">아이디 <small>영문 · 숫자 4자 이상</small></label>
+      <label class="login-label" for="suId">아이디 <small>영문, 숫자 4자 이상</small></label>
       <input class="login-input" id="suId" autocomplete="username" autocapitalize="off">
-      <label class="login-label" for="suPw">비밀번호 <small>영문 · 숫자 섞어 8자 이상</small></label>
+      <label class="login-label" for="suPw">비밀번호 <small>영문과 숫자 섞어 8자 이상</small></label>
       <div class="login-pw">
         <input class="login-input" id="suPw" type="password" autocomplete="new-password">
         <button class="login-eye" id="suEye" type="button" aria-label="비밀번호 보기" aria-pressed="false">
@@ -228,7 +228,7 @@
       <div class="signup-inline">
         <span class="signup-city">대구</span>
         <select class="login-input" id="suGu">
-          <option value="">구 · 군 선택</option>
+          <option value="">구, 군 선택</option>
           <option>중구</option><option>동구</option><option>서구</option><option>남구</option><option>북구</option>
           <option>수성구</option><option>달서구</option><option>달성군</option><option>군위군</option>
         </select>
@@ -238,7 +238,7 @@
       <div class="signup-terms">
         <label class="signup-all"><input type="checkbox" id="suAll"> 전체 동의</label>
         <label><input type="checkbox" class="su-term" data-required> [필수] 이용약관 동의</label>
-        <label><input type="checkbox" class="su-term" data-required> [필수] 개인정보 수집 · 이용 동의</label>
+        <label><input type="checkbox" class="su-term" data-required> [필수] 개인정보 수집 및 이용 동의</label>
         <label><input type="checkbox" class="su-term" id="suAlarm"> [선택] 카카오톡 시세 알림 받기</label>
       </div>
 
@@ -251,7 +251,7 @@
   <!-- 나의 가게 페이지 (/?page=store): 사장님 로그인 시에만 보이는 세 가지 -->
   <section class="wrap section store-only store-head">
     <h1 id="storeName">나의 가게</h1>
-    <p class="muted">우리 가게 판매 기록과 영수증으로 내일 준비 · 원가율을 살펴봐요</p>
+    <p class="muted">우리 가게 판매 기록과 영수증으로 내일 준비와 원가율을 살펴봐요</p>
   </section>
 
   <!-- 영수증 분석: 사진 읽기 → 확인 · 수정 → 저장 (저장하면 아래 메뉴별 원가율을 다시 계산) — 나의 가게 맨 위 -->
@@ -264,7 +264,7 @@
       <div id="receiptStart">
         <div class="upload-btns">
           <button class="upload-btn" id="cameraBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>카메라</button>
-          <label class="upload-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>사진 · PDF 선택<input type="file" id="receiptFile" accept="image/*,application/pdf,.pdf" hidden></label>
+          <label class="upload-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>사진, PDF 선택<input type="file" id="receiptFile" accept="image/*,application/pdf,.pdf" hidden></label>
         </div>
         <!-- 예시 영수증: 시연용이라 평소엔 접어 둠 -->
         <details class="demo-fold">
@@ -356,8 +356,8 @@
   </div>
 
   <footer class="wrap footer">
-    출처: aT 전국 공영도매시장 정산정보 · aT 일별 도·소매 가격정보(KAMIS) · 기상청 ASOS · 한국천문연구원 특일정보 · 한국관광공사 국문관광정보 · 한국소비자원 생필품 가격 정보 · 축산물품질평가원 축산물경락가격정보 · 식봄<br>
-    예측은 시세 흐름 · 반입량 · 날씨 · 공휴일 · 행사로 계산한 참고용이에요.
+    출처: aT 전국 공영도매시장 정산정보, aT 일별 도소매 가격정보(KAMIS), 기상청 ASOS, 한국천문연구원 특일정보, 한국관광공사 국문관광정보, 한국소비자원 생필품 가격 정보, 축산물품질평가원 축산물경락가격정보, 식봄<br>
+    예측은 시세 흐름, 반입량, 날씨, 공휴일, 행사로 계산한 참고용이에요.
   </footer>
 </main>
 
@@ -421,8 +421,8 @@
     <h3 id="leaveTitle">정말 탈퇴할까요?</h3>
     <p id="leaveDesc">탈퇴하면 아래 정보가 모두 지워지고 되돌릴 수 없어요.</p>
     <ul class="leave-list">
-      <li>가게 정보 · 메뉴 · 원가율</li>
-      <li>영수증 기록 · 알림 설정</li>
+      <li>가게 정보, 메뉴, 원가율</li>
+      <li>영수증 기록, 알림 설정</li>
     </ul>
     <label class="leave-check"><input type="checkbox" id="leaveAgree"> 안내를 확인했어요</label>
     <div class="leave-actions">
@@ -434,7 +434,7 @@
 
 <!-- 메뉴 고치기 · 추가 (메뉴별 원가율 [수정] · [+ 메뉴 추가]) -->
 <div class="modal" id="menuModal" hidden>
-  <div class="modal-box menu-box" role="dialog" aria-label="메뉴 고치기 · 추가">
+  <div class="modal-box menu-box" role="dialog" aria-label="메뉴 고치기와 추가">
     <button class="modal-close" id="menuModalClose" aria-label="닫기">×</button>
     <div id="menuModalBody"></div>
   </div>
@@ -488,6 +488,6 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="/static/app.js?v=352"></script>
+<script src="/static/app.js?v=355"></script>
 </body>
 </html>

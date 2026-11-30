@@ -152,7 +152,7 @@ const SIGNUP_VIEW = AUTH_PAGE && !SIGNED_IN && PAGE === "signup";
 const AUTH_VIEW = LOGIN_VIEW || SIGNUP_VIEW;   // 무늬 바탕 카드 페이지 (첫 화면 칸들은 숨김)
 if (AUTH_VIEW) {
   document.body.classList.add("auth-view", LOGIN_VIEW ? "login-view" : "signup-view");
-  document.title = `${LOGIN_VIEW ? "로그인" : "회원가입"} · 살피`;
+  document.title = `${LOGIN_VIEW ? "로그인" : "회원가입"} - 살피`;
 }
 // 나의 가게 페이지(/?page=store): 내일 준비 · 메뉴별 원가율 · 영수증 분석은 사장님 로그인 시에만
 const STORE_VIEW = !ITEM && SIGNED_IN && PAGE === "store";
@@ -216,7 +216,7 @@ function soonButtons(form, msg) {
     const s = e.target.closest("[data-soon]");
     if (!s) return;
     e.preventDefault();
-    msg(`${s.dataset.soon}은(는) 곧 연결돼요.`);
+    msg(`${s.dataset.soon} 기능은 준비 중이에요.`);   // '아이디 찾기은(는)'처럼 어색한 조사가 붙지 않게
   });
 }
 // 로그인 ↔ 회원가입을 오가도 원래 가려던 곳(next)은 그대로
@@ -330,7 +330,7 @@ if (SIGNUP_VIEW) {
     if (!name) return fail("이름을 입력해 주세요.", $("#suName"));
     if (KAKAO_MODE) {
       if (!store) return fail("가게 이름을 입력해 주세요.", $("#suStore"));
-      if (!gu) return fail("가게가 있는 구 · 군을 골라 주세요.", $("#suGu"));
+      if (!gu) return fail("가게가 있는 구나 군을 골라 주세요.", $("#suGu"));
       if (terms.some((t) => t.dataset.required !== undefined && !t.checked)) return fail("필수 약관에 동의해 주세요.");
       try {
         const r = await authCall("/api/auth/store", { token: pending.access_token, body: { name, store, district: gu,
@@ -342,11 +342,11 @@ if (SIGNUP_VIEW) {
       return;
     }
     if (!verified) return fail("휴대폰 번호를 인증해 주세요.", $("#suPhone"));
-    if (!/^[A-Za-z0-9_]{4,}$/.test(id)) return fail("아이디는 영문 · 숫자 4자 이상으로 정해 주세요.", $("#suId"));
-    if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return fail("비밀번호는 영문 · 숫자를 섞어 8자 이상으로 정해 주세요.", $("#suPw"));
+    if (!/^[A-Za-z0-9_]{4,}$/.test(id)) return fail("아이디는 영문과 숫자로 4자 이상 정해 주세요.", $("#suId"));
+    if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return fail("비밀번호는 영문과 숫자를 섞어 8자 이상으로 정해 주세요.", $("#suPw"));
     if (pw !== $("#suPw2").value) return fail("비밀번호가 서로 달라요.", $("#suPw2"));
     if (!store) return fail("가게 이름을 입력해 주세요.", $("#suStore"));
-    if (!gu) return fail("가게가 있는 구 · 군을 골라 주세요.", $("#suGu"));
+    if (!gu) return fail("가게가 있는 구나 군을 골라 주세요.", $("#suGu"));
     if (terms.some((t) => t.dataset.required !== undefined && !t.checked)) return fail("필수 약관에 동의해 주세요.");
     const btn = e.submitter || $("#signupForm button[type=submit]");
     if (btn) btn.disabled = true;
@@ -442,7 +442,7 @@ async function loadOverview(attempt = 1) {
     return;
   }
   const dated = overview.map((r) => r.wholesale_date).filter(Boolean).sort();
-  vegBasis = dated.length ? `대구 북부도매시장 · ${mmdd(dated.at(-1))} 기준` : "";
+  vegBasis = dated.length ? `대구 북부도매시장 (${mmdd(dated.at(-1))} 기준)` : "";
   if (PRODUCE(boardTab)) $("#basis").textContent = vegBasis;
   if (ITEM) { renderItemPage(); deliverAlerts(); return; }
 
@@ -522,7 +522,7 @@ function plainReason(factors, kind) {
   if (top.factor.includes("평균과의 차이")) return `지금이 평소보다 ${sign > 0 ? "싸요" : "비싸요"}`;
   // 아래는 AI 학습 모델의 이유 (forecast_model.GROUPS)
   if (top.factor.startsWith("계절")) return `해마다 이맘때 ${sign > 0 ? "오르는" : "내리는"} 때예요`;
-  if (top.factor.includes("명절")) return "설 · 추석을 앞두고 있어요";
+  if (top.factor.includes("명절")) return "설이나 추석을 앞두고 있어요";
   if (top.factor.startsWith("최근 값 흐름")) return `최근 값 흐름을 보면 ${sign > 0 ? "오를" : "내릴"} 수 있어요`;
   return "대구 행사가 많아요";
 }
@@ -551,14 +551,14 @@ function renderVegSlides() {
   $("#slider").innerHTML = `
     <article class="slide card" data-item="" data-title="전체 ${boardTab} 시세">
       <div class="chart-head">
-        <div><h3>전체 ${boardTab} 시세</h3><p class="price-now muted">지난주보다 얼마나 올랐나 · 내렸나 (도매 kg당)</p></div>
+        <div><h3>전체 ${boardTab} 시세</h3><p class="price-now muted">지난주보다 얼마나 오르고 내렸나 (도매 kg당)</p></div>
         <div class="legend"><span><i class="lg up"></i>올랐어요</span><span><i class="lg down"></i>내렸어요</span></div>
       </div>
       <div class="chart-box"><canvas></canvas></div>
-      <p class="overview-note">다음 주 <b class="up">오를 가능성 ${rows.filter((r) => expOf(r) >= 2).length}개</b> ·
-        <b>유지 ${rows.filter((r) => Math.abs(expOf(r)) < 2).length}개</b> ·
+      <p class="overview-note">다음 주 <b class="up">오를 가능성 ${rows.filter((r) => expOf(r) >= 2).length}개</b>,
+        <b>유지 ${rows.filter((r) => Math.abs(expOf(r)) < 2).length}개</b>,
         <b class="down">떨어질 가능성 ${rows.filter((r) => expOf(r) <= -2).length}개</b>${boardTab === "과일"
-        ? " · 제철이 아니라 거래가 적은 과일은 빼고 보여 줘요" : ""}</p>
+        ? " (제철이 아니라 거래가 적은 과일은 빼고 보여 줘요)" : ""}</p>
     </article>` + slideOrder().map(itemSlide).join("");
 }
 
@@ -618,7 +618,7 @@ function itemSlide(r, idx) {
     <div>
       <h3>${esc(r.item)} 시세</h3>
       <p class="price-now"><strong>${won(r.wholesale_kg)}/kg</strong>
-        <span class="${cls(r.wholesale_change_pct, 3)}">1주 전보다 ${pct(r.wholesale_change_pct)}</span>${PER100_ITEMS.has(r.item) && r.wholesale_kg ? ` <span>· 100g ${won(r.wholesale_kg / 10)}</span>` : ""}</p>
+        <span class="${cls(r.wholesale_change_pct, 3)}">1주 전보다 ${pct(r.wholesale_change_pct)}</span>${PER100_ITEMS.has(r.item) && r.wholesale_kg ? ` <span>(100g ${won(r.wholesale_kg / 10)})</span>` : ""}</p>
     </div>
     <div class="legend">
       <span><i class="lg line"></i>도매 kg당</span><span><i class="lg fc"></i>7일 예측</span>
@@ -718,7 +718,7 @@ const basisName = (r) => r.basis_label || (r.price_basis === "중도매" ? "북�
 // 고기는 kg당 값이 커서 100g당 값도 같이 (정육점 표기와 같게)
 // 가지 · 레몬은 1개 무게 근거가 약하고 낱개로 사는 양이 적어 100g당이 더 와닿음
 const PER100_ITEMS = new Set(["가지", "레몬"]);
-const per100 = (r) => ((r.group === "육류" || PER100_ITEMS.has(r.item)) && r.unit === "kg" ? ` · 100g ${won(r.price / 10)}` : "");
+const per100 = (r) => ((r.group === "육류" || PER100_ITEMS.has(r.item)) && r.unit === "kg" ? ` (100g ${won(r.price / 10)})` : "");
 
 const extraExp = (r) => r.forecast?.expected_change_pct ?? 0;
 // 농산물 차트 · 예측 칸을 그대로 쓰도록 모양을 맞춤 (price → kg_price, expected_price_range → expected_kg_price_range)
@@ -740,17 +740,17 @@ function renderExtraSlides() {
   }
   const rows = extraRows();
   const dated = rows.map((r) => r.date).filter(Boolean).sort();
-  $("#basis").textContent = dated.length ? `대구 · ${mmdd(dated.at(-1))} 기준` : "";
+  $("#basis").textContent = dated.length ? `대구 (${mmdd(dated.at(-1))} 기준)` : "";
   const order = [...rows].sort((a, b) => extraExp(b) - extraExp(a));
   $("#slider").innerHTML = `
     <article class="slide card" data-item="">
       <div class="chart-head">
-        <div><h3>전체 ${boardTab} 시세</h3><p class="price-now muted">지난주보다 얼마나 올랐나 · 내렸나 (${boardTab === "육류" ? "대구 소매 평균" : "북부도매시장 중도매가 중심"})</p></div>
+        <div><h3>전체 ${boardTab} 시세</h3><p class="price-now muted">지난주보다 얼마나 오르고 내렸나 (${boardTab === "육류" ? "대구 소매 평균" : "북부도매시장 중도매가 중심"})</p></div>
         <div class="legend"><span><i class="lg up"></i>올랐어요</span><span><i class="lg down"></i>내렸어요</span></div>
       </div>
       <div class="chart-box"><canvas></canvas></div>
-      <p class="overview-note">다음 주 <b class="up">오를 가능성 ${rows.filter((r) => extraExp(r) >= 2).length}개</b> ·
-        <b>유지 ${rows.filter((r) => Math.abs(extraExp(r)) < 2).length}개</b> ·
+      <p class="overview-note">다음 주 <b class="up">오를 가능성 ${rows.filter((r) => extraExp(r) >= 2).length}개</b>,
+        <b>유지 ${rows.filter((r) => Math.abs(extraExp(r)) < 2).length}개</b>,
         <b class="down">떨어질 가능성 ${rows.filter((r) => extraExp(r) <= -2).length}개</b></p>
     </article>` + order.map(extraSlide).join("");
 }
@@ -769,7 +769,7 @@ function extraSlide(r, idx) {
     <div>
       <h3>${esc(r.item)} 시세</h3>
       <p class="price-now"><strong>${won(r.price)}/${esc(r.unit || "")}</strong>
-        <span class="${cls(r.week_change_pct, 3)}">1주 전보다 ${pct(r.week_change_pct)}</span>${per100(r) ? ` <span>· ${per100(r).slice(3)}</span>` : ""}</p>
+        <span class="${cls(r.week_change_pct, 3)}">1주 전보다 ${pct(r.week_change_pct)}</span>${per100(r) ? ` <span>${per100(r).slice(1)}</span>` : ""}</p>
     </div>
     <div class="legend">
       <span><i class="lg line"></i>${esc(basisName(r))} ${esc(r.unit || "")}당</span><span><i class="lg fc"></i>7일 예측</span>
@@ -825,10 +825,10 @@ $("#boardTabs").onkeydown = (e) => {
 // 전체 비교 막대: rows = [{ name, value(1주 변화 %), tip }]
 const vegBars = () => produceRows().filter((r) => r.wholesale_change_pct != null).map((r) => ({
   name: r.item, value: r.wholesale_change_pct,
-  tip: ` 1주 ${pct(r.wholesale_change_pct)} · ${won(r.wholesale_kg)}/kg · ${verdict(r.forecast).text}` }));
+  tip: ` 1주 ${pct(r.wholesale_change_pct)}, ${won(r.wholesale_kg)}/kg, ${verdict(r.forecast).text}` }));
 const extraBars = () => extraRows().map((r) => ({
   name: r.item, value: r.week_change_pct ?? 0,
-  tip: ` 1주 ${pct(r.week_change_pct)} · ${won(r.price)}/${r.unit} · ${basisName(r)}` }));
+  tip: ` 1주 ${pct(r.week_change_pct)}, ${won(r.price)}/${r.unit}, ${basisName(r)}` }));
 
 function drawOverviewChart(canvas, bars) {
   const rows = [...bars].sort((a, b) => b.value - a.value);
@@ -966,7 +966,7 @@ function renderItemPage() {
     return;
   }
   itemDone = true;
-  document.title = `${r.item} 시세 · 살피`;
+  document.title = `${r.item} 시세 - 살피`;
   // 제목 아래 살피 한마디는 빼고 이름만 (같은 말이 아래 예측 띠에 있음)
   $("#itemHead").innerHTML = `
     <div><h1>${esc(r.item)}</h1></div>
@@ -989,13 +989,13 @@ async function itemScoreLine(name) {
   const p = s.up_down_hit_pct, few = !(s.up_down_n >= SCORE_MIN);
   const text = few ? "정확한 예측을 위한 횟수가 부족해요"
     : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}방향 정답률 ${p}%`
-    : `<b>방향 정답률 ${p}%</b>${SEP}오를 / 내릴 · ${s.up_down_n}번 중 ${scoreHits(s)}번`;
+    : `<b>방향 정답률 ${p}%</b>${SEP}오를지 내릴지 ${s.up_down_n}번 중 ${scoreHits(s)}번`;
   box.insertAdjacentHTML("beforeend", `<p class="item-score${few || p < 50 ? " muted" : ""}">${text}</p>`);
 }
 
 // 육류 · 수산물 재료 페이지: 대시보드(4주 그래프) · 시세판(조사일별 증감) · 한 달 시세 위치. 예측 칸은 없다는 안내
 function renderExtraItemPage(r) {
-  document.title = `${r.item} 시세 · 살피`;
+  document.title = `${r.item} 시세 - 살피`;
   const d = vegShape(r);
   $("#itemHead").innerHTML = `
     <div><h1>${esc(r.item)}</h1><p class="muted">${esc(r.group)}</p></div>
@@ -1024,7 +1024,7 @@ function renderGradeTable(t) {
   $("#priceBoard").insertAdjacentHTML("beforebegin", `
     <section class="card grade-table" id="gradeTable">
       <div class="grade-head"><h3>등급별 도매 경락가</h3>
-        <p class="muted">${esc(t.market)} · ${mmdd(t.date)} 경매 · kg당${pig ? " · 돼지 통째(도체)" : ""}</p></div>
+        <p class="muted">${esc(t.market)}, ${mmdd(t.date)} 경매, kg당${pig ? " (돼지 통째)" : ""}</p></div>
       <div class="g-body"><div>
       <table class="g-table">
         <thead><tr><th>등급</th><th class="r">경락가</th>${pig ? `<th class="r">전국 평균</th>` : ""}<th class="r">나온 양</th></tr></thead>
@@ -1133,7 +1133,7 @@ function renderBoard() {
   $("#priceBoard").innerHTML = `
     <div class="board-head">
       <div>
-        <p class="board-label">${esc(d.item)} · ${esc(d.label || "도매 kg당")} · ${mmdd(last.date)} 기준</p>
+        <p class="board-label">${esc(d.item)} ${esc(d.label || "도매 kg당")} (${mmdd(last.date)} 기준)</p>
         <p class="board-now"><b>${number(last.kg_price)}<small>원</small></b>
           ${change == null ? "" : `<span><strong class="${cls(change)}">${arrow(change)} ${boardSigned(change)}</strong> 직전 거래일${prev ? `(${mmdd(prev.date)})` : ""} 대비</span>`}</p>
       </div>
@@ -1236,7 +1236,7 @@ function monthRange(history, now) {
   const avgAt = hi === lo ? 50 : Math.max(28, Math.min(72, ((avg - lo) / (hi - lo)) * 100));   // 양끝 글자와 겹치지 않게
   return `<div class="month-range">
       <h4>최근 한 달 시세 위치</h4>
-      <p class="month-say">지금 가격은 한 달 중 <b class="m-${at >= 70 ? "high" : at <= 30 ? "low" : "mid"}">${where}</b>이에요 · 평균보다 ${pct(vsAvg)}</p>
+      <p class="month-say">지금 가격은 한 달 중 <b class="m-${at >= 70 ? "high" : at <= 30 ? "low" : "mid"}">${where}</b>이에요 (평균보다 ${pct(vsAvg)})</p>
       <div class="month-bar" role="img" aria-label="한 달 최저 ${won(lo)}, 최고 ${won(hi)} 사이에서 지금 ${won(now)}">
         <b class="avg-tick" style="left:${avgAt}%"></b>
         <i style="left:${Math.max(0, Math.min(100, at))}%"><em style="transform:translateX(-${Math.round(Math.max(0, Math.min(100, at)))}%)">지금 ${won(now)}</em></i>
@@ -1424,7 +1424,7 @@ function salesMargin(money, rows) {
   const c = load(COST_KEY(), null) ? costs() : { ...COST_DEFAULT, ...(readLogin()?.profile?.costs || {}) };
   const k = costCalc(c);
   if (!k.days || !k.fixed) {
-    el.innerHTML = `<p class="sp-label">현재 마진</p><p class="sp-m-empty">임대료 · 인건비 같은 가게 비용을 넣으면<br>오늘 얼마 남는지 계산해 드려요</p>
+    el.innerHTML = `<p class="sp-label">현재 마진</p><p class="sp-m-empty">임대료, 인건비 같은 가게 비용을 넣으면<br>오늘 얼마 남는지 계산해 드려요</p>
       <button type="button" class="sp-m-btn" data-sales="costs">가게 비용 넣기 ›</button>`;
     return;
   }
@@ -1449,7 +1449,7 @@ function salesMargin(money, rows) {
   el.innerHTML = `<p class="sp-label">현재 마진</p>
     <p class="sp-money sp-m-val${margin < 0 ? " minus" : ""}">${margin < 0 ? "−" : ""}${r0(Math.abs(margin))}<small>원</small></p>
     <details class="sp-m-more"${open ? " open" : ""}><summary>어떻게 계산했나요</summary>
-      <dl class="sp-m-rows">${row("재료비", material)}${row("고정비", daily)}${row("수수료 · 세금", card + vat)}</dl>
+      <dl class="sp-m-rows">${row("재료비", material)}${row("고정비", daily)}${row("수수료와 세금", card + vat)}</dl>
       ${noCost ? `<p class="sp-m-note">재료비를 모르는 메뉴는 빼고 계산했어요</p>` : ""}
     </details>`;
 }
@@ -1639,13 +1639,13 @@ async function loadDemand() {
   const day = `${mmdd(d.target_date)}(${d.target_weekday})`;
   // 메뉴끼리 그릇 수를 막대 높이로 비교할 수 있게 같은 눈금을 씀 (위 여백은 숫자 자리)
   const max = Math.max(...d.menus.flatMap((m) => [m.predicted, ...m.recent.map((x) => x.qty)]), 1) * 1.2;
-  $("#storeBasis").textContent = `판매 기록 ${mmdd(d.last_sales_date)}까지${d.sales_days < 7 ? " · 기록이 적어 정확하지 않아요" : ""}`;   // spec F10 예외 D
+  $("#storeBasis").textContent = `판매 기록 ${mmdd(d.last_sales_date)}까지${d.sales_days < 7 ? " (기록이 적어 정확하지 않아요)" : ""}`;   // spec F10 예외 D
   $("#storeBasis").title = d.method;
   // 메뉴별 숫자 카드: 많이 팔릴 순서로 한 줄에
   const menus = [...d.menus].sort((a, b) => b.predicted - a.predicted);
   $("#menuForecast").innerHTML = `
     <div class="prep-head">
-      <h3>내일 ${day}${d.is_holiday ? " · 공휴일" : ""} 예상 판매
+      <h3>내일 ${day}${d.is_holiday ? " (공휴일)" : ""} 예상 판매
         <span>${d.is_open ? `모두 <b>${d.total_predicted}그릇</b>` : "가게 쉬는 날이에요"}</span></h3>
       <button class="order-all demand-all" type="button">근거 모두 보기</button>
     </div>
@@ -1763,7 +1763,7 @@ $("#orderCard").onclick = (e) => {
 // - [+ 야채 추가]: 검색 → 고르기 → 남은 양 · [편집]: 직접 넣은 재료(메뉴에 안 쓰는 것)만 − 로 뺌
 // - 2주 넘게 안 고친 재료는 주황 점 + "23일 전"
 const STOCK_TABS = [["야채", "지금 남은 양을 고쳐 주세요"], ["과일", "지금 남은 양을 고쳐 주세요"], ["수산물", "지금 남은 양을 고쳐 주세요"],
-  ["육류", "지금 남은 양을 고쳐 주세요"], ["기타", "양념 · 곡류 · 가공 재료예요"]];
+  ["육류", "지금 남은 양을 고쳐 주세요"], ["기타", "양념, 곡류, 가공 재료예요"]];
 const STOCK_TAB_OF = { 채소: "야채", 과일: "과일", 수산: "수산물", 수산물: "수산물", 육류: "육류" };   // items.category → 탭 (나머지는 기타)
 const stockTab = (c) => STOCK_TAB_OF[c] || "기타";
 const stockStep = (u) => (COUNT_UNITS.includes(u) ? "1" : "0.1");
@@ -2345,7 +2345,7 @@ function showPraise(net, best) {
     <img src="/static/img/salpi_thumbsup.png" alt="엄지 척 하는 살피">
     <span class="praise-badge">장보기 고수!</span>
     <p class="praise-msg">이번 영수증에서 <b>${won(net)}</b> 아꼈어요!</p>
-    ${best ? `<p class="praise-best">가장 잘 산 품목 · ${esc(best.item)} <b>${won(best.saved)} 절약</b></p>` : ""}
+    ${best ? `<p class="praise-best">가장 잘 산 품목은 ${esc(best.item)}, <b>${won(best.saved)} 절약</b></p>` : ""}
     <i class="praise-timer"></i></div>`;
   document.body.append(pop);
   let timer;
@@ -2427,7 +2427,7 @@ const cpOrigin = (s) => {
 };
 // 대체 재료 카드 맨 아래: 다른 후보(예: 수입 돼지고기)
 const swapExtra = (s) => (s?.others || []).length
-  ? `<p class="swap-others">다른 후보: ${s.others.map((o) => `${esc(o.to)} (1인분 ${won(o.saving_per_serving)} 절약 · 원가율 ${o.new_ratio_pct}%)`).join(" · ")}</p>` : "";
+  ? `<p class="swap-others">다른 후보: ${s.others.map((o) => `${esc(o.to)} (1인분 ${won(o.saving_per_serving)} 절약, 원가율 ${o.new_ratio_pct}%)`).join(", ")}</p>` : "";
 
 // 원가율 40% 이상(지금 또는 다음 주): 원가율 낮추는 방법(가격 · 재료 · 메뉴)을 함께 보여 줌 — 고르는 건 사장님 (유저플로우 v2)
 // 방법마다 카드 하나: 종류 칩 · 바꾸는 것 · 원가율 · 남는 금액(또는 아끼는 돈) — 세 카드는 똑같이 (고르는 건 사장님)
@@ -2479,8 +2479,8 @@ function receiptList(list, all = false) {
     <div class="rc-strip-wrap">
       <button class="rc-arrow prev" type="button" aria-label="앞 영수증 보기" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
       <ul class="rc-strip">
-        <li class="rc-card"><button class="rc-thumb rc-add-tile" type="button" title="눌러서 영수증 사진 · PDF 올리기">
-          <span class="rc-add-icon">${RC_PIC}<i aria-hidden="true">+</i></span><b>영수증 올리기</b><small>눌러서 사진 · PDF 선택</small></button></li>
+        <li class="rc-card"><button class="rc-thumb rc-add-tile" type="button" title="눌러서 영수증 사진이나 PDF 올리기">
+          <span class="rc-add-icon">${RC_PIC}<i aria-hidden="true">+</i></span><b>영수증 올리기</b><small>눌러서 사진, PDF 선택</small></button></li>
         ${cards}
       </ul>
       <button class="rc-arrow next" type="button" aria-label="다음 영수증 보기" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
@@ -2684,7 +2684,7 @@ function menuCalc() {
 }
 
 async function stopMenu(m) {
-  if (!confirm(`'${m.name}'을(를) 판매 중지할까요?\n\n원가율 · 내일 준비 목록에서 빠지고, 지금까지의 판매 기록은 그대로 남아요.\n나중에 같은 이름으로 추가하면 다시 판매돼요.`)) return;
+  if (!confirm(`'${m.name}'을(를) 판매 중지할까요?\n\n원가율과 내일 준비 목록에서 빠지고, 지금까지의 판매 기록은 그대로 남아요.\n나중에 같은 이름으로 추가하면 다시 판매돼요.`)) return;
   const btn = $("#mfStop");
   btn.disabled = true;
   try {
@@ -2902,7 +2902,7 @@ function camLook(i) {
   document.querySelectorAll("#camQueue .cam-thumb").forEach((b) => b.classList.toggle("on", +b.dataset.camView === i));
 }
 const CAM_GUIDE = `<ol class="cam-guide">
-    <li><b>컴퓨터(크롬 · 엣지)</b>: 주소창 왼쪽 <b>자물쇠 · 설정 아이콘</b> → <b>카메라</b> → <b>허용</b> → 새로고침</li>
+    <li><b>컴퓨터(크롬, 엣지)</b>: 주소창 왼쪽 <b>자물쇠나 설정 아이콘</b> → <b>카메라</b> → <b>허용</b> → 새로고침</li>
     <li><b>아이폰</b>: 설정 → Safari(또는 쓰는 브라우저) → <b>카메라</b> → <b>허용</b></li>
     <li><b>안드로이드</b>: 주소창 옆 <b>⋮</b> → 설정 → 사이트 설정 → <b>카메라</b> → 이 사이트 허용</li>
   </ol>`;
@@ -3075,7 +3075,7 @@ const martChange = (v) => (v == null ? "" : v > 0
 // 온라인몰 바로가기 버튼 (새 창)
 const EXT_ICON = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 const martShop = (s) => (!s ? "" : `<div class="mart-shop-row"><a class="mart-shop" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"
-    title="${esc(s.mall)}로 가요 · ${esc(s.chain)} 매장가 기준이라 온라인몰 가격은 다를 수 있어요"><span class="mart-go">최저가 바로가기${EXT_ICON}</span></a></div>`);
+    title="${esc(s.mall)}로 가요. ${esc(s.chain)} 매장가 기준이라 온라인몰 가격은 다를 수 있어요"><span class="mart-go">최저가 바로가기${EXT_ICON}</span></a></div>`);
 
 // 품목 이름을 두 줄로: '쇠고기 등심' / '(1등급, 100g)' — 괄호가 없으면 한 줄
 // 원래 자료에 무게가 없는 품목은 통째로 파는 단위를 적어 줌
@@ -3212,11 +3212,11 @@ function renderScore() {
     : { range: s.in_range_pct, rangeGuess: s.range_guess_pct, half: s.range_half_pct, ud: s.up_down_hit_pct, udGuess: s.up_down_guess_pct, where: `실전 ${scorePeriod()} 예측률 (확정)` };
   $("#scoreCard").innerHTML = `<div class="score-top">
       <div class="score-pair"><p class="score-big"><b>${pctOr(big.range)}</b><span>${esc(label)} 범위 적중</span></p>
-        <p class="score-sub">다음 주 평균이 살피가 말한 범위(평균 ±${big.half ?? "—"}% (기준)) 안 · 10번 중 ${big.range == null ? "—" : Math.round(big.range / 10)}번<br>
+        <p class="score-sub">다음 주 평균이 살피가 말한 범위(평균 ±${big.half ?? "—"}% (기준)) 안, 10번 중 ${big.range == null ? "—" : Math.round(big.range / 10)}번<br>
           같은 폭으로 '지금 값 그대로' 찍으면 ${pctOr(big.rangeGuess)}</p></div>
       <div class="score-pair"><p class="score-big"><b>${pctOr(big.ud)}</b><span>방향 정답률</span></p>
-        <p class="score-sub">다음 주 평균이 오를지 · 내릴지<br>늘 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}</p></div>
-      <p class="score-sub score-where">${big.where} · 모든 예측 채점${t ? `<br>실전 ${scorePeriod()} 예측률 (확정): 범위 ${pctOr(s.in_range_pct)} · 방향 ${pctOr(s.up_down_hit_pct)} (${s.up_down_n ?? 0}번)` : ""}</p>
+        <p class="score-sub">다음 주 평균이 오를지 내릴지<br>늘 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}</p></div>
+      <p class="score-sub score-where">${big.where} (모든 예측 채점)${t ? `<br>실전 ${scorePeriod()} 예측률 (확정): 범위 ${pctOr(s.in_range_pct)}, 방향 ${pctOr(s.up_down_hit_pct)} (${s.up_down_n ?? 0}번)` : ""}</p>
       ${scoreOpen ? `<div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
         `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>` : ""}
       <button type="button" class="score-more" data-smore aria-expanded="${scoreOpen}" aria-controls="scoreDetail">${scoreOpen ? "접기" : "상세보기"}
@@ -3244,7 +3244,12 @@ $("#scoreCard").onclick = (e) => {
 
 async function loadContext() {
   let c;
-  try { c = await getJSON("/api/context"); } catch (e) { return; }
+  try { c = await getJSON("/api/context"); }
+  catch (e) {   // 못 받으면 '불러오는 중'에 멈춰 있지 않게 세 칸 모두 실패 안내로
+    const msg = loadFail("시세 영향 정보", e);
+    ["#weatherCard", "#holidayCard", "#eventCard"].forEach((id) => { const p = $(`${id} p.muted`); if (p) p.textContent = msg; });
+    return;
+  }
   const fc = c.weather_forecast || [], w = c.weather;
   // 앞으로 7일 예보 (기상청 단기 · 중기). 예보를 못 받으면 지난 7일 관측으로 대신 보여 줌
   $("#weatherCard").innerHTML = fc.length ? (() => {
@@ -3252,7 +3257,7 @@ async function loadContext() {
     const rainy = fc.filter((d) => fcSky(d) === "비" || fcSky(d) === "눈").length;
     return `<h3>이번 주 대구 날씨</h3>
     <div class="wx-sum">
-      <span class="${rainy ? "rain" : ""}">${rainy ? `비 · 눈 <b>${rainy}일</b>` : "비 예보 <b>없음</b>"}</span>
+      <span class="${rainy ? "rain" : ""}">${rainy ? `비나 눈 <b>${rainy}일</b>` : "비 예보 <b>없음</b>"}</span>
       <span class="lo">최저 <b>${Math.min(...nums("min"))}℃</b></span>
       <span class="hi">최고 <b>${Math.max(...nums("max"))}℃</b></span>
     </div>
@@ -3261,7 +3266,7 @@ async function loadContext() {
       return `<div><span class="wx-day">${mmdd(d.date)}<small>${"일월화수목금토"[new Date(`${d.date}T00:00:00`).getDay()]}</small></span>${skyIcon(fcSky(d))}<b>${d.max ?? "-"}°</b><span class="wx-min">${d.min ?? "-"}°</span>${pop ? `<span class="wx-pop">비 ${pop}%</span>` : "-"}</div>`;
     }).join("")}</div>`;
   })() : `<h3>대구 날씨 (지난 7일)</h3>
-    <p class="muted" style="margin-bottom:10px">비 ${w.rain_total_mm}mm (${w.rain_days}일) · 최저 ${w.min_temp}℃ · 최고 ${w.max_temp}℃</p>
+    <p class="muted" style="margin-bottom:10px">비 ${w.rain_total_mm}mm (${w.rain_days}일), 최저 ${w.min_temp}℃, 최고 ${w.max_temp}℃</p>
     <div class="wx">${(w.daily || []).map((d) => `<div>${mmdd(d.date)}${wxIcon(d)}<b>${Math.round(d.max_temp)}°</b>${d.rain_mm ? `비 ${d.rain_mm}` : "-"}</div>`).join("")}</div>`;
   const fmt = (s) => `${s.slice(4, 6)}.${s.slice(6, 8)}`;
   $("#holidayCard").innerHTML = `<h3>다가오는 공휴일 (30일)</h3>` + (c.holidays.length
@@ -3269,7 +3274,7 @@ async function loadContext() {
     : `<p class="muted">30일 안에 공휴일이 없어요</p>`);
   $("#eventCard").innerHTML = `<h3>이달의 대구 행사 (${c.events.length}개)</h3>` + (c.events.length
     ? `<ul class="ctx-list event-list">${c.events.slice(0, 8).map((x) => {
-        const inner = `<b>${esc(x.title)}</b><small>${fmt(x.start)} ~ ${fmt(x.end)} · ${esc((x.addr || "").replace("대구광역시 ", ""))}</small>`;
+        const inner = `<b>${esc(x.title)}</b><small>${fmt(x.start)} ~ ${fmt(x.end)} (${esc((x.addr || "").replace("대구광역시 ", ""))})</small>`;
         return `<li>${x.content_id ? `<button type="button" class="event-link" data-event="${esc(x.content_id)}">${inner}<i aria-hidden="true">›</i></button>` : inner}</li>`;
       }).join("")}</ul>`
     : `<p class="muted">이달에 남은 행사가 없어요</p>`);
@@ -3544,9 +3549,9 @@ function findAll(word) {
   const key = squash(word);
   const items = [
     ...overview.filter((r) => squash(r.item).includes(key))
-      .map((r) => ({ name: r.item, note: r.wholesale_kg ? `${kindOf(r)} · 도매 kg당 ${won(r.wholesale_kg)}` : kindOf(r) })),
+      .map((r) => ({ name: r.item, note: r.wholesale_kg ? `${kindOf(r)}, 도매 kg당 ${won(r.wholesale_kg)}` : kindOf(r) })),
     ...extraList().filter((r) => r.price && squash(`${r.item} ${SEARCH_WORDS[r.item] || ""}`).includes(key))
-      .map((r) => ({ name: r.item, note: `${r.group} · ${basisName(r)} ${won(r.price)}/${r.unit}` })),
+      .map((r) => ({ name: r.item, note: `${r.group}, ${basisName(r)} ${won(r.price)}/${r.unit}` })),
   ];
   const seen = new Set();
   const goods = Object.values(shop).flat().filter((g) => {
@@ -3624,6 +3629,10 @@ function setupSearch(searchInput, searchList, idp) {
 }
 
 const topSearch = setupSearch($("#searchInput"), $("#searchList"), "hit");
+// 휴대폰은 검색창이 좁아서 안내 글자가 '어떤 식…'으로 잘림 → 짧은 문구로
+const narrowSearch = matchMedia("(max-width: 520px)");
+const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "재료 검색" : "어떤 식재료를 찾으세요?"; };
+searchHint(); narrowSearch.addEventListener("change", searchHint);
 $("#searchBtn").addEventListener("click", topSearch.goFirst);
 
 // ---------------------------------------------------------------
@@ -3743,8 +3752,8 @@ const receiptPhoto = (d) => (d.image_url
 function showReceiptView(id, d) {
   const qtyTxt = (x) => (x.unit ? qty(x.qty_base, x.unit) : "-");
   $("#receiptModalBody").innerHTML = `
-    <h3>${mmdd(d.purchased_on)} · ${esc(supplierName(d.supplier))}</h3>
-    <p class="muted small">${d.source === "ocr" ? "영수증 읽기로 저장" : "기본 데이터"} · 합계 ${won(d.total_amount)}</p>
+    <h3>${esc(supplierName(d.supplier))} (${mmdd(d.purchased_on)})</h3>
+    <p class="muted small">${d.source === "ocr" ? "영수증 읽기로 저장" : "기본 데이터"} (합계 ${won(d.total_amount)})</p>
     <div class="receipt-view">
       ${receiptPhoto(d)}
       <div>
@@ -3796,7 +3805,7 @@ async function loadJudge(id) {
     const text = judgeChipText(x);
     if (!tr || !text) continue;
     tr.dataset.judged = "1";
-    const why = x.why + (x.extra_paid ? ` · ${won(x.extra_paid)} 과지출` : x.saved ? ` · ${won(x.saved)} 절약` : "");
+    const why = x.why + (x.extra_paid ? `, ${won(x.extra_paid)} 과지출` : x.saved ? `, ${won(x.saved)} 절약` : "");
     // 칩 바로 옆에 같은 줄로 금액만 (빨강 = 더 낸 돈, 초록 = 아낀 돈 · '과지출 · 절약' 글자는 합계 줄에만)
     const money = x.extra_paid ? `<b class="up">${won(x.extra_paid)}</b>` : x.saved ? `<b class="down">${won(x.saved)}</b>` : "";
     // 비싸게 산 재료는 '더 싼 곳' 버튼 → 누르면 그 줄 아래에 판매처 목록 (/api/cheaper)
@@ -3808,7 +3817,7 @@ async function loadJudge(id) {
   document.querySelectorAll(".rc-cheaper-btn").forEach((b) => { b.onclick = () => toggleCheaper(b); });
   const extra = j.summary?.extra_paid || 0, saved = j.summary?.saved || 0;
   sum.innerHTML = [extra ? `<b class="up">${won(extra)} 과지출</b>` : "",
-                   saved ? `<b class="down">${won(saved)} 절약</b>` : ""].filter(Boolean).join(" · ")
+                   saved ? `<b class="down">${won(saved)} 절약</b>` : ""].filter(Boolean).join(", ")
     // 비교한 재료가 하나도 없으면(모두 분석 제외 · 비교할 값 없음) '평소 값'이라고 하지 않음
     || ((j.lines || []).some((x) => x.verdict !== "비교할 값 없음") ? "모두 평소 값에 샀어요" : "평소 값과 비교할 재료가 없어요");
   praiseFrom(j);   // 예전 영수증을 열 때도 이득이면 칭찬 팝업
@@ -3821,7 +3830,7 @@ const sellerTags = (s) => [s.affiliate ? `<span class="cs-tag aff">제휴</span>
 function cheaperHTML(c) {
   const u = c.unit || "kg";
   if (!c.sellers?.length) {
-    const msg = c.message?.includes("지원하지") ? `${c.item}은(는) 아직 판매처 가격 비교를 못 해요 (야채 · 과일만 돼요)`
+    const msg = c.message?.includes("지원하지") ? `${c.item}은(는) 아직 판매처 가격 비교를 못 해요 (야채와 과일만 돼요)`
       : c.message || `지금은 ${u}당 ${won(c.paid_per_unit)}보다 싼 곳을 못 찾았어요`;
     return `<p class="cs-empty">${esc(msg)}</p>`;
   }
@@ -3854,14 +3863,14 @@ async function toggleCheaper(btn) {
 // 저장한 영수증 고치기: 왼쪽에 사진(있으면)을 띄워 두고 오른쪽 표에서 바로 고침
 function editReceiptView(id, d) {
   $("#receiptModalBody").innerHTML = `<h3>영수증 고치기</h3>
-    <p class="muted small">${d.source === "ocr" ? "영수증 읽기로 저장" : "기본 데이터"} · 사진과 비교하면서 틀린 곳을 고쳐 주세요</p>
+    <p class="muted small">사진과 비교하면서 틀린 곳을 고쳐 주세요 (${d.source === "ocr" ? "영수증 읽기로 저장" : "기본 데이터"})</p>
     <div class="receipt-view rc-edit-view">${receiptPhoto(d)}<div id="rcModalEditor"></div></div>`;
   const data = {
     date: d.purchased_on, supplier: d.supplier, items_list: d.items_list,
     items: d.items.map((x) => ({ raw_name: x.raw_name, item_id: x.item_id, base_unit: x.unit, qty_base: x.qty_base, amount: x.amount })),
   };
   receiptEditor($("#rcModalEditor"), data, {
-    thumb: false, badge: "저장한 내용 · 고치고 저장하면 원가율을 다시 계산해요", saveLabel: "고친 내용 저장",
+    thumb: false, badge: "고치고 저장하면 원가율을 다시 계산해요", saveLabel: "고친 내용 저장",
     onCancel: () => showReceiptView(id, d),
     onSave: async (v) => {
       const r = await sendJSON(`/api/receipt/${id}`, "PUT", v);
@@ -3924,8 +3933,8 @@ async function renderMypage(view) {
     try {
       const { receipts } = await getJSON("/api/receipts");
       box.innerHTML = receipts.length ? `<ul class="my-receipts">${receipts.map((p) => `<li><button data-rid="${p.id}">
-        <b>${mmdd(p.purchased_on)} · ${esc(supplierName(p.supplier))}</b>
-        <span>${p.items}줄 · ${won(p.total_amount)}${p.source === "ocr" ? " · 영수증 읽기" : " · 기본 데이터"}</span><i>›</i></button></li>`).join("")}</ul>`
+        <b>${esc(supplierName(p.supplier))} (${mmdd(p.purchased_on)})</b>
+        <span>${p.items}줄, ${won(p.total_amount)}${p.source === "ocr" ? " (영수증 읽기)" : " (기본 데이터)"}</span><i>›</i></button></li>`).join("")}</ul>`
         : `<p class="muted">아직 저장한 영수증이 없어요.</p>`;
     } catch (e) { box.innerHTML = `<p class="rc-warn">${esc(e.message)}</p>`; }
     return;
@@ -4034,7 +4043,7 @@ function myHome(me, offline) {
     ${offline ? `<p class="muted small my-offline">서버에 연결하지 못해 기억해 둔 정보만 보여 드려요.</p>` : ""}
     <section class="my-card mc" id="myCost">${costCard()}</section>
     <section class="my-card">
-      <button class="my-link" type="button" data-view="settings"><span>알림 설정 <small>· 권한</small></span><i>›</i></button>
+      <button class="my-link" type="button" data-view="settings"><span>알림 설정 <small>(권한)</small></span><i>›</i></button>
     </section>
     <section class="my-card my-account">
       <button class="my-link" type="button" data-account="logout"><span>로그아웃</span><i>›</i></button>
@@ -4057,7 +4066,7 @@ function profileCard(me, how = profHow(me)) {
   const face = (src) => `<img src="${esc(src || OWNER_FACE)}" alt="" referrerpolicy="no-referrer" onerror="this.src='${OWNER_FACE}'">`;
   if (!prof) return `${face(me.avatar)}
     <div class="pf-text"><b>${me.name ? `${esc(me.name)} 사장님` : "사장님"}</b>${how ? `<small>${esc(how)}</small>` : ""}</div>
-    <button type="button" class="pf-edit" data-prof="edit" aria-label="이름 · 사진 수정">${PEN}<span>수정</span></button>`;
+    <button type="button" class="pf-edit" data-prof="edit" aria-label="이름과 사진 수정">${PEN}<span>수정</span></button>`;
   const shown = prof.photo || (prof.reset ? me.base_avatar : me.avatar);   // 되돌리기: 카카오 사진(없으면 기본 그림)
   return `<label class="pf-photo" title="사진 바꾸기">${face(shown)}<span class="pf-cam" aria-hidden="true">${CAMERA}</span>
       <input type="file" accept="image/jpeg,image/png,image/webp" data-prof-photo aria-label="사진 바꾸기" class="sr-only"></label>
@@ -4131,7 +4140,7 @@ const FIXED_BASE = [["rent", "임대료"], ["manage", "관리비"], ["staff", "�
 const ADD_SECS = [["fixed", "고정 비용"], ["sale", "판매 비용"], ["deliv", "배달"]];
 const EXTRA_SUGGEST = {
   fixed: ["4대보험", "광고비", "세무 기장료", "대출 이자", "음식물 쓰레기"],
-  sale: ["일회용품", "주방 소모품", "주류 · 음료", "할인 · 포인트"],
+  sale: ["일회용품", "주방 소모품", "주류, 음료", "할인, 포인트"],
   deliv: ["배달앱 광고", "할인 쿠폰", "배달 대행 기본료"],
 };
 const extraSec = (x) => x.sec || "fixed";
@@ -4148,7 +4157,7 @@ const storeChanged = () => storeDraft && costMe && (storeDraft.store.trim() !== 
 async function saveStore() {
   if (storeSaving) return;
   if (!storeDraft.store.trim()) { storeErr = "가게 이름을 입력해 주세요."; return drawCost(".mc-store"); }
-  if (!storeDraft.district) { storeErr = "가게가 있는 구 · 군을 골라 주세요."; return drawCost('[data-sf="district"]'); }
+  if (!storeDraft.district) { storeErr = "가게가 있는 구나 군을 골라 주세요."; return drawCost('[data-sf="district"]'); }
   storeSaving = true;
   const btn = $("#myCost [data-cdone]");
   if (btn) { btn.disabled = true; btn.textContent = "저장하는 중"; }
@@ -4288,8 +4297,8 @@ function costCard() {
         ? `<input class="mc-name mc-store" type="text" data-sf="store" maxlength="40" value="${esc(storeDraft.store)}" placeholder="예: 서문골 손칼국수" aria-label="가게 이름">`
         : esc(me.store_name || "아직 없어요")}</dd>
       <dt>지역</dt><dd>${ed && storeDraft
-        ? `<span class="mc-gu"><span>대구</span><select class="mc-name" data-sf="district" aria-label="구 · 군">
-            ${storeDraft.district ? "" : `<option value="">구 · 군 선택</option>`}
+        ? `<span class="mc-gu"><span>대구</span><select class="mc-name" data-sf="district" aria-label="구나 군">
+            ${storeDraft.district ? "" : `<option value="">구, 군 선택</option>`}
             ${DAEGU_GU.map((g) => `<option${g === storeDraft.district ? " selected" : ""}>${g}</option>`).join("")}</select></span>`
         : esc(place)}</dd>
       ${ed && storeErr ? `<dd class="mc-err" role="alert">${esc(storeErr)}</dd>` : ""}
@@ -4453,7 +4462,7 @@ async function showAppPush() {
   const sub = await mySub().catch(() => null);
   const on = !!sub && Notification.permission === "granted";
   box.innerHTML = install + (on ? `
-    <div class="toggle-row"><span><b>앱 알림 켜짐</b><small>${st.last_sent ? `마지막 알림 ${esc(st.last_sent.replace("T", " "))}` : "매일 아침 시세 알림이 이 기기로 와요"}${st.devices > 1 ? ` · 기기 ${st.devices}대` : ""}</small></span>
+    <div class="toggle-row"><span><b>앱 알림 켜짐</b><small>${st.last_sent ? `마지막 알림 ${esc(st.last_sent.replace("T", " "))}` : "매일 아침 시세 알림이 이 기기로 와요"}${st.devices > 1 ? ` (기기 ${st.devices}대)` : ""}</small></span>
       <button class="btn" id="pushOff" type="button">끄기</button></div>
     <div class="toggle-row"><span><b>지금 보내 보기</b><small id="pushMsg">이 계정의 기기로 지금 알림을 보내요</small></span>
       <button class="btn" id="pushTest" type="button">보내기</button></div>`
@@ -4507,7 +4516,7 @@ async function showKakao() {
     return;
   }
   box.innerHTML = `${done ? `<p class="ok">카카오톡과 연결했어요. '지금 보내 보기'로 확인해 보세요</p>` : ""}
-    <label class="toggle-row"><span><b>매일 아침 받기</b><small>${st.last_sent ? `마지막으로 보낸 때 ${esc(st.last_sent.replace("T", " "))}` : "아직 보낸 적 없어요"}${st.last_error ? ` · 지난번 실패: ${esc(st.last_error)}` : ""}</small></span>
+    <label class="toggle-row"><span><b>매일 아침 받기</b><small>${st.last_sent ? `마지막으로 보낸 때 ${esc(st.last_sent.replace("T", " "))}` : "아직 보낸 적 없어요"}${st.last_error ? ` (지난번 실패: ${esc(st.last_error)})` : ""}</small></span>
       <input type="checkbox" class="switch" id="kakaoOn" ${st.on ? "checked" : ""}></label>
     <div class="toggle-row"><span><b>지금 보내 보기</b><small id="kakaoTestMsg">내 카톡으로 지금 시세 알림을 보내요</small></span>
       <button class="btn" id="kakaoTest" type="button" ${st.ready ? "" : "disabled"}>보내기</button></div>
@@ -4536,7 +4545,7 @@ async function showKakao() {
 function showNotiPerm() {
   if (!$("#notiState")) return;
   const state = "Notification" in window ? Notification.permission : "none";   // granted · denied · default
-  $("#notiState").textContent = { granted: "허용됨 · 새 시세 알림을 바로 띄워 드려요", denied: "꺼져 있어요 · 브라우저 주소창 왼쪽 자물쇠에서 켜 주세요",
+  $("#notiState").textContent = { granted: "허용됨 (새 시세 알림을 바로 띄워 드려요)", denied: "꺼져 있어요 (주소창 왼쪽 자물쇠에서 켜 주세요)",
     default: "아직 허용하지 않았어요", none: "이 브라우저는 알림을 쓸 수 없어요" }[state];
   $("#notiAct").innerHTML = state === "granted" ? `<span class="perm-on">허용됨</span>`
     : state === "default" ? `<button class="btn primary" id="notiAllow" type="button">허용하기</button>` : "";
@@ -4551,7 +4560,7 @@ async function cameraPerm() {
 async function showCameraPerm() {
   const state = navigator.mediaDevices?.getUserMedia ? await cameraPerm() : "none";
   if (!$("#camState")) return;
-  $("#camState").textContent = { granted: "허용됨 · 영수증을 바로 찍을 수 있어요", denied: "꺼져 있어요 · 아래 방법으로 켜 주세요",
+  $("#camState").textContent = { granted: "허용됨 (영수증을 바로 찍을 수 있어요)", denied: "꺼져 있어요 (아래 방법으로 켜 주세요)",
     prompt: "아직 허용하지 않았어요", none: "이 브라우저는 카메라를 쓸 수 없어요" }[state];
   $("#camAct").innerHTML = state === "granted" ? `<span class="perm-on">허용됨</span>`
     : state === "prompt" ? `<button class="btn primary" id="camAllow" type="button">허용하기</button>` : "";
@@ -4631,7 +4640,7 @@ $("#leaveOk").onclick = async () => {
   try {
     await authCall("/api/auth/me", { method: "DELETE", token: readLogin()?.access_token });
   } catch (err) {
-    btn.textContent = "탈퇴하지 못했어요 · 다시 누르기";
+    btn.textContent = "탈퇴하지 못했어요 (다시 누르기)";
     btn.disabled = false;
     return;
   }
@@ -4683,7 +4692,7 @@ async function loadCostAlerts() {
 }
 const menusOf = (item) => myItems?.get(item) || [];
 // 알림 문장 뒤에 붙임: (김치찌개 · 된장찌개에 들어가요)
-const inMenus = (item) => { const m = menusOf(item); return m.length ? ` (${m.join(" · ")}에 들어가요)` : ""; };
+const inMenus = (item) => { const m = menusOf(item); return m.length ? ` (${m.join(", ")}에 들어가요)` : ""; };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 const alertPrefs = () => ({ ...DEFAULT_PREFS, ...load(ALERT_PREFS_KEY, {}) });
@@ -4736,7 +4745,7 @@ function buildAlerts() {
     const top = [...live].sort((a, b) => ch(b) - ch(a));
     out.push({ id: `week|${monday}`, title: `이번 주 살피 리포트 (${mmdd(monday)} 주)`, item: null, day,
       text: `사장님, **이번 주 살피 리포트**예요 (${mmdd(monday)} 주).\n`
-      + `- 지난주보다 오른 농산물 ${ups.length}개 · 내린 농산물 ${downs.length}개\n`
+      + `- 지난주보다 오른 농산물 ${ups.length}개, 내린 농산물 ${downs.length}개\n`
       + `- 가장 많이 오른 농산물: ${top[0].item} ${pct(ch(top[0]))}\n`
       + `- 가장 많이 내린 농산물: ${top.at(-1).item} ${pct(ch(top.at(-1)))}\n`
       + `- 다음 주 오를 가능성: ${rise.length}개${rise.length ? ` (${rise.sort((a, b) => expOf(b) - expOf(a)).slice(0, 3).map((r) => r.item).join(", ")} 등)` : ""}\n`
@@ -4755,7 +4764,7 @@ function deliverAlerts() {
     const el = addMsg("bot", a.text);
     el.classList.add("alert");
     el.dataset.alertId = a.id;
-    el.insertAdjacentHTML("afterbegin", `<span class="alert-tag">${a.kind || "시세"} 알림${read.has(a.id) ? "" : " · 새 알림"}</span>`);
+    el.insertAdjacentHTML("afterbegin", `<span class="alert-tag">${read.has(a.id) ? "" : "새 "}${a.kind || "시세"} 알림</span>`);
     el.insertAdjacentHTML("beforeend", `<span class="alert-more">${a.href ? "메뉴별 원가율 보기" : a.item ? `${esc(a.item)} 시세 자세히 보기` : "시세 대시보드 보기"} ›</span>`);
     el.title = a.href ? "누르면 메뉴별 원가율로 넘어가요" : "누르면 자세한 시세로 넘어가요";
   }
@@ -4801,7 +4810,7 @@ function updateBadges() {
 function renderBell() {
   const read = new Set(load(ALERT_READ_KEY, []));
   $("#bellList").innerHTML = delivered.length ? delivered.map((a) => `<li><button data-aid="${esc(a.id)}" class="${read.has(a.id) ? "" : "unread"}">
-      <img src="/static/img/salpi_face.png" alt=""><span><b>${esc(a.title)}</b><small>${mmdd(a.day)} ${a.kind || "시세"} · ${a.href ? "누르면 메뉴별 원가율" : a.item ? "누르면 재료 페이지" : "누르면 대시보드"}</small></span></button></li>`).join("")
+      <img src="/static/img/salpi_face.png" alt=""><span><b>${esc(a.title)}</b><small>${mmdd(a.day)} ${a.kind || "시세"} (${a.href ? "누르면 메뉴별 원가율" : a.item ? "누르면 재료 페이지" : "누르면 대시보드"})</small></span></button></li>`).join("")
     : `<li class="empty">새 알림이 없어요.<br><button data-open-settings>설정에서 알림 종류 켜기 ›</button></li>`;
 }
 function toggleBell(open = $("#bellPanel").hidden) {

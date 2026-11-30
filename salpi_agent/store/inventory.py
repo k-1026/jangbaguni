@@ -4,13 +4,15 @@
 - remove  : 직접 넣은 재료 빼기 (메뉴에 쓰는 재료는 못 뺌)
 - new_item: 검색해도 없는 재료를 표준 재료표(items)에 새로 만듦 (같은 이름이 있으면 그걸 씀)
 - set_qty : 사장님이 고친 남은 양을 그대로 저장 (기준 단위: kg · 모 · 개 · L)
-- adjust  : 재료별로 더하고 빼기 (영수증 저장 +, 지우기 −, 고치기는 바뀐 만큼). 0 밑으로는 안 내려감
+- adjust  : 재료별로 더하고 빼기 (영수증 저장 +, 지우기 −, 고치기는 바뀐 만큼 · 오늘 판매 기록 저장 −). 0 밑으로는 안 내려감
 """
 
 import re
 from datetime import datetime, timezone
 
 from sources import supabase_db as db
+
+MAX_ON_HAND = 1000   # 남은 양 최대 (기준 단위, spec F11 예외 C)
 
 
 def _now():
@@ -59,8 +61,10 @@ def set_qty(store_id, rows):
             q = float(r["on_hand"])
         except (KeyError, TypeError, ValueError):
             raise ValueError("남은 양은 숫자로 넣어 주세요")
-        if q < 0 or q > 100000:
+        if q < 0:
             raise ValueError("남은 양은 0 이상으로 넣어 주세요")
+        if q > MAX_ON_HAND:
+            raise ValueError(f"남은 양은 {MAX_ON_HAND:,}kg까지 넣을 수 있어요")
         out.append({"store_id": store_id, "item_id": int(r["item_id"]), "on_hand_qty": round(q, 3), "updated_at": _now()})
     db.upsert("inventory", out, "store_id,item_id")
     return listing(store_id)

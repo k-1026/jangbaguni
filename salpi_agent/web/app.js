@@ -2267,18 +2267,7 @@ function renderCosts(r, withChange) {
         </dl>
         ${m.next_ratio_pct != null && Math.abs(m.next_ratio_pct - v) >= 0.5 ? `<p class="cost-next">다음 주 예상 원가율 <b>${m.next_ratio_pct}%</b> (야채 시세 예측 반영)</p>` : ""}
         ${m.high ? costPlan(m) : ""}
-        ${m.swap && !m.high ? `<div class="cost-swap">
-          <b class="swap-title">대체 재료 제안</b>
-          <div class="swap-body">
-            <div class="swap-main">
-              <p class="swap-pair"><span class="swap-from">${esc(m.swap.from)}</span><i aria-label="대신">→</i><span class="swap-to">${esc(m.swap.to)}</span></p>
-              <p class="swap-reason">💡 ${esc(m.swap.reason)}</p>
-            </div>
-            <p class="swap-calc">${esc(m.swap.from)} ${m.swap.share_pct}%를 바꾸면 1인분 <b>${won(m.swap.saving_per_serving)}</b> 아껴요 · 원가율 ${m.cost_ratio_pct}% → <b>${m.swap.new_ratio_pct}%</b> · 남는 돈 ${won(m.margin)} → <b>${won(m.swap.new_margin)}</b></p>
-            ${swapOrigin(m.swap)}${swapExtra(m.swap)}
-          </div>
-        </div>` : ""}
-      </article>`;
+      </article>`;   // 원가율이 괜찮은 메뉴에는 제안 칸을 띄우지 않음 (대체 재료는 '원가율 낮추는 방법' 안에서만)
     }).join("")}</div>
     <p class="muted small">레시피에 주재료만 들어 있어 실제보다 원가율이 조금 낮게 나와요.</p>`;
   fitCpWhat();
@@ -2301,12 +2290,6 @@ let fitCpTimer;
 addEventListener("resize", () => { clearTimeout(fitCpTimer); fitCpTimer = setTimeout(fitCpWhat, 150); });
 document.fonts?.ready.then(fitCpWhat);   // 글꼴을 다 받은 뒤 폭이 달라지면 다시 맞춤
 
-// 대체 재료 이름 바로 아래(구분선 위) 작게: 원산지 표시 변경 안내(고기). '원산지 표시 변경 필요'까지 한 줄, 설명은 다음 줄
-const swapOrigin = (s) => {
-  if (!s?.origin_notice) return "";
-  const [head, ...rest] = s.origin_notice.split(":");
-  return `<p class="swap-origin"><b>⚠ ${esc(head.trim())}</b>${rest.length ? `<span>${esc(rest.join(":").trim())}</span>` : ""}</p>`;
-};
 // 원가율 낮추는 방법 카드: '대체 재료' 칩 옆에 '⚠ 원산지 표시 변경 필요' 글자 → 마우스를 올리면(휴대폰은 누르면) 설명 말풍선 (카드 높이는 그대로)
 let cpOriginSeq = 0;
 const cpOrigin = (s) => {

@@ -511,13 +511,13 @@ def sales_hours(body: HoursIn, authorization: str | None = Header(None)):
 @app.put("/api/sales")
 def sales_save(body: SalesIn, authorization: str | None = Header(None)):
     """판매 기록 입력 → 내일 준비 · 원가율 다시 계산. 로그인 표가 있으면 새 날짜를 올릴 때 판매율 분석 1회
-    (같은 날짜를 고치면 안 셈, 무료 5회를 다 썼으면 새 날짜는 402)."""
+    (같은 날짜를 고치면 안 셈, 한 달 무료가 끝났으면 새 날짜는 402)."""
     store = _store(authorization)
     user = _sales_user(authorization)
     if user:
         st = trial._state(user, "sales")
         new = not _receipt_guard(lambda: sales.day(store, body.date))["entered"]
-        if new and not st["paid"] and st["used"] >= trial.FREE:
+        if new and st["locked"]:
             raise HTTPException(402, trial.LOCKED_MSG)
     out = _receipt_guard(lambda: _store_changed(sales.save(store, body.model_dump()), store))
     if user:
@@ -690,7 +690,7 @@ def receipt_save(body: ReceiptSave, request: Request, authorization: str | None 
 @app.get("/api/costs")
 def costs(authorization: str | None = Header(None)):
     """메뉴별 원가율 · 남는 돈 (판매율 분석) + 최근 영수증 목록.
-    로그인 표를 보내고 판매율 분석 무료 5회를 다 썼으면 원가율 · 마진은 빼고 {locked: true, trial, receipts} 만 (영수증 목록은 그대로 보여 주게).
+    로그인 표를 보내고 판매율 분석 한 달 무료가 끝났으면 원가율 · 마진은 빼고 {locked: true, trial, receipts} 만 (영수증 목록은 그대로 보여 주게).
     보는 것은 횟수를 세지 않음 (세는 곳은 PUT /api/sales)."""
     store, target = _store(authorization), _target(authorization)
     data = _receipt_guard(lambda: _costs_data(store, target))
@@ -836,10 +836,10 @@ def inventory_new_item(body: NewItemIn, authorization: str | None = Header(None)
 
 
 @app.delete("/api/inventory/{item_id}")
-def inventory_remove(item_id: int, authorization: str | None = Header(None)):
-    """직접 넣은 재료 빼기 (메뉴 재료는 400)."""
+def inventory_remove(item_id: int, menu: bool = False, authorization: str | None = Header(None)):
+    """재료 빼기. 메뉴 재료는 ?menu=1 일 때만 (메뉴 레시피에서도 빠짐, 아니면 400)."""
     store = _store(authorization)
-    return _receipt_guard(lambda: _store_changed(inventory.remove(store, item_id), store))
+    return _receipt_guard(lambda: _store_changed(inventory.remove(store, item_id, menu), store))
 
 
 @app.get("/api/receipts")

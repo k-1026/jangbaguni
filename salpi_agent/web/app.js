@@ -380,17 +380,31 @@ function loadFail(what, e) {
   return `${what}${c >= 0 && c % 28 ? "을" : "를"} 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.`;
 }
 
-// 판매율 분석(내일 예상 판매 · 메뉴별 원가율 · 남는 돈) 무료 5회를 다 쓰면: 두 칸을 잠금 안내로 바꿈 (영수증 잠금과 같은 모양)
-// 횟수는 서버(account/trial.py, feature=sales)가 하루에 처음 볼 때 1회로 셈
-const SALES_LOCK = `<div class="receipt-lock sales-lock"><div class="lock-panel">
-    <p class="lock-title">무료 체험이 끝났어요</p>
-    <p class="lock-sub">살피 플러스로 판매율 분석을 <b>무제한</b> 써 보세요</p>
-    <button class="lock-btn sales-sub-btn" type="button">월 19,900원으로 구독하기</button></div></div>`;
+// 판매율 분석(내일 예상 판매 · 메뉴별 원가율 · 남는 돈) 한 달 무료가 끝나면: 두 칸을 잠금 안내로 바꿈 (영수증 잠금과 같은 모양)
+// 기간은 서버(account/trial.py, feature=sales)가 판매를 처음 올린 날부터 30일로 셈
+// 한 달 무료가 하나라 영수증 분석과 같은 날 잠김 → 안내창은 맨 위 영수증 분석 칸에만, 여기 두 칸은 흐리게 + 한 줄 안내
+// 뒤에 깔리는 건 가짜 예시 (잠기면 서버가 진짜 숫자를 안 보냄 → F12로 흐림을 걷어도 진짜 숫자는 없음)
+// 진짜 화면과 같은 칸 모양(메뉴 카드 · 원가율 카드)에 예시 숫자만 넣음
+const DEMAND_FAKE = `<div class="lock-fake" aria-hidden="true"><div class="dm-cards">${[["김치찌개", 32, "up", "평소 +4"], ["된장찌개", 24, "", "평소 수준"],
+  ["제육볶음", 18, "down", "평소 −3"], ["김치볶음밥", 12, "", "평소 수준"], ["순두부찌개", 15, "up", "평소 +2"], ["비빔밥", 10, "", "평소 수준"], ["떡볶이", 9, "down", "평소 −1"], ["오징어볶음", 7, "", "평소 수준"]].map(([m, n, c, t]) => `<div class="demand-item"><div class="order-row dm-card">
+    <span class="dm-name">${m}</span><b class="dm-num">${n}<small>그릇</small></b><span class="demand-chip ${c}">${t}</span></div></div>`).join("")}</div></div>`;
+const COST_FAKE = `<div class="lock-fake" aria-hidden="true"><div class="cost-cards">${[["김치찌개", 32.5, "ok", "괜찮아요", 9000, 2925], ["제육볶음", 43.1, "high", "높아요", 11000, 4741]]
+  .map(([m, v, tone, verdict, price, cost]) => `<article class="cost-card ${tone}"><div class="cost-menu-row"><h3 class="cost-menu">${m}</h3></div>
+    <dl class="cost-stats"><div class="cost-main"><dt>원가율 <span class="cost-verdict">${verdict}</span></dt><dd>${v}<em>%</em></dd></div>
+      <div><dt>판매가</dt><dd>${won(price)}</dd></div><div><dt>1인분 재료비</dt><dd>${won(cost)}</dd></div><div><dt>남는 금액</dt><dd>${won(price - cost)}</dd></div></dl></article>`).join("")}</div></div>`;
+// 오늘 판매 기록도 잠금: 넣은 그릇 수 × 재료비로 남는 돈을 계산하는 칸인데, 잠기면 재료비가 안 와서 반쪽이 됨
+const SALES_FAKE = `<div class="lock-fake" aria-hidden="true"><div class="lock-rows">${[["김치찌개", 18, 6], ["된장찌개", 12, 4], ["제육볶음", 9, 7], ["김치볶음밥", 6, 2]]
+  .map(([m, h, d]) => `<div><b>${m}</b><span>${h}</span><span>${d}</span></div>`).join("")}</div></div>`;
+let salesLocked = false;   // 잠긴 뒤에 판매 기록을 늦게 받아 와도 다시 그리지 않게
+const lockMini = (fake) => `<div class="sales-locked">${fake}<p class="lock-mini">위에서 구독하면 같이 열려요</p></div>`;
 function showSalesLock() {
+  salesLocked = true;
+  $("#salesBadge").hidden = true;
+  $("#salesCard").innerHTML = lockMini(SALES_FAKE);
   $("#storeBasis").textContent = "";
-  $("#menuForecast").innerHTML = SALES_LOCK;
+  $("#menuForecast").innerHTML = lockMini(DEMAND_FAKE);
   $("#orderCard").hidden = true;
-  $("#costCard").innerHTML = SALES_LOCK;
+  $("#costCard").innerHTML = lockMini(COST_FAKE);
   if ($("#menuAddBtn")) $("#menuAddBtn").hidden = true;
 }
 const byItem = (name) => overview.find((r) => r.item === name);
@@ -1277,6 +1291,7 @@ async function loadSales(date, open = true) {
 }
 
 function renderSales() {
+  if (salesLocked) return;
   const d = sales.data, isToday = d.date === sales.today;
   $("#sales h2").textContent = isToday ? "오늘 판매 기록" : `${dayLabel(d.date)} 판매 기록`;
   $("#salesBadge").hidden = d.entered || !isToday;
@@ -1336,8 +1351,8 @@ function renderSales() {
         <p class="sp-label">${isToday ? "오늘" : dayLabel(d.date)} 총 매출</p>
         <p class="sp-money" id="spMoney">0원</p>
         <p class="sp-bowls" id="spBowls">총 0그릇 판매</p>
-        <div class="sp-margin" id="spMargin"></div>
         <dl class="sp-channels" id="spChannels"></dl>
+        <div class="sp-margin" id="spMargin"></div>
       </aside>
     </div>`;
   salesTotals();
@@ -1413,6 +1428,11 @@ function salesMargin(money, rows) {
       <button type="button" class="sp-m-btn" data-sales="costs">가게 비용 넣기 ›</button>`;
     return;
   }
+  // 판매를 아직 안 넣었으면 하루 고정 비용만 빠져 큰 마이너스가 뜨므로 숫자 대신 안내
+  if (!rows.some((r) => r.n > 0)) {
+    el.innerHTML = `<p class="sp-label">현재 마진</p><p class="sp-m-empty">판매 기록을 넣으면<br>오늘 얼마 남는지 보여 드려요</p>`;
+    return;
+  }
   const W = 10000, n = (v) => +v || 0;
   const per = sales.costPer || {};
   const material = rows.reduce((s, r) => s + r.n * n(per[r.id]), 0);
@@ -1424,10 +1444,14 @@ function salesMargin(money, rows) {
   const margin = money - material - daily - card - vat;
   const r0 = (v) => Math.round(v).toLocaleString("ko-KR");
   const row = (label, v) => `<div><dt>${label}</dt><dd>−${r0(v)}원</dd></div>`;
+  // 빠지는 돈 세 줄은 평소엔 접어 둠 (큰 숫자 하나만), 입력할 때마다 다시 그려도 펼친 상태는 그대로
+  const open = el.querySelector(".sp-m-more")?.open;
   el.innerHTML = `<p class="sp-label">현재 마진</p>
     <p class="sp-money sp-m-val${margin < 0 ? " minus" : ""}">${margin < 0 ? "−" : ""}${r0(Math.abs(margin))}<small>원</small></p>
-    <dl class="sp-m-rows">${row("재료비", material)}${row("임대료 · 인건비 등 하루 몫", daily)}${row("카드 수수료 · 부가세", card + vat)}</dl>
-    ${noCost ? `<p class="sp-m-note">재료비를 모르는 메뉴는 빼고 계산했어요</p>` : ""}`;
+    <details class="sp-m-more"${open ? " open" : ""}><summary>어떻게 계산했나요</summary>
+      <dl class="sp-m-rows">${row("재료비", material)}${row("고정비", daily)}${row("수수료 · 세금", card + vat)}</dl>
+      ${noCost ? `<p class="sp-m-note">재료비를 모르는 메뉴는 빼고 계산했어요</p>` : ""}
+    </details>`;
 }
 
 // 저장된 값과 다르고 규칙에 맞는 칸만 → [{menu_id, hall, delivery}] (안 바뀐 쪽은 null = 그대로)
@@ -1767,12 +1791,12 @@ function drawStock() {
   const row = (i) => {
     const a = stockAgo(i.updated_at), menu = i.in_menu;
     const chip = menu ? `<span class="sk-chip">메뉴</span>` : `<span class="sk-chip own">직접 추가</span>`;
-    const del = s.edit && !menu ? `<button type="button" class="sk-del" data-del="${i.item_id}" aria-label="${esc(i.item)} 빼기">−</button>` : "";
+    const del = s.edit ? `<button type="button" class="sk-del" data-del="${i.item_id}" aria-label="${esc(i.item)} 빼기">−</button>` : "";
     const qty = s.edit
       ? `<span class="sk-qty-text">${stockFix(i.on_hand, i.unit)} <small>${esc(i.unit)}</small></span>`
       : `<label class="sk-qty"><input type="number" inputmode="decimal" min="0" step="${stockStep(i.unit)}" data-id="${i.item_id}"
           value="${i.on_hand === "" ? "" : stockFix(i.on_hand, i.unit)}" aria-label="${esc(i.item)} 남은 양"><small>${esc(i.unit)}</small><span class="sk-step"><button type="button" data-step="1" aria-label="늘리기" tabindex="-1">▲</button><button type="button" data-step="-1" aria-label="줄이기" tabindex="-1">▼</button></span></label>`;
-    return `<li class="sk-row${s.edit && menu ? " dim" : ""}">${del}
+    return `<li class="sk-row">${del}
       <span class="sk-name"><span><b>${esc(i.item)}</b>${chip}</span>${s.edit ? "" : `<small class="${a.old ? "old" : ""}">${a.text}</small>`}</span>${qty}</li>`;
   };
   const what = s.tab === "기타" ? "기타 재료" : s.tab;
@@ -1871,10 +1895,14 @@ $("#stockModalBody").addEventListener("click", async (e) => {
   if (b.dataset.del) {
     // 화면에서 먼저 빼고 서버는 뒤에서 (기다리면 1~2초 멈춤). 실패하면 제자리로 되돌림
     const at = s.items.findIndex((x) => x.item_id === +b.dataset.del), i = s.items[at];
+    // 메뉴 재료: 어느 메뉴에서 빠지는지 보여 주고 확인 (메뉴 레시피에서도 빠져 원가율 · 내일 필요량이 바뀜)
+    if (i.in_menu && !confirm(`${josa(i.item, "은", "는")} ${(i.menus || []).join(", ")}에 들어가는 재료예요.\n메뉴에서도 빠지고 원가율이 다시 계산돼요. 뺄까요?`)) return;
     s.items.splice(at, 1);
     s.catalog.push({ item_id: i.item_id, item: i.item, unit: i.unit, category: i.category });
     drawStock();
-    if (i.was !== null) sendJSON(`/api/inventory/${i.item_id}`, "DELETE").catch((err) => {   // 저장 전에 넣은 재료는 서버에 없음
+    if (i.was !== null) sendJSON(`/api/inventory/${i.item_id}${i.in_menu ? "?menu=1" : ""}`, "DELETE")
+      .then(() => { if (i.in_menu) { loadCosts(); loadMyItems(); loadDemand(); } })   // 메뉴 레시피가 바뀌어 원가율 · 내일 준비 다시
+      .catch((err) => {   // 저장 전에 넣은 재료는 서버에 없음
       if (stock !== s) return;   // 그새 창을 닫았다 열었으면 새 목록이 맞음
       s.items.splice(Math.min(at, s.items.length), 0, i);
       s.catalog = s.catalog.filter((c) => c.item_id !== i.item_id);
@@ -2064,36 +2092,50 @@ function resetReceipt() {
 
 // 확인 · 수정 표: 새로 읽은 영수증(아래 화면)과 저장한 영수증 고치기(팝업)가 같이 씀
 // d = { date, supplier, items[{raw_name, item_id, base_unit, qty_base, amount, qty}], items_list, total_matches, ... }
-function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장", onSave, onCancel }) {
+function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장", onSave, onCancel, stockHint = false }) {
   // 재료 분류는 살피(AI)가 정하고 사장님 화면에는 안 보임 → 읽은 값(item_id)을 줄에 그대로 들고 있다가 저장
+  // stockHint: 새 영수증만 줄마다 '재고 +○' 미리 보기 (저장한 영수증 고치기는 바뀐 만큼만 늘고 줄어서 안 보여 줌)
+  // 못 알아본 줄만 회색 '저장 후 재료 선택'. 알아본 줄의 '재고 +○'는 옆 양 숫자와 같아서 뺌 → 표 아래 한 줄로 안내
+  const hint = (id) => (stockHint && !id ? "저장 후 재료 선택" : "");
   const row = (x, i) => `<tr data-i="${i}" data-item="${x.item_id ?? ""}"${x.unclear ? ` class="rc-unclear" title="살피가 이 줄 글자를 확실히 읽지 못했어요"` : ""}>
         <td><input class="rc-name" value="${esc(x.raw_name || "")}" aria-label="품목"></td>
-        <td class="qty-cell"><input class="rc-qty" type="number" step="0.1" min="0" value="${x.qty_base ?? ""}" aria-label="양"><span class="rc-unit">${esc(x.base_unit || "")}</span></td>
+        <td class="qty-cell"><input class="rc-qty" type="number" step="0.1" min="0" value="${x.qty_base ?? ""}" aria-label="양"${stockHint && !x.item_id ? " hidden" : ""}><span class="rc-unit">${esc(x.base_unit || "")}</span>
+          <small class="rc-stock-hint${x.item_id ? "" : " muted"}">${hint(x.item_id, x.qty_base, x.base_unit || "")}</small></td>
         <td><input class="rc-amount" type="number" min="0" value="${x.amount ?? ""}" aria-label="금액"></td>
         <td><button class="rc-del" type="button" title="이 줄 빼기">×</button></td></tr>`;
   box.innerHTML = `
-    <div class="receipt-edit ${thumb ? "" : "no-thumb"}">
-      ${thumb ? (image ? `<img class="receipt-thumb" src="${esc(image)}" alt="올린 영수증">` : `<div class="receipt-thumb no-photo">사진 없음</div>`) : ""}
+    <div class="receipt-edit ${!thumb ? "no-thumb" : image ? "rc-row" : ""}">
+      ${thumb && !image ? `<div class="receipt-thumb no-photo">사진 없음</div>` : ""}
       <div>
         <span class="badge">${badge || "살피가 읽은 내용이에요. 틀린 곳은 고쳐 주세요"}</span>
-        <div class="receipt-meta">
-          <label>날짜 <input type="date" class="rc-date" value="${esc(d.date || "")}"></label>
-          <label>판매처 <input class="rc-supplier" value="${esc(d.supplier ? supplierName(d.supplier) : "")}"></label>
-        </div>
+        ${stockHint ? `<p class="muted small rc-stock-note">저장하면 양만큼 재고에 더해져요.</p>` : ""}
         ${d.unclear_msg ? `<p class="rc-warn">${esc(d.unclear_msg)} 노란 줄은 직접 고쳐 주세요.</p>` : ""}
         ${d.total_matches === false ? `<p class="rc-warn">줄 금액을 더하면 ${won(d.line_sum)}인데 합계는 ${won(d.total)}이에요. 빠진 줄이 없는지 봐 주세요.</p>` : ""}
         ${d.skipped_pages ? `<p class="rc-warn">PDF가 길어서 앞 ${PDF_PAGES}쪽만 읽었어요 (${d.skipped_pages}쪽 빠짐). 나머지 줄은 아래 '줄 더하기'로 넣어 주세요.</p>` : ""}
       </div>
+      <div class="receipt-meta">
+        <label>날짜 <input type="date" class="rc-date" value="${esc(d.date || "")}"></label>
+        <label>판매처 <input class="rc-supplier" value="${esc(d.supplier ? supplierName(d.supplier) : "")}"></label>
+      </div>
     </div>
+    <div class="rc-work${thumb && image ? " open" : ""}">
+    ${thumb && image ? `<div class="rc-photo-panel"><img src="${esc(image)}" alt="영수증 사진"></div>` : ""}
+    <div class="rc-body">
     <div class="table-scroll"><table class="price-table edit-table">
       <thead><tr><th>품목</th><th>양</th><th>금액(원)</th><th></th></tr></thead>
       <tbody>${d.items.map(row).join("")}</tbody>
     </table></div>
     <button class="rc-add" type="button">+ 줄 더하기</button>
-    <p class="muted small">양은 재료 기준 단위(kg · 모)로 바꾼 전체 양이에요. 예: 깐양파 15kg 1망 → 15</p>
-    <div class="receipt-actions"><button class="btn rc-cancel" type="button">취소</button><button class="btn primary rc-save" type="button">${saveLabel}</button></div>`;
+    <p class="muted small">양은 재료 기준 단위(kg, 모)로 바꾼 전체 양이에요. 예: 양파 15kg 1망을 샀으면 양에 15를 적어요</p>
+    <div class="receipt-actions"><button class="btn rc-cancel" type="button">취소</button><button class="btn primary rc-save" type="button">${saveLabel}</button></div>
+    </div></div>`;
   const tb = box.querySelector("tbody");
   tb.onclick = (e) => { if (e.target.classList.contains("rc-del")) e.target.closest("tr").remove(); };
+  tb.oninput = (e) => {   // 양을 고치면 '재고 +○'도 같이
+    if (!e.target.classList.contains("rc-qty")) return;
+    const td = e.target.closest("td");
+    td.querySelector(".rc-stock-hint").textContent = hint(e.target.closest("tr").dataset.item, parseFloat(e.target.value), td.querySelector(".rc-unit").textContent);
+  };
   box.querySelector(".rc-add").onclick = () => {
     tb.insertAdjacentHTML("beforeend", row({}, -1));
     tb.lastElementChild.querySelector(".rc-name").focus();
@@ -2117,9 +2159,120 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
   };
 }
 
+// 저장한 영수증이 재고에 넣은 양 (서버 receipts.save → inventory.adjust 와 같은 규칙: 재료로 알아본 줄(item_id)만 기준 단위 양만큼)
+// → { added: [{name, q, unit}], skipped: [재료로 못 알아본 줄 이름] }
+function stockGain(items, list) {
+  const byId = new Map((list || []).map((i) => [i.id, i])), sum = new Map(), skipped = [];
+  for (const x of items) {
+    if (!x.raw_name || !x.amount) continue;   // 서버도 빼는 줄
+    if (x.item_id && x.qty_base) sum.set(x.item_id, (sum.get(x.item_id) || 0) + x.qty_base);
+    else skipped.push(x.raw_name);
+  }
+  const added = [...sum].map(([id, q]) => ({ name: byId.get(id)?.name || "", q, unit: byId.get(id)?.base_unit || "" })).filter((a) => a.name);
+  return { added, skipped };
+}
+function stockGainHTML({ added, skipped }) {
+  // 위: 결과 한 줄 (글자만) · 아래(못 알아본 줄이 있을 때만): 왼쪽 목록에서 줄을 누르면 오른쪽 칸에서 재료로 넣기
+  return `<div class="rc-stock">
+    <div class="rcs-head"><b class="rcs-title">${added.length ? "재고 반영 완료" : "재고에 더한 재료가 없어요"}</b>
+      <span class="rcs-gains">${added.map((a) => `<span class="rcs-g">${esc(a.name)} +${qty(a.q, a.unit)}</span>`).join("")}</span>
+      <button class="rcs-link rc-stock-open" type="button">재고 보기</button></div>
+    ${skipped.length ? `<div class="rcs-body">
+      <div class="rcs-list"><div class="rcs-list-head"><span>미인식 항목 (<b class="rcs-left">${skipped.length}</b>)</span><span>재료만 선택</span></div>
+        ${skipped.map((n) => `<button type="button" class="rcs-item" data-raw="${esc(n)}"><span>${esc(n)}</span><i aria-hidden="true">→</i></button>`).join("")}</div>
+      <div class="rcs-form"></div></div>` : ""}
+  </div>`;
+}
+
+// 영수증 이름에서 양 어림: '고추장 1kg' → 1 kg, '참기름 500ml' → 0.5 L, '계란 30구' → 30 개 (못 읽으면 1)
+function packGuess(raw) {
+  const m = String(raw).match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l|개|구)/i);
+  if (!m) return { q: 1, unit: "kg" };
+  const v = +m[1], u = m[2].toLowerCase();
+  return { g: { q: v / 1000, unit: "kg" }, ml: { q: v / 1000, unit: "L" }, l: { q: v, unit: "L" }, 개: { q: v, unit: "개" }, 구: { q: v, unit: "개" } }[u] || { q: v, unit: "kg" };
+}
+// 못 알아본 줄 [재료 고르기] → 양(· 직접 입력이면 이름 · 단위) → [넣기]: 저장한 영수증의 그 줄에 재료를 붙여 다시 저장
+// (영수증 고치기 PUT 이 바뀐 만큼 재고를 늘림 → 나중에 영수증을 지워도 재고가 맞게 빠짐)
+function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 영수증 {date, supplier, items}
+  let queue = Promise.resolve();
+  const form = box.querySelector(".rcs-form");
+  if (!form) return;
+  const opts = `${[...(list || [])].sort((a, b) => a.name.localeCompare(b.name, "ko"))
+    .map((i) => `<option value="${i.id}" data-u="${esc(i.base_unit)}">${esc(i.name)}</option>`).join("")}<option value="new" selected>직접 입력</option>`;
+  const left = () => box.querySelectorAll(".rcs-item:not(.put):not(.off)");
+  const count = () => { box.querySelector(".rcs-left").textContent = left().length; };
+  // 오른쪽 칸: 고른 줄 이름 · [재료 ▾] · 직접 입력이면 재료명 · 수량/단위 · 분류
+  const open = (item) => {
+    box.querySelectorAll(".rcs-item.on").forEach((x) => x.classList.remove("on"));
+    count();
+    if (!item) { form.innerHTML = `<p class="rcs-empty">다 골랐어요</p>`; return; }
+    item.classList.remove("off");
+    item.classList.add("on");
+    form.dataset.raw = item.dataset.raw;
+    form.innerHTML = `<div class="rcs-top"><div><small>선택된 영수증 줄</small><b>${esc(item.dataset.raw)}</b></div>
+        <select class="rcs-pick" aria-label="재료 고르기">${opts}</select></div>
+      <div class="rcs-fields"></div>
+      <div class="rcs-foot"><small class="rc-err" hidden></small><button type="button" class="rcs-link rcs-skip">제외하기</button><button type="button" class="btn primary rcs-put">재고에 넣기</button></div>`;
+    fields();
+  };
+  const fields = () => {
+    const sel = form.querySelector(".rcs-pick"), isNew = sel.value === "new", g = packGuess(form.dataset.raw), u = sel.selectedOptions[0].dataset.u;
+    form.querySelector(".rcs-fields").innerHTML = `
+      ${isNew ? `<label class="rcs-full">재료명<input class="rcs-name" maxlength="20" value="${esc(form.dataset.raw.replace(/\s*\d.*$/, "").trim())}"></label>` : ""}
+      <label>수량 / 단위<span class="rcs-qty"><input class="rcs-q" type="number" min="0" step="0.1" value="${isNew || g.unit === u ? +g.q.toFixed(3) : 1}">${isNew
+        ? `<select class="rcs-unit" aria-label="단위">${["kg", "개", "모", "L"].map((x) => `<option${x === g.unit ? " selected" : ""}>${x}</option>`).join("")}</select>` : `<em>${esc(u)}</em>`}</span></label>
+      ${isNew ? `<label>분류<select class="rcs-tab"><option value="">분류 고르기</option>${["야채", "과일", "수산물", "육류", "기타"].map((x) => `<option>${x}</option>`).join("")}</select></label>` : ""}`;
+  };
+  box.onchange = (e) => { if (e.target.closest(".rcs-pick")) fields(); };
+  box.onclick = async (e) => {
+    const item = e.target.closest(".rcs-item:not(.put)");
+    if (item) return open(item);
+    const cur = box.querySelector(".rcs-item.on");
+    if (e.target.closest(".rcs-skip")) {   // 재료 아님: 목록에서 줄 긋고 다음 줄로 (서버엔 그대로 · 다시 누르면 되살림)
+      cur.classList.add("off");
+      return open(left()[0]);
+    }
+    const btn = e.target.closest(".rcs-put");
+    if (!btn) return;
+    const sel = form.querySelector(".rcs-pick"), err = form.querySelector(".rc-err"), raw = cur.dataset.raw;
+    const q = parseFloat(form.querySelector(".rcs-q").value);
+    if (!(q > 0)) { err.textContent = "양을 0보다 크게 넣어 주세요"; err.hidden = false; return; }
+    const tab = form.querySelector(".rcs-tab")?.value;   // 직접 입력: 분류는 사장님이 꼭 고름 (재고 창 탭 · 나중에 못 바꿔서 기타로 몰래 들어가지 않게)
+    if (sel.value === "new" && !tab) { err.textContent = "분류를 골라 주세요"; err.hidden = false; return; }
+    btn.disabled = true; err.hidden = true;
+    let id = +sel.value, name = sel.selectedOptions[0].textContent, unit = sel.selectedOptions[0].dataset.u;
+    if (sel.value === "new") {   // 재고 창 '새 재료 만들기'와 같음 (같은 이름이 있으면 그걸 씀) — 재료 번호가 있어야 해서 이것만 기다림
+      try { ({ item_id: id, item: name, unit } = await sendJSON("/api/inventory/item", "POST", { name: form.querySelector(".rcs-name").value, unit: form.querySelector(".rcs-unit").value, tab })); }
+      catch (ex) { btn.disabled = false; err.textContent = ex.message; err.hidden = false; return; }
+    }
+    const line = saved.items.find((x) => x.raw_name === raw && !x.item_id);
+    if (!line) { btn.disabled = false; err.textContent = "영수증에서 이 줄을 찾지 못했어요"; err.hidden = false; return; }
+    // 화면 먼저: 목록 줄 ✓ · 위 결과 줄에 하나 더 · 다음 줄 열기 (서버 저장은 원가율을 두 번 계산해 몇 초 걸려서 뒤에서)
+    box.querySelector(".rcs-gains").insertAdjacentHTML("beforeend", `<span class="rcs-g">${esc(name)} +${qty(q, unit)}</span>`);
+    const gain = box.querySelector(".rcs-gains").lastElementChild, label = cur.querySelector("span");
+    cur.classList.add("put");
+    label.textContent = `✓ ${name} +${qty(q, unit)}`;
+    open(left()[0]);
+    const before = { item_id: line.item_id, qty_base: line.qty_base };
+    Object.assign(line, { item_id: id, qty_base: q });
+    // 방금 저장한 영수증 내용(saved)을 그대로 고쳐 보냄 (다시 불러오지 않음). 여러 개를 빨리 눌러도 차례대로 저장
+    queue = queue.then(() => sendJSON(`/api/receipt/${purchaseId}`, "PUT", saved)).then(() => loadCosts(false))   // 재료가 붙어 원가율도 바뀔 수 있음
+      .catch((ex) => {   // 실패하면 되돌림
+        Object.assign(line, before);
+        gain.remove();
+        cur.classList.remove("put");
+        label.textContent = raw;
+        count();
+        alert(`${raw}: 재고에 넣지 못했어요. ${ex.message}`);
+      });
+  };
+  open(left()[0]);
+}
+
 function renderReceiptEdit() {
+  const list = receipt.data.items_list;
   receiptEditor($("#receiptResult"), receipt.data, {
-    image: receipt.image, onCancel: resetReceipt,
+    image: receipt.image, onCancel: resetReceipt, stockHint: true,
     onSave: async (v) => {
       // 날짜를 못 읽었거나 잘못 읽었어도 그대로 저장되지 않게, 저장 전에 한 번 보여 주고 확인
       if (!(await askDate(v.date))) {
@@ -2129,7 +2282,9 @@ function renderReceiptEdit() {
       }
       const r = await sendJSON("/api/receipt/save", "POST", { image: receipt.image, mime: receipt.mime, ...v });
       resetReceipt();
-      $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 위 메뉴별 원가율이 새로 계산됐어요.</p>`;
+      $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 위 메뉴별 원가율이 새로 계산됐어요.</p>${stockGainHTML(stockGain(v.items, list))}`;
+      $("#receiptResult .rc-stock-open").onclick = openStock;
+      if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id, list, { date: v.date || r.date, supplier: v.supplier, items: v.items.map((x) => ({ ...x })) });
       renderCosts(r, true);
       loadCosts(false);
       praiseIfSaved(r.purchase_id);
@@ -2168,7 +2323,7 @@ function askDate(date) {
     <p class="praise-msg" id="dateAskTitle">영수증 날짜가 맞나요?</p>
     <p class="date-ask-day${d ? "" : " none"}">${shown}</p>
     ${d ? "" : `<p class="praise-best">이대로 저장하면 오늘 날짜로 들어가요</p>`}
-    <div class="date-ask-btns"><button class="btn" type="button" data-a="0">고칠게요</button><button class="btn primary" type="button" data-a="1">맞아요, 저장</button></div></div>`;
+    <div class="date-ask-btns"><button class="btn" type="button" data-a="0">고칠게요</button><button class="btn primary" type="button" data-a="1">저장</button></div></div>`;
   document.body.append(pop);
   pop.querySelector("[data-a='1']").focus();
   return new Promise((done) => {
@@ -2216,7 +2371,7 @@ function renderCosts(r, withChange) {
     ? `<select id="costTarget" class="cost-target" aria-label="원가율 기준">${COST_TARGETS.map((t) => `<option value="${t}"${t === T ? " selected" : ""}>${t}%</option>`).join("")}</select>`
     : `<b>${T}%</b>`;
   $("#costCard").innerHTML = `
-    <p class="cost-guide">우리 가게 원가율 기준 ${pick} <b>아래</b>면 괜찮아요.</p>
+    <p class="cost-guide">원가율 ${pick}까지 괜찮아요.</p>
     <div class="cost-cards">${r.menus.map((m) => {
       const v = m.cost_ratio_pct;
       const ch = withChange && m.change_pt
@@ -2234,18 +2389,7 @@ function renderCosts(r, withChange) {
         </dl>
         ${m.next_ratio_pct != null && Math.abs(m.next_ratio_pct - v) >= 0.5 ? `<p class="cost-next">다음 주 예상 원가율 <b>${m.next_ratio_pct}%</b> (야채 시세 예측 반영)</p>` : ""}
         ${m.high ? costPlan(m) : ""}
-        ${m.swap && !m.high ? `<div class="cost-swap">
-          <b class="swap-title">대체 재료 제안</b>
-          <div class="swap-body">
-            <div class="swap-main">
-              <p class="swap-pair"><span class="swap-from">${esc(m.swap.from)}</span><i aria-label="대신">→</i><span class="swap-to">${esc(m.swap.to)}</span></p>
-              <p class="swap-reason">💡 ${esc(m.swap.reason)}</p>
-            </div>
-            <p class="swap-calc">${esc(m.swap.from)} ${m.swap.share_pct}%를 바꾸면 1인분 <b>${won(m.swap.saving_per_serving)}</b> 아껴요 · 원가율 ${m.cost_ratio_pct}% → <b>${m.swap.new_ratio_pct}%</b> · 남는 돈 ${won(m.margin)} → <b>${won(m.swap.new_margin)}</b></p>
-            ${swapOrigin(m.swap)}${swapExtra(m.swap)}
-          </div>
-        </div>` : ""}
-      </article>`;
+      </article>`;   // 원가율이 괜찮은 메뉴에는 제안 칸을 띄우지 않음 (대체 재료는 '원가율 낮추는 방법' 안에서만)
     }).join("")}</div>
     <p class="muted small">레시피에 주재료만 들어 있어 실제보다 원가율이 조금 낮게 나와요.</p>`;
   fitCpWhat();
@@ -2268,12 +2412,6 @@ let fitCpTimer;
 addEventListener("resize", () => { clearTimeout(fitCpTimer); fitCpTimer = setTimeout(fitCpWhat, 150); });
 document.fonts?.ready.then(fitCpWhat);   // 글꼴을 다 받은 뒤 폭이 달라지면 다시 맞춤
 
-// 대체 재료 이름 바로 아래(구분선 위) 작게: 원산지 표시 변경 안내(고기). '원산지 표시 변경 필요'까지 한 줄, 설명은 다음 줄
-const swapOrigin = (s) => {
-  if (!s?.origin_notice) return "";
-  const [head, ...rest] = s.origin_notice.split(":");
-  return `<p class="swap-origin"><b>⚠ ${esc(head.trim())}</b>${rest.length ? `<span>${esc(rest.join(":").trim())}</span>` : ""}</p>`;
-};
 // 원가율 낮추는 방법 카드: '대체 재료' 칩 옆에 '⚠ 원산지 표시 변경 필요' 글자 → 마우스를 올리면(휴대폰은 누르면) 설명 말풍선 (카드 높이는 그대로)
 let cpOriginSeq = 0;
 const cpOrigin = (s) => {
@@ -2398,15 +2536,15 @@ async function openMenuEditor(menuId) {
   menuForm(menuId ? menuData.menus.find((x) => x.id === +menuId) : null);
 }
 
-function itemOptions(sel) {
-  const groups = {};
-  for (const i of menuData.items) (groups[i.category] ||= []).push(i);
-  return `<option value="">재료 선택</option>` + Object.entries(groups).map(([g, list]) => `<optgroup label="${esc(g)}">${
-    list.map((i) => `<option value="${i.id}"${i.id === sel ? " selected" : ""}>${esc(i.name)}</option>`).join("")}</optgroup>`).join("");
-}
-
+// 재료는 검색 칸 하나로 고름: 표준 재료 · 재고 재료 · 영수증 재료가 한 목록 (사장님은 어디서 온 건지 몰라도 됨)
+// 누르기만 하면 목록은 안 뜸 (목록에서만 골라야 하는 줄 알아서). 글자를 치면 칸 바로 아래에 맞는 재료가 한 줄씩 뜸 (검색창 자동완성처럼)
+// 버튼을 누르거나 이름이 딱 맞으면 숨은 칸(.mf-item)에 재료 번호를 넣음
+const flatName = (t) => String(t || "").replace(/\s/g, "");
+const itemByName = (t) => menuData.items.find((i) => flatName(i.name) === flatName(t));
 const recipeRow = (r = {}) => `<li class="mf-row" data-loss="${r.loss || 0}">
-  <select class="mf-item" aria-label="재료">${itemOptions(r.item_id)}</select>
+  <span class="mf-pick"><input class="mf-name" maxlength="40" placeholder="재료 이름을 쳐 주세요 (예: 양파)" aria-label="재료" autocomplete="off"
+    value="${esc(menuItem(r.item_id)?.name || "")}"><input type="hidden" class="mf-item" value="${r.item_id ?? ""}">
+    <ul class="mf-picks" hidden></ul></span>
   <span class="mf-amount"><input class="mf-qty" type="number" inputmode="decimal" min="0" step="any" aria-label="1인분 양"
     value="${r.qty != null ? showQty(menuItem(r.item_id), r.qty) : ""}"><span class="mf-unit"></span></span>
   <button type="button" class="mf-del" aria-label="이 재료 빼기">✕</button>
@@ -2448,16 +2586,31 @@ function menuForm(m) {
     menuCalc();
     $("#mfPrice").focus();
   });
-  $("#mfAddRow").onclick = () => { rows.insertAdjacentHTML("beforeend", recipeRow()); rows.lastElementChild.querySelector("select").focus(); menuCalc(); };
+  $("#mfAddRow").onclick = () => { rows.insertAdjacentHTML("beforeend", recipeRow()); rows.lastElementChild.querySelector(".mf-name").focus(); menuCalc(); };
+  rows.onmousedown = (e) => { if (e.target.closest("[data-pick]")) e.preventDefault(); };   // 버튼을 눌러도 글자 칸에서 커서가 안 빠지게
+  rows.addEventListener("focusout", (e) => { if (e.target.classList.contains("mf-name")) e.target.closest(".mf-row").querySelector(".mf-picks").hidden = true; });
   rows.onclick = (e) => {
+    const pick = e.target.closest("[data-pick]");
+    if (pick) {
+      const li = pick.closest(".mf-row"), it = menuItem(pick.dataset.pick);
+      li.querySelector(".mf-name").value = it.name; li.querySelector(".mf-item").value = it.id;
+      li.querySelector(".mf-picks").hidden = true;
+      menuCalc(); li.querySelector(".mf-qty").focus();
+      return;
+    }
     if (e.target.closest(".mf-del")) { e.target.closest(".mf-row").remove(); menuCalc(); }
     if (e.target.closest(".mf-setprice")) setItemPrice(e.target.closest(".mf-setprice"));
   };
-  $("#menuForm").oninput = menuCalc;
+  $("#menuForm").oninput = (e) => {
+    if (e.target.classList.contains("mf-name")) mfPicks(e.target);
+    menuCalc();
+  };
   $("#mfCancel").onclick = closeMenu;
   if (!add) $("#mfStop").onclick = () => stopMenu(m);
   $("#menuForm").onsubmit = async (e) => {
     e.preventDefault();
+    const typo = [...rows.querySelectorAll(".mf-name")].find((x) => x.value.trim() && !x.nextElementSibling.value);
+    if (typo) { $("#mfMsg").textContent = `'${typo.value.trim()}'은(는) 목록에 없는 재료예요. 검색해서 나온 이름을 골라 주세요`; $("#mfMsg").hidden = false; typo.focus(); return; }
     const recipe = [...rows.querySelectorAll(".mf-row")].map((li) => {
       const it = menuItem(li.querySelector(".mf-item").value), v = parseFloat(li.querySelector(".mf-qty").value);
       return it && v > 0 ? { item_id: it.id, qty: saveQty(it, v), raw_name: it.raw_name } : null;   // raw_name: 영수증 줄에서 가져온 재료 (저장할 때 재료가 됨)
@@ -2474,6 +2627,17 @@ function menuForm(m) {
       btn.disabled = false; btn.textContent = "저장";
     }
   };
+}
+
+function mfPicks(input) {
+  const q = flatName(input.value), it = itemByName(input.value), ul = input.closest(".mf-row").querySelector(".mf-picks");
+  input.nextElementSibling.value = it?.id ?? "";
+  const at = (i) => flatName(i.name).replace(/^\*/, "").indexOf(q);   // 친 글자로 시작하는 이름부터 ('양' → 양파가 한우 양지보다 앞)
+  const hits = q ? menuData.items.filter((i) => at(i) >= 0).sort((a, b) => (at(a) > 0) - (at(b) > 0)).slice(0, 8) : [];
+  ul.innerHTML = hits.map((i) => `<li><button type="button" data-pick="${i.id}"${i.id === it?.id ? ' class="on"' : ""}>${esc(i.name)} <small>${esc(i.unit)}</small></button></li>`).join("")
+    || `<li class="muted small">목록에 없는 재료예요. 다른 이름으로 쳐 보세요</li>`;
+  ul.hidden = !q;   // 딱 맞아도 목록은 그대로 두고 맞은 버튼만 초록 (숨기면 사라진 줄 앎). 버튼을 누르거나 칸을 벗어나면 닫힘
+  if (q) ul.scrollIntoView({ block: "nearest" });   // 아래쪽 재료 칸이면 목록이 창 밖으로 잘려서 창을 내려 보여 줌
 }
 
 // 영수증 가격이 없는 재료: 사장님이 기준 단위당 가격을 직접 넣음 → 바로 원가율에 씀 (나중에 영수증이 오면 그 값으로)
@@ -2659,9 +2823,9 @@ function payFail(msg) {
   $('#payBody [data-pay="back"]').onclick = payClose;
 }
 
-// ⓪ 구독 안내: 결제 전에 무료 · 플러스 비교 → [19,900원 결제하기]로 결제
-const PAY_FEATURES = [["시세 · 7일 예측", "✓", "✓"], ["살피 챗봇", "✓", "✓"], ["영수증 분석", "5회", "무제한"],
-  ["메뉴별 원가율", "–", "✓"], ["원가율 낮추는 방법", "–", "✓"], ["판매율 분석", "잠금", "무제한"]];
+// ⓪ 구독 안내: 결제 전에 플러스로 얻는 것(혜택 카드 넷) → [19,900원 결제하기]로 결제
+const PAY_FEATURES = [["영수증 한 장이면 끝", "재료값을 알아서 정리해요"], ["메뉴마다 남는 돈이 보여요", "한 그릇에 얼마 남는지 바로 알려요"],
+  ["원가 오르면 해결책까지", "가격, 재료, 메뉴 중 사장님이 골라요"], ["내일 몇 그릇 팔릴지", "남거나 모자라지 않게 준비해요"]];
 function payIntro(from) {
   if (!SIGNED_IN) return goLogin();
   payShow(`<div class="pay-card pay-intro">
@@ -2669,9 +2833,8 @@ function payIntro(from) {
       <img src="/static/img/salpi_wave.png" alt="" draggable="false">
       <h3>살피 플러스로 원가 걱정 끝</h3>
       <p class="pay-price">월 <b>19,900</b>원</p>
-      <table class="pay-table"><thead><tr><th>기능</th><th>무료</th><th class="plus">플러스</th></tr></thead><tbody>
-        ${PAY_FEATURES.map(([f, a, b]) => `<tr><td>${f}</td><td>${a}</td><td class="plus">${b}</td></tr>`).join("")}
-      </tbody></table>
+      <ul class="pay-ben">${PAY_FEATURES.map(([t, d]) => `<li><i aria-hidden="true">✓</i><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul>
+      <p class="pay-note">무료 체험은 첫 30일까지예요</p>
       <button class="pay-btn pay-go" type="button" data-pay="buy">19,900원 결제하기</button></div>`);
   $('#payBody [data-pay="back"]').onclick = payClose;
   $('#payBody [data-pay="buy"]').onclick = () => openPay(from);

@@ -1879,7 +1879,6 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .sk-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .sk-rows { margin: 0; padding: 0; list-style: none; }
 .sk-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border-bottom: 1px solid var(--outline-variant); }
-.sk-row.dim { opacity: .45; }
 .sk-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .sk-name b { font-size: 17px; font-weight: 700; }
 .sk-name small { font-size: 13px; color: var(--muted); }

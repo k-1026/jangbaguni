@@ -836,10 +836,10 @@ def inventory_new_item(body: NewItemIn, authorization: str | None = Header(None)
 
 
 @app.delete("/api/inventory/{item_id}")
-def inventory_remove(item_id: int, authorization: str | None = Header(None)):
-    """직접 넣은 재료 빼기 (메뉴 재료는 400)."""
+def inventory_remove(item_id: int, menu: bool = False, authorization: str | None = Header(None)):
+    """재료 빼기. 메뉴 재료는 ?menu=1 일 때만 (메뉴 레시피에서도 빠짐, 아니면 400)."""
     store = _store(authorization)
-    return _receipt_guard(lambda: _store_changed(inventory.remove(store, item_id), store))
+    return _receipt_guard(lambda: _store_changed(inventory.remove(store, item_id, menu), store))
 
 
 @app.get("/api/receipts")

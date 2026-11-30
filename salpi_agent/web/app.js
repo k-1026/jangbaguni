@@ -1776,12 +1776,12 @@ function drawStock() {
   const row = (i) => {
     const a = stockAgo(i.updated_at), menu = i.in_menu;
     const chip = menu ? `<span class="sk-chip">메뉴</span>` : `<span class="sk-chip own">직접 추가</span>`;
-    const del = s.edit && !menu ? `<button type="button" class="sk-del" data-del="${i.item_id}" aria-label="${esc(i.item)} 빼기">−</button>` : "";
+    const del = s.edit ? `<button type="button" class="sk-del" data-del="${i.item_id}" aria-label="${esc(i.item)} 빼기">−</button>` : "";
     const qty = s.edit
       ? `<span class="sk-qty-text">${stockFix(i.on_hand, i.unit)} <small>${esc(i.unit)}</small></span>`
       : `<label class="sk-qty"><input type="number" inputmode="decimal" min="0" step="${stockStep(i.unit)}" data-id="${i.item_id}"
           value="${i.on_hand === "" ? "" : stockFix(i.on_hand, i.unit)}" aria-label="${esc(i.item)} 남은 양"><small>${esc(i.unit)}</small><span class="sk-step"><button type="button" data-step="1" aria-label="늘리기" tabindex="-1">▲</button><button type="button" data-step="-1" aria-label="줄이기" tabindex="-1">▼</button></span></label>`;
-    return `<li class="sk-row${s.edit && menu ? " dim" : ""}">${del}
+    return `<li class="sk-row">${del}
       <span class="sk-name"><span><b>${esc(i.item)}</b>${chip}</span>${s.edit ? "" : `<small class="${a.old ? "old" : ""}">${a.text}</small>`}</span>${qty}</li>`;
   };
   const what = s.tab === "기타" ? "기타 재료" : s.tab;
@@ -1880,10 +1880,14 @@ $("#stockModalBody").addEventListener("click", async (e) => {
   if (b.dataset.del) {
     // 화면에서 먼저 빼고 서버는 뒤에서 (기다리면 1~2초 멈춤). 실패하면 제자리로 되돌림
     const at = s.items.findIndex((x) => x.item_id === +b.dataset.del), i = s.items[at];
+    // 메뉴 재료: 어느 메뉴에서 빠지는지 보여 주고 확인 (메뉴 레시피에서도 빠져 원가율 · 내일 필요량이 바뀜)
+    if (i.in_menu && !confirm(`${josa(i.item, "은", "는")} ${(i.menus || []).join(", ")}에 들어가는 재료예요.\n메뉴에서도 빠지고 원가율이 다시 계산돼요. 뺄까요?`)) return;
     s.items.splice(at, 1);
     s.catalog.push({ item_id: i.item_id, item: i.item, unit: i.unit, category: i.category });
     drawStock();
-    if (i.was !== null) sendJSON(`/api/inventory/${i.item_id}`, "DELETE").catch((err) => {   // 저장 전에 넣은 재료는 서버에 없음
+    if (i.was !== null) sendJSON(`/api/inventory/${i.item_id}${i.in_menu ? "?menu=1" : ""}`, "DELETE")
+      .then(() => { if (i.in_menu) { loadCosts(); loadMyItems(); loadDemand(); } })   // 메뉴 레시피가 바뀌어 원가율 · 내일 준비 다시
+      .catch((err) => {   // 저장 전에 넣은 재료는 서버에 없음
       if (stock !== s) return;   // 그새 창을 닫았다 열었으면 새 목록이 맞음
       s.items.splice(Math.min(at, s.items.length), 0, i);
       s.catalog = s.catalog.filter((c) => c.item_id !== i.item_id);

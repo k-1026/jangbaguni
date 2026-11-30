@@ -2750,6 +2750,7 @@ const PAY_FROM_KEY = "salpi_pay_from";   // 어느 잠금 칸에서 눌렀나 (�
 const PAY_GO = { receipt: ["영수증 분석하러 가기", "#receipt"], sales: ["판매율 분석 보러 가기", "#sales"], mypage: ["확인", "#my"] };
 const PAY_CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const PAY_X = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>`;
+const PAY_WAIT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6M12 17h.01"/></svg>`;
 let payPaid = false;
 const payFrom = () => { try { return sessionStorage.getItem(PAY_FROM_KEY) || "receipt"; } catch (e) { return "receipt"; } };
 const payWait = (msg) => payShow(`<div class="reading"><div class="spinner"></div><b>${msg}</b></div>`);
@@ -2792,7 +2793,33 @@ async function tossPay(o) {
 async function payConfirm(body) {
   payWait("결제를 확인하는 중이에요");
   try { payDone(await authCall("/api/subscribe/confirm", { token: readLogin()?.access_token, body })); }
-  catch (e) { payFail(e.message); }
+  catch (e) {
+    // 400 · 401 · 403 · 404 = 서버가 승인 전에 거절(금액 다름 · 토스 거절 · 로그인 만료) → 돈이 안 나감
+    // 그 밖(503 · 인터넷 끊김)은 토스 승인 뒤 저장에서 멈췄을 수 있음 → 다시 결제 대신 구독 상태를 다시 확인
+    if ([400, 401, 403, 404].includes(e.status)) payFail(e.message);
+    else payUnsure();
+  }
+}
+
+// ③ 결제 확인 중: 돈이 나갔는지 모를 때. [다시 결제하기]는 없음 (두 번 빠져나가지 않게)
+// shortcut: 원래 구독 중이던 사장님은 이번 결제가 안 됐어도 '켜져 있음'으로 보임 — 지금은 구독 중엔 결제 버튼이 없어 생기지 않음
+function payUnsure(again) {
+  payShow(`<div class="pay-card pay-result">
+      <span class="pay-icon wait">${PAY_WAIT}</span>
+      <h3>${again ? "아직 확인이 안 돼요" : "결제 확인 중이에요"}</h3>
+      <p class="pay-msg">${again ? "잠시 뒤 다시 확인해 주세요.<br>계속 안 되면 문의해 주세요." : "카드에서 돈이 나갔다면<br>구독이 켜졌는지 확인해 볼게요"}</p>
+      <button class="pay-btn" type="button" data-pay="check">구독 다시 확인하기</button>
+      <button class="pay-back" type="button" data-pay="back">돌아가기</button></div>`);
+  $('#payBody [data-pay="check"]').onclick = payRecheck;
+  $('#payBody [data-pay="back"]').onclick = payClose;
+}
+async function payRecheck() {
+  payWait("구독을 확인하는 중이에요");
+  try {
+    const s = await authCall("/api/subscribe", { method: "GET", token: readLogin()?.access_token });
+    if (s.paid) return payDone({ ...s, approved: s.payments?.[0] || { amount: s.price } });
+  } catch (e) {}
+  payUnsure(true);
 }
 
 // ① 결제 완료: 결제 금액 · 이용 기간(끝나는 날까지). 자동 결제는 없어서 다음 결제는 안 보여 줌

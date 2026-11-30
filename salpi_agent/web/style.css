@@ -1979,6 +1979,7 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .pay-icon svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .pay-icon.ok { background: #CDEBCF; color: #1E6B2A; }
 .pay-icon.fail { background: #F8D4D4; color: #A32222; }
+.pay-icon.wait { background: #FFF1CC; color: #8A5A00; }   /* 결제 확인 중 (돈이 나갔는지 모를 때) */
 .pay-result h3 { margin: 4px 0 0; font-size: 20px; font-weight: 800; }
 .pay-sum { width: 100%; margin: 6px 0 0; padding: 12px 14px; display: grid; gap: 6px; border: 1px solid var(--outline-variant); border-radius: 12px; font-size: 14px; }
 .pay-sum div { display: flex; justify-content: space-between; gap: 12px; }

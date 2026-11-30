@@ -2725,7 +2725,9 @@ $("#receiptFile").onchange = (e) => { if (e.target.files[0]) readReceipt(e.targe
 // 영수증 분석 한 달 무료 (로그인한 사장님마다, 처음 읽은 날부터 30일 — 서버 account/trial.py)
 // - 첫 화면 체험 버튼: 한 달 무료 → (시작 전) · 무료 D-n → · 끝나면 구독하기 →
 // - 다 쓰면 나의 가게 영수증 분석 칸 전체를 흐리게 하고 안내 글을 띄움 (안의 버튼은 눌리지 않게)
+let trialNow = null;   // 마지막으로 받은 무료 기간 상태 (구독 안내창 아래 한 줄에 씀)
 function setTrial(t) {
+  if (t) trialNow = t;
   const locked = !!t?.locked;
   $("#receipt").classList.toggle("locked", locked);
   $("#receiptLock").hidden = !locked;
@@ -2790,7 +2792,9 @@ async function tossPay(o) {
   } catch (e) { payFail(e.code === "USER_CANCEL" ? "결제창을 닫았어요." : e.message); }
 }
 
+let payOrder = null;   // 지금 확인 중인 주문 번호 (다시 확인할 때 이 주문이 승인됐는지 봄)
 async function payConfirm(body) {
+  payOrder = body.order_id;
   payWait("결제를 확인하는 중이에요");
   try { payDone(await authCall("/api/subscribe/confirm", { token: readLogin()?.access_token, body })); }
   catch (e) {
@@ -2802,7 +2806,6 @@ async function payConfirm(body) {
 }
 
 // ③ 결제 확인 중: 돈이 나갔는지 모를 때. [다시 결제하기]는 없음 (두 번 빠져나가지 않게)
-// shortcut: 원래 구독 중이던 사장님은 이번 결제가 안 됐어도 '켜져 있음'으로 보임 — 지금은 구독 중엔 결제 버튼이 없어 생기지 않음
 function payUnsure(again) {
   payShow(`<div class="pay-card pay-result">
       <span class="pay-icon wait">${PAY_WAIT}</span>
@@ -2817,7 +2820,9 @@ async function payRecheck() {
   payWait("구독을 확인하는 중이에요");
   try {
     const s = await authCall("/api/subscribe", { method: "GET", token: readLogin()?.access_token });
-    if (s.paid) return payDone({ ...s, approved: s.payments?.[0] || { amount: s.price } });
+    // 이번 주문이 최근 결제에 있어야 성공 (예전 결제로 구독 중이면 paid 만으로는 이번 결제가 됐는지 모름)
+    const p = (s.payments || []).find((x) => x.order_id === payOrder);
+    if (s.paid && p) return payDone({ ...s, approved: p });
   } catch (e) {}
   payUnsure(true);
 }
@@ -2854,13 +2859,16 @@ const PAY_FEATURES = [["영수증 한 장이면 끝", "재료값을 알아서 �
   ["원가 오르면 해결책까지", "가격, 재료, 메뉴 중 사장님이 골라요"], ["내일 몇 그릇 팔릴지", "남거나 모자라지 않게 준비해요"]];
 function payIntro(from) {
   if (!SIGNED_IN) return goLogin();
+  // 아래 한 줄: 무료가 끝났으면 끝났다고 · 아니면 무료 기간 안내
+  const t = trialNow || plan?.t;
+  const note = t?.locked ? "무료 체험 기간이 끝났어요" : "무료 체험은 첫 30일까지예요";
   payShow(`<div class="pay-card pay-intro">
       <button class="pay-back pay-top" type="button" data-pay="back">‹ 뒤로</button>
       <img src="/static/img/salpi_wave.png" alt="" draggable="false">
       <h3>살피 플러스로 원가 걱정 끝</h3>
       <p class="pay-price">월 <b>19,900</b>원</p>
       <ul class="pay-ben">${PAY_FEATURES.map(([t, d]) => `<li><i aria-hidden="true">✓</i><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul>
-      <p class="pay-note">무료 체험은 첫 30일까지예요</p>
+      <p class="pay-note">${note}</p>
       <button class="pay-btn pay-go" type="button" data-pay="buy">19,900원 결제하기</button></div>`);
   $('#payBody [data-pay="back"]').onclick = payClose;
   $('#payBody [data-pay="buy"]').onclick = () => openPay(from);

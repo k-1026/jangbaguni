@@ -1,0 +1,764 @@
+[
+ {
+  "file": "receipt_01.png",
+  "date": "2026-09-29",
+  "supplier": "수성 농협 하나로",
+  "total": 1128600,
+  "items": [
+   {
+    "raw_name": "돈앞다리 1kg",
+    "qty": 108,
+    "unit_price": 9800,
+    "amount": 1058400
+   },
+   {
+    "raw_name": "계란 30구",
+    "qty": 6,
+    "unit_price": 6800,
+    "amount": 40800
+   },
+   {
+    "raw_name": "고추장 3kg",
+    "qty": 2,
+    "unit_price": 14700,
+    "amount": 29400
+   }
+  ],
+  "style": "statement"
+ },
+ {
+  "file": "receipt_02.png",
+  "date": "2026-10-31",
+  "supplier": "한마음 농산",
+  "total": 1404400,
+  "items": [
+   {
+    "raw_name": "고춧가루 1kg",
+    "qty": 1,
+    "unit_price": 16200,
+    "amount": 16200
+   },
+   {
+    "raw_name": "돈앞다리 1kg",
+    "qty": 101,
+    "unit_price": 10400,
+    "amount": 1050400
+   },
+   {
+    "raw_name": "고추장 3kg",
+    "qty": 2,
+    "unit_price": 14100,
+    "amount": 28200
+   },
+   {
+    "raw_name": "국산 쌀 20kg",
+    "qty": 3,
+    "unit_price": 60900,
+    "amount": 182700
+   },
+   {
+    "raw_name": "깐양파 15kg",
+    "qty": 3,
+    "unit_price": 21100,
+    "amount": 63300
+   },
+   {
+    "raw_name": "청양고추 1kg",
+    "qty": 1,
+    "unit_price": 6600,
+    "amount": 6600
+   },
+   {
+    "raw_name": "깐마늘 1kg",
+    "qty": 6,
+    "unit_price": 9500,
+    "amount": 57000
+   }
+  ],
+  "style": "mart"
+ },
+ {
+  "file": "receipt_03.png",
+  "date": "2026-11-03",
+  "supplier": "수성 농협 하나로",
+  "total": 460600,
+  "items": [
+   {
+    "raw_name": "계란 30구",
+    "qty": 4,
+    "unit_price": 6500,
+    "amount": 26000
+   },
+   {
+    "raw_name": "포기김치 10kg",
+    "qty": 10,
+    "unit_price": 32100,
+    "amount": 321000
+   },
+   {
+    "raw_name": "고추장 3kg",
+    "qty": 3,
+    "unit_price": 15400,
+    "amount": 46200
+   },
+   {
+    "raw_name": "대파 1단",
+    "qty": 2,
+    "unit_price": 3000,
+    "amount": 6000
+   },
+   {
+    "raw_name": "청양고추 1kg",
+    "qty": 1,
+    "unit_price": 7200,
+    "amount": 7200
+   },
+   {
+    "raw_name": "사각어묵 1kg",
+    "qty": 2,
+    "unit_price": 5800,
+    "amount": 11600
+   },
+   {
+    "raw_name": "된장 3kg",
+    "qty": 3,
+    "unit_price": 14200,
+    "amount": 42600
+   }
+  ],
+  "style": "handwritten"
+ },
+ {
+  "file": "receipt_04.png",
+  "date": "2026-10-31",
+  "supplier": "대구 북부 청과",
+  "total": 381400,
+  "items": [
+   {
+    "raw_name": "계란 30구",
+    "qty": 8,
+    "unit_price": 6200,
+    "amount": 49600
+   },
+   {
+    "raw_name": "된장 3kg",
+    "qty": 1,
+    "unit_price": 11800,
+    "amount": 11800
+   },
+   {
+    "raw_name": "포기김치 10kg",
+    "qty": 8,
+    "unit_price": 36300,
+    "amount": 290400
+   },
+   {
+    "raw_name": "고추장 3kg",
+    "qty": 2,
+    "unit_price": 14800,
+    "amount": 29600
+   }
+  ],
+  "style": "photo"
+ },
+ {
+  "file": "receipt_05.png",
+  "date": "2026-11-01",
+  "supplier": "수성 농협 하나로",
+  "total": 523600,
+  "items": [
+   {
+    "raw_name": "사각어묵 1kg",
+    "qty": 6,
+    "unit_price": 6700,
+    "amount": 40200
+   },
+   {
+    "raw_name": "돈앞다리 1kg",
+    "qty": 32,
+    "unit_price": 9600,
+    "amount": 307200
+   },
+   {
+    "raw_name": "고춧가루 1kg",
+    "qty": 4,
+    "unit_price": 16800,
+    "amount": 67200
+   },
+   {
+    "raw_name": "깐양파 15kg",
+    "qty": 3,
+    "unit_price": 25100,
+    "amount": 75300
+   },
+   {
+    "raw_name": "된장 3kg",
+    "qty": 1,
+    "unit_price": 13700,
+    "amount": 13700
+   },
+   {
+    "raw_name": "감자 10kg",
+    "qty": 1,
+    "unit_price": 20000,
+    "amount": 20000
+   }
+  ],
+  "style": "statement"
+ },
+ {
+  "file": "receipt_06.png",
+  "date": "2026-10-18",
+  "supplier": "대구 북부 청과",
+  "total": 127900,
+  "items": [
+   {
+    "raw_name": "깐마늘 1kg",
+    "qty": 5,
+    "unit_price": 9900,
+    "amount": 49500
+   },
+   {
+    "raw_name": "된장 3kg",
+    "qty": 3,
+    "unit_price": 13600,
+    "amount": 40800
+   },
+   {
+    "raw_name": "감자 10kg",
+    "qty": 2,
+    "unit_price": 18800,
+    "amount": 37600
+   }
+  ],
+  "style": "mart"
+ },
+ {
+  "file": "receipt_07.png",
+  "date": "2026-09-08",
+  "supplier": "대구 북부 청과",
+  "total": 113700,
+  "items": [
+   {
+    "raw_name": "대파 1단",
+    "qty": 6,
+    "unit_price": 2900,
+    "amount": 17400
+   },
+   {
+    "raw_name": "된장 3kg",
+    "qty": 3,
+    "unit_price": 14100,
+    "amount": 42300
+   },
+   {
+    "raw_name": "깐마늘 1kg",
+    "qty": 5,
+    "unit_price": 10800,
+    "amount": 54000
+   }
+  ],
+  "style": "handwritten"
+ },
+ {
+  "file": "receipt_08.png",
+  "date": "2026-09-14",
+  "supplier": "서문 정육점",
+  "total": 136400,
+  "items": [
+   {
+    "raw_name": "계란 30구",
+    "qty": 7,
+    "unit_price": 6800,
+    "amount": 47600
+   },
+   {
+    "raw_name": "고춧가루 1kg",
+    "qty": 4,
+    "unit_price": 16600,
+    "amount": 66400
+   },
+   {
+    "raw_name": "대파 1단",
+    "qty": 8,
+    "unit_price": 2800,
+    "amount": 22400
+   }
+  ],
+  "style": "photo"
+ },
+ {
+  "file": "receipt_09.png",
+  "date": "2026-10-11",
+  "supplier": "동네 식자재 도매상",
+  "total": 164100,
+  "items": [
+   {
+    "raw_name": "국산 쌀 20kg",
+    "qty": 1,
+    "unit_price": 57900,
+    "amount": 57900
+   },
+   {
+    "raw_name": "식용유 18L",
+    "qty": 1,
+    "unit_price": 46600,
+    "amount": 46600
+   },
+   {
+    "raw_name": "애호박 1개",
+    "qty": 20,
+    "unit_price": 1500,
+    "amount": 30000
+   },
+   {
+    "raw_name": "대파 1단",
+    "qty": 8,
+    "unit_price": 3700,
+    "amount": 29600
+   }
+  ],
+  "style": "statement"
+ },
+ {
+  "file": "receipt_10.png",
+  "date": "2026-09-24",
+  "supplier": "달성 유통",
+  "total": 206600,
+  "items": [
+   {
+    "raw_name": "고춧가루 1kg",
+    "qty": 4,
+    "unit_price": 16200,
+    "amount": 64800
+   },
+   {
+    "raw_name": "포기김치 10kg",
+    "qty": 1,
+    "unit_price": 36200,
+    "amount": 36200
+   },
+   {
+    "raw_name": "고추장 3kg",
+    "qty": 3,
+    "unit_price": 14900,
+    "amount": 44700
+   },
+   {
+    "raw_name": "깐마늘 1kg",
+    "qty": 7,
+    "unit_price": 8700,
+    "amount": 60900
+   }
+  ],
+  "style": "mart"
+ },
+ {
+  "file": "receipt_11.png",
+  "date": "2026-09-12",
+  "supplier": "서문 정육점",
+  "total": 697100,
+  "items": [
+   {
+    "raw_name": "사각어묵 1kg",
+    "qty": 4,
+    "unit_price": 6300,
+    "amount": 25200
+   },
+   {
+    "raw_name": "애호박 1개",
+    "qty": 23,
+    "unit_price": 1500,
+    "amount": 34500
+   },
+   {
+    "raw_name": "청양고추 1kg",
+    "qty": 2,
+    "unit_price": 6600,
+    "amount": 13200
+   },
+   {
+    "raw_name": "대파 1단",
+    "qty": 4,
+    "unit_price": 3100,
+    "amount": 12400
+   },
+   {
+    "raw_name": "포기김치 10kg",
+    "qty": 12,
+    "unit_price": 32100,
+    "amount": 385200
+   },
+   {
+    "raw_name": "돈앞다리 1kg",
+    "qty": 22,
+    "unit_price": 10300,
+    "amount": 226600
+   }
+  ],
+  "style": "handwritten"
+ },
+ {
+  "file": "receipt_12.png",
+  "date": "2026-11-14",
+  "supplier": "수성 농협 하나로",
+  "total": 162700,
+  "items": [
+   {
+    "raw_name": "깐마늘 1kg",
+    "qty": 8,
+    "unit_price": 10600,
+    "amount": 84800
+   },
+   {
+    "raw_name": "감자 10kg",
+    "qty": 1,
+    "unit_price": 15400,
+    "amount": 15400
+   },
+   {
+    "raw_name": "식용유 18L",
+    "qty": 1,
+    "unit_price": 47800,
+    "amount": 47800
+   },
+   {
+    "raw_name": "고추장 3kg",
+    "qty": 1,
+    "unit_price": 14700,
+    "amount": 14700
+   }
+  ],
+  "style": "photo"
+ },
+ {
+  "file": "receipt_13.png",
+  "date": "2026-09-30",
+  "supplier": "수성 농협 하나로",
+  "total": 195900,
+  "items": [
+   {
+    "raw_name": "국산 쌀 20kg",
+    "qty": 1,
+    "unit_price": 56700,
+    "amount": 56700
+   },
+   {
+    "raw_name": "애호박 1개",
+    "qty": 12,
+    "unit_price": 1800,
+    "amount": 21600
+   },
+   {
+    "raw_name": "깐마늘 1kg",
+    "qty": 6,
+    "unit_price": 8600,
+    "amount": 51600
+   },
+   {
+    "raw_name": "청양고추 1kg",
+    "qty": 4,
+    "unit_price": 10000,
+    "amount": 40000
+   },
+   {
+    "raw_name": "계란 30구",
+    "qty": 4,
+    "unit_price": 6500,
+    "amount": 26000
+   }
+  ],
+  "style": "statement"
+ },
+ {
+  "file": "receipt_14.png",
+  "date": "2026-09-23",
+  "supplier": "동네 식자재 도매상",
+  "total": 165700,
+  "items": [
+   {
+    "raw_name": "사각어묵 1kg",
+    "qty": 4,
+    "unit_price": 6500,
+    "amount": 26000
+   },
+   {
+    "raw_name": "계란 30구",
+    "qty": 7,
+    "unit_price": 7300,
+    "amount": 51100
+   },
+   {
+    "raw_name": "깐양파 15kg",
+    "qty": 1,
+    "unit_price": 22000,
+    "amount": 22000
+   },
+   {
+    "raw_name": "깐마늘 1kg",
+    "qty": 3,
+    "unit_price": 11300,
+    "amount": 33900
+   },
+   {
+    "raw_name": "청양고추 1kg",
+    "qty": 3,
+    "unit_price": 10900,
+    "amount": 32700
+   }
+  ],
+  "style": "mart"
+ },
+ {
+  "file": "receipt_15.png",
+  "date": "2026-11-05",
+  "supplier": "달성 유통",
+  "total": 237200,
+  "items": [
+   {
+    "raw_name": "국산 쌀 20kg",
+    "qty": 1,
+    "unit_price": 56600,
+    "amount": 56600
+   },
+   {
+    "raw_name": "대파 1단",
+    "qty": 9,
+    "unit_price": 3200,
+    "amount": 28800
+   },
+   {
+    "raw_name": "감자 10kg",
+    "qty": 3,
+    "unit_price": 19500,
+    "amount": 58500
+   },
+   {
+    "raw_name": "고추장 3kg",
+    "qty": 1,
+    "unit_price": 15700,
+    "amount": 15700
+   },
+   {
+    "raw_name": "애호박 1개",
+    "qty": 24,
+    "unit_price": 1400,
+    "amount": 33600
+   },
+   {
+    "raw_name": "깐마늘 1kg",
+    "qty": 5,
+    "unit_price": 8800,
+    "amount": 44000
+   }
+  ],
+  "style": "handwritten"
+ },
+ {
+  "file": "receipt_16.png",
+  "date": "2026-10-13",
+  "supplier": "동네 식자재 도매상",
+  "total": 307200,
+  "items": [
+   {
+    "raw_name": "청양고추 1kg",
+    "qty": 3,
+    "unit_price": 10300,
+    "amount": 30900
+   },
+   {
+    "raw_name": "국산두부 1모",
+    "qty": 189,
+    "unit_price": 1300,
+    "amount": 245700
+   },
+   {
+    "raw_name": "깐마늘 1kg",
+    "qty": 3,
+    "unit_price": 10200,
+    "amount": 30600
+   }
+  ],
+  "style": "photo"
+ },
+ {
+  "file": "receipt_17.png",
+  "date": "2026-09-11",
+  "supplier": "행복 반찬재료",
+  "total": 910000,
+  "items": [
+   {
+    "raw_name": "식용유 18L",
+    "qty": 2,
+    "unit_price": 42200,
+    "amount": 84400
+   },
+   {
+    "raw_name": "된장 3kg",
+    "qty": 3,
+    "unit_price": 13100,
+    "amount": 39300
+   },
+   {
+    "raw_name": "청양고추 1kg",
+    "qty": 4,
+    "unit_price": 10900,
+    "amount": 43600
+   },
+   {
+    "raw_name": "고춧가루 1kg",
+    "qty": 3,
+    "unit_price": 18500,
+    "amount": 55500
+   },
+   {
+    "raw_name": "대파 1단",
+    "qty": 5,
+    "unit_price": 2800,
+    "amount": 14000
+   },
+   {
+    "raw_name": "돈앞다리 1kg",
+    "qty": 47,
+    "unit_price": 10200,
+    "amount": 479400
+   },
+   {
+    "raw_name": "포기김치 10kg",
+    "qty": 6,
+    "unit_price": 32300,
+    "amount": 193800
+   }
+  ],
+  "style": "statement"
+ },
+ {
+  "file": "receipt_18.png",
+  "date": "2026-09-19",
+  "supplier": "한마음 농산",
+  "total": 239300,
+  "items": [
+   {
+    "raw_name": "된장 3kg",
+    "qty": 2,
+    "unit_price": 12300,
+    "amount": 24600
+   },
+   {
+    "raw_name": "국산두부 1모",
+    "qty": 43,
+    "unit_price": 1200,
+    "amount": 51600
+   },
+   {
+    "raw_name": "고추장 3kg",
+    "qty": 2,
+    "unit_price": 16400,
+    "amount": 32800
+   },
+   {
+    "raw_name": "깐양파 15kg",
+    "qty": 3,
+    "unit_price": 19100,
+    "amount": 57300
+   },
+   {
+    "raw_name": "청양고추 1kg",
+    "qty": 2,
+    "unit_price": 8900,
+    "amount": 17800
+   },
+   {
+    "raw_name": "깐마늘 1kg",
+    "qty": 3,
+    "unit_price": 9600,
+    "amount": 28800
+   },
+   {
+    "raw_name": "사각어묵 1kg",
+    "qty": 4,
+    "unit_price": 6600,
+    "amount": 26400
+   }
+  ],
+  "style": "mart"
+ },
+ {
+  "file": "receipt_19.png",
+  "date": "2026-11-01",
+  "supplier": "서문 정육점",
+  "total": 392800,
+  "items": [
+   {
+    "raw_name": "포기김치 10kg",
+    "qty": 5,
+    "unit_price": 33900,
+    "amount": 169500
+   },
+   {
+    "raw_name": "대파 1단",
+    "qty": 5,
+    "unit_price": 3800,
+    "amount": 19000
+   },
+   {
+    "raw_name": "식용유 18L",
+    "qty": 1,
+    "unit_price": 47100,
+    "amount": 47100
+   },
+   {
+    "raw_name": "애호박 1개",
+    "qty": 20,
+    "unit_price": 2100,
+    "amount": 42000
+   },
+   {
+    "raw_name": "고춧가루 1kg",
+    "qty": 2,
+    "unit_price": 19900,
+    "amount": 39800
+   },
+   {
+    "raw_name": "고추장 3kg",
+    "qty": 3,
+    "unit_price": 16000,
+    "amount": 48000
+   },
+   {
+    "raw_name": "된장 3kg",
+    "qty": 2,
+    "unit_price": 13700,
+    "amount": 27400
+   }
+  ],
+  "style": "handwritten"
+ },
+ {
+  "file": "receipt_20.png",
+  "date": "2026-10-26",
+  "supplier": "서문 정육점",
+  "total": 132800,
+  "items": [
+   {
+    "raw_name": "계란 30구",
+    "qty": 6,
+    "unit_price": 7500,
+    "amount": 45000
+   },
+   {
+    "raw_name": "대파 1단",
+    "qty": 9,
+    "unit_price": 3300,
+    "amount": 29700
+   },
+   {
+    "raw_name": "국산 쌀 20kg",
+    "qty": 1,
+    "unit_price": 58100,
+    "amount": 58100
+   }
+  ],
+  "style": "photo"
+ }
+]

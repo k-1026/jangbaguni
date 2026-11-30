@@ -4,6 +4,7 @@
 - PUT  /api/sales                  : {date, items: [{menu_id, hall, delivery}]} 저장 → 내일 준비 · 원가율이 다시 계산됨
 - 하루 판매를 올리면 판매율 분석 1회 (account/trial.py feature=sales, 같은 날짜를 고쳐 올리면 다시 세지 않음)
 - 빈칸(None)은 '안 넣음' → 그 칸은 건드리지 않음. 0은 '안 팔림'으로 저장
+- 오늘(영업일) 판매를 저장하면 그릇 수 × 레시피 양(손질 손실 포함)만큼 재고를 줄임 (고치면 바뀐 만큼만, 지난 날짜는 재고 그대로)
 - 지금은 시연 가게 한 곳 (영수증 · 메뉴와 같음, supabase_db.DEMO_STORE)
 - 영업시간(stores.open_time · close_time): 마감이 자정을 넘기면(11:00 ~ 02:00) 새벽 마감 전까지는 전날을 '오늘'로 봄
   PUT /api/sales/hours {open, close} 로 저장
@@ -12,7 +13,8 @@ import re
 from datetime import date, datetime, time, timedelta, timezone
 
 from sources import supabase_db as db
-from sources.data_sources import ApiError
+from sources.data_sources import ApiError, ApiKeyMissing
+from store import inventory
 
 KST = timezone(timedelta(hours=9))
 MAX_QTY = 2000          # 한 메뉴 하루 최대 그릇 수
@@ -127,6 +129,35 @@ def save(store_id, body):
                 rows.append({"store_id": store_id, "menu_id": mid, "sale_date": d.isoformat(), "channel": channel, "qty": q})
     if not rows:
         raise ValueError("그릇 수를 하나 이상 넣어 주세요")
-    before = db.select("sales_daily", store_id=f"eq.{store_id}", sale_date=f"eq.{d.isoformat()}", select="menu_id", limit="1")
+    old = db.select("sales_daily", store_id=f"eq.{store_id}", sale_date=f"eq.{d.isoformat()}", select="menu_id,channel,qty")
     db.upsert("sales_daily", rows, "store_id,menu_id,sale_date,channel")
-    return {**day(store_id, d.isoformat()), "new": not before, "saved_rows": len(rows)}
+    if d == _today(store_id):   # 오늘(영업일) 판매만 재고를 줄임. 지난 날짜는 예측용 기록만 (spec F11 · F18)
+        _use_stock(store_id, rows, {(r["menu_id"], r["channel"]): r["qty"] for r in old})
+    return {**day(store_id, d.isoformat()), "new": not old, "saved_rows": len(rows)}
+
+
+def stock_use(rows, old, recipes):
+    """판매 줄 · 저장 전 그릇 수 · 레시피 → {item_id: 줄일 양}. 같은 날짜를 고치면 바뀐 그릇 수만큼만 (줄이면 되돌림)."""
+    out = {}
+    for r in rows:
+        bowls = r["qty"] - (old.get((r["menu_id"], r["channel"])) or 0)
+        for x in recipes.get(r["menu_id"], []):
+            need = bowls * float(x["qty_per_serving"]) / (1 - float(x["loss_rate"] or 0))   # 손질 손실 포함
+            out[x["item_id"]] = out.get(x["item_id"], 0) - need
+    return out
+
+
+assert stock_use([{"menu_id": 1, "channel": "홀", "qty": 5}], {(1, "홀"): 3},
+                 {1: [{"item_id": 7, "qty_per_serving": 0.1, "loss_rate": 0.5}]}) == {7: -0.4}   # 2그릇 더 × 0.1 ÷ 0.5
+
+
+def _use_stock(store_id, rows, old):
+    """재고 저장이 실패해도 판매 기록은 그대로 (재고는 화면에서 고칠 수 있음)."""
+    try:
+        ids = ",".join(str(m) for m in {r["menu_id"] for r in rows})
+        recipes = {}
+        for x in db.select("recipe_items", menu_id=f"in.({ids})", select="menu_id,item_id,qty_per_serving,loss_rate"):
+            recipes.setdefault(x["menu_id"], []).append(x)
+        inventory.adjust(store_id, stock_use(rows, old, recipes))
+    except (ApiError, ApiKeyMissing) as e:
+        print(f"판매 재고 반영 실패: {e}")

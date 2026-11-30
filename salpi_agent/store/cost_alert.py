@@ -10,7 +10,7 @@
   내려옴     어제는 40% 이상(지금 또는 다음 주)이었는데 오늘은 둘 다 아래
 - 문장은 살피 말투로 '정보 1개 + 행동 1개' (schema.sql alerts.message). 숫자는 모두 원가율 계산(receipts.cost_report) 결과
 - 행동: 바꿀 재료가 있으면 "○ 절반을 △로 바꾸면 …" (대체 재료), 없으면 판매가 제안 → 그것도 없으면 "영수증 단가를 확인"
-- 만든 알림은 Supabase alerts(kind='원가율')에 남김 → 화면(GET /api/cost-alerts) · 아침 앱 · 카카오톡 알림이 읽음
+- 만든 알림은 Supabase alerts(kind='원가율')에 남김 → 화면 위쪽 종(GET /api/cost-alerts)에만 (아침 카톡 · 앱 알림은 고른 기준을 넘은 메뉴 목록만)
 - 어제 계산이 없으면(처음) 지금 40% 이상 · 다음 주 40% 이상인 메뉴를 알림
 """
 import json
@@ -138,10 +138,3 @@ def recent(store_id=db.DEMO_STORE, days=7):
                      select="id,message,sent_at,clicked_at", order="sent_at.desc,id.desc", limit="30")
     return {"days": days, "alerts": rows}
 
-
-def today_messages(store_id):
-    """오늘 만든 원가율 알림 문장들 (아침 앱 · 카카오톡 알림에 붙임)."""
-    start = datetime.combine(_today(), datetime.min.time(), KST).isoformat()
-    rows = db.select("alerts", store_id=f"eq.{store_id}", kind="eq.원가율", sent_at=f"gte.{start}",
-                     select="message", order="id")
-    return [r["message"] for r in rows]

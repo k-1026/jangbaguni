@@ -3112,8 +3112,13 @@ function edgeAt(e) {
 let rs = null;
 chatEl.addEventListener("pointermove", (e) => {
   if (rs) {
-    const dx = e.clientX - rs.x, dy = e.clientY - rs.y;
+    let dx = e.clientX - rs.x, dy = e.clientY - rs.y;
     let { left, top, width, height } = rs.box;
+    if (rs.fab) {   // 창 + 살피를 한 덩어리로: 둘 중 하나라도 화면 끝에 닿으면 같이 멈춤 (따로 멈추면 창이 살피를 덮어 살피가 사라져 보임)
+      const f = rs.fab, W = window.innerWidth, H = window.innerHeight;
+      dx = Math.max(-Math.min(left, f.left), Math.min(W - Math.max(left + width, f.right), dx));
+      dy = Math.max(-Math.min(top, f.top - 64), Math.min(H - Math.max(top + height, f.bottom), dy));   // 64: placeFab 살피 위쪽 한계
+    }
     if (rs.dir.includes("e")) width += dx;
     if (rs.dir.includes("s")) height += dy;
     if (rs.dir.includes("w")) { width -= dx; left += dx; }

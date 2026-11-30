@@ -2073,7 +2073,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
   const hint = (id, q, unit) => (!stockHint ? "" : !id ? "저장 후 재료 선택" : q > 0 ? `재고 +${+(+q).toFixed(3)}${unit}` : "");
   const row = (x, i) => `<tr data-i="${i}" data-item="${x.item_id ?? ""}">
         <td><input class="rc-name" value="${esc(x.raw_name || "")}" aria-label="품목"></td>
-        <td class="qty-cell"><input class="rc-qty" type="number" step="0.1" min="0" value="${x.qty_base ?? ""}" aria-label="양"><span class="rc-unit">${esc(x.base_unit || "")}</span>
+        <td class="qty-cell"><input class="rc-qty" type="number" step="0.1" min="0" value="${x.qty_base ?? ""}" aria-label="양"${stockHint && !x.item_id ? " hidden" : ""}><span class="rc-unit">${esc(x.base_unit || "")}</span>
           <small class="rc-stock-hint${x.item_id ? "" : " muted"}">${hint(x.item_id, x.qty_base, x.base_unit || "")}</small></td>
         <td><input class="rc-amount" type="number" min="0" value="${x.amount ?? ""}" aria-label="금액"></td>
         <td><button class="rc-del" type="button" title="이 줄 빼기">×</button></td></tr>`;

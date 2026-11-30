@@ -737,8 +737,9 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .receipt-meta input { display: block; border: 1px solid var(--outline); border-radius: 8px; padding: 6px 8px; font: inherit; }
 .edit-table input, .edit-table select { width: 100%; border: 1px solid var(--outline); border-radius: 6px; padding: 5px 6px; font: inherit; font-size: 13px; background: #fff; }
 .receipt-meta input:focus, .edit-table input:focus, .edit-table select:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
-.edit-table td { color: var(--ink); padding: 4px; }
-.edit-table .qty-cell { display: flex; align-items: center; gap: 4px; } .edit-table .qty-cell input { width: 70px; }
+.edit-table td { color: var(--ink); padding: 8px 4px; vertical-align: middle; }   /* 구분선이 입력 칸에 붙어 밑줄처럼 보이지 않게 위아래 여백을 같게 */
+.edit-table .qty-cell { white-space: nowrap; text-align: left; }   /* flex 로 두면 이 칸만 표 칸이 아니게 돼 구분선이 옆 칸과 어긋남 → 표 칸 그대로, 안쪽만 한 줄 */
+.edit-table .qty-cell input { width: 70px; vertical-align: middle; } .edit-table .qty-cell .rc-unit, .edit-table .qty-cell .rc-stock-hint { margin-left: 4px; vertical-align: middle; }
 .edit-table .rc-stock-hint { font-size: 12px; font-weight: 700; color: var(--primary); white-space: nowrap; }   /* 새 영수증 줄마다 '재고 +○' 미리 보기 */
 .edit-table .rc-stock-hint.muted { font-weight: 400; color: var(--muted); }   /* 못 알아본 줄: '저장 후 재료 선택' */
 .rc-stock { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--primary-container); font-size: 14px; }   /* 저장 뒤 재고에 더한 양: 한 줄 */

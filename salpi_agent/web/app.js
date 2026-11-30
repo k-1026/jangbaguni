@@ -966,11 +966,11 @@ async function itemScoreLine(name) {
   try { s = (await getJSON("/api/forecast-score?weeks=4")).items?.[name]; } catch (e) { return; }
   const box = $("#itemHead > div");   // 맨 위 재료 이름 바로 아래 (비어 있던 자리)
   if (!s || !box) return;
-  const p = s.direction_hit_pct;
-  const text = s.n < SCORE_MIN ? "정확한 예측을 위한 횟수가 부족해요"
-    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}살피 예측률 ${p}%`
-    : `<b>살피 예측률 ${p}%</b>`;
-  box.insertAdjacentHTML("beforeend", `<p class="item-score${s.n < SCORE_MIN || p < 50 ? " muted" : ""}">${text}</p>`);
+  const p = s.up_down_hit_pct, few = !(s.up_down_n >= SCORE_MIN);
+  const text = few ? "정확한 예측을 위한 횟수가 부족해요"
+    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}방향 정답률 ${p}%`
+    : `<b>방향 정답률 ${p}%</b>${SEP}오를 / 내릴 · ${s.up_down_n}번 중 ${scoreHits(s)}번`;
+  box.insertAdjacentHTML("beforeend", `<p class="item-score${few || p < 50 ? " muted" : ""}">${text}</p>`);
 }
 
 // 육류 · 수산물 재료 페이지: 대시보드(4주 그래프) · 시세판(조사일별 증감) · 한 달 시세 위치. 예측 칸은 없다는 안내
@@ -2941,22 +2941,23 @@ $("#martAll").onclick = () => {
 
 // ---------------------------------------------------------------
 // 살피 예측률: 지난 4주 화면 예측을 7일 뒤 실제 시세와 비교해 맞춘 비율 (/api/forecast-score?weeks=4, 재료 페이지와 같은 기간 — 7일이면 품목당 5번뿐이라 한 번에 20%씩 흔들림)
-// 맞춤 = 오를지 · 비슷할지 · 내릴지(±2%) 방향을 맞힘. 품목은 예측 3번 이상만 (적으면 0% · 100%로 들쭉날쭉)
+// 11/30 대표 숫자 두 개 (모두 전부 채점 · 찍기와 나란히): 범위 적중 = 실제가 살피가 말한 범위 안 · 방향 정답률 = 오를 / 내릴
+// 큰 숫자는 최근 1년 시험(학습 때 안 본 기간, 서버 test), 아래 줄은 실전 채점(최근 4주). 품목별 묶음은 실전 방향 정답률, 3번 이상만
 // ---------------------------------------------------------------
 const SCORE_KINDS = ["야채", "과일", "육류", "수산물"];   // 탭 순서 (그 밖의 종류가 오면 뒤에 붙임)
 const SCORE_MIN = 3;
 let score = null, scoreKind = "전체", scoreOpen = true;   // 처음엔 펼친 채로, 다 본 뒤 접기
-const scoreHits = (s) => Math.round((s.n * s.direction_hit_pct) / 100);
+const scoreHits = (s) => Math.round((s.up_down_n * s.up_down_hit_pct) / 100);
 const scoreTier = (p) => (p >= 70 ? "good" : p >= 50 ? "mid" : "low");   // 사장님이 이 품목 예측을 얼마나 믿어도 되는지
 const SCORE_GROUPS = [["good", "예측 정확", "70% 이상"], ["mid", "예측 안정", "50~70%"], ["low", "예측 성장 중", "50% 아래"]];
 const scoreKinds = () => [...SCORE_KINDS, ...Object.keys(score.kinds).filter((k) => !SCORE_KINDS.includes(k))].filter((k) => score.kinds[k]?.n);
 const scoreFold = new Set(["good", "mid", "low"]);   // 재료 목록을 접은 묶음 — 처음엔 카드만 보이고 누르면 재료 이름
 // 펼치면: 묶음 카드 3개 나란히 (위 = 큰 묶음 이름 · 개수 · 기준, 누르면 그 아래 재료 목록 접기 · 펼치기)
 function scoreDetail(few) {
-  const shown = Object.entries(score.items).filter(([, v]) => (scoreKind === "전체" || v.kind === scoreKind) && v.n >= SCORE_MIN)
-    .sort((a, b) => b[1].direction_hit_pct - a[1].direction_hit_pct || b[1].n - a[1].n || a[0].localeCompare(b[0], "ko"));
+  const shown = Object.entries(score.items).filter(([, v]) => (scoreKind === "전체" || v.kind === scoreKind) && v.up_down_n >= SCORE_MIN)
+    .sort((a, b) => b[1].up_down_hit_pct - a[1].up_down_hit_pct || b[1].up_down_n - a[1].up_down_n || a[0].localeCompare(b[0], "ko"));
   const cards = SCORE_GROUPS.map(([tier, name, range]) => {
-    const g = shown.filter(([, v]) => scoreTier(v.direction_hit_pct) === tier);
+    const g = shown.filter(([, v]) => scoreTier(v.up_down_hit_pct) === tier);
     const open = !scoreFold.has(tier);
     // 해당 재료가 없으면 제목만 흐리게 (누를 것 없음)
     if (!g.length) return `<div class="score-group ${tier} empty"><div class="score-group-head"><b>${name}</b><small>${range}</small></div></div>`;
@@ -2965,7 +2966,7 @@ function scoreDetail(few) {
         <b>${name}</b><span class="score-count">${g.length}개</span><small>${range}</small>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       ${open ? `<div class="score-names" id="scoreNames-${tier}">${g.map(([item, v]) =>
-        `<a href="/?item=${encodeURIComponent(item)}" title="예측률 ${v.direction_hit_pct}% (${v.n}번 예측해서 ${scoreHits(v)}번 맞혔어요)"><span>${esc(item)}</span></a>`).join("")}</div>` : ""}
+        `<a href="/?item=${encodeURIComponent(item)}" title="방향 정답률 ${v.up_down_hit_pct}% (${v.up_down_n}번 예측해서 ${scoreHits(v)}번 맞혔어요)"><span>${esc(item)}</span></a>`).join("")}</div>` : ""}
     </div>`;
   }).join("");
   return `<div class="score-detail" id="scoreDetail">
@@ -2973,12 +2974,15 @@ function scoreDetail(few) {
     ${few ? `<p class="score-foot">예측 ${SCORE_MIN}번 미만 ${few}개는 정확한 예측을 위한 횟수가 부족해요</p>` : ""}
   </div>`;
 }
-// 채점 기준 문구: 야채 · 과일은 11/26부터 '다음 주 평균' 모델 (서버 week_kinds), 육류 · 수산물은 '7일 뒤'
-function scoreBasis(label) {
-  const wk = score.week_kinds || [];
-  if (label !== "전체") return wk.includes(label) ? "다음 주 평균 가격 방향 적중률" : "7일 뒤 가격 방향 적중률";
-  return wk.length ? `가격 방향 적중률 (${wk.join(" · ")}는 다음 주 평균)` : "7일 뒤 가격 방향 적중률";
+// 최근 1년 시험 성적: 전체 = 야채 · 과일을 건수로 가중 평균, 육류 · 수산물(고정 공식)은 시험 성적 없음 → 실전 숫자만
+function scoreTest(label) {
+  const t = score.test || {};
+  const parts = label === "전체" ? Object.values(t) : t[label] ? [t[label]] : [];
+  if (!parts.length) return null;
+  const n = parts.reduce((a, x) => a + x.n, 0), avg = (k) => Math.round(parts.reduce((a, x) => a + x[k] * x.n, 0) / n * 10) / 10;
+  return { n, range: avg("range_hit_pct"), rangeGuess: avg("range_guess_pct"), half: avg("range_half_pct"), ud: avg("up_down_hit_pct"), udGuess: avg("up_down_guess_pct") };
 }
+const pctOr = (v) => (v == null ? "—" : `${v}%`);
 function renderScore() {
   const a = score.all;
   if (!a?.n) { $("#scoreCard").innerHTML = `<p class="muted">아직 채점한 예측이 없어요. 예측하고 7일이 지나면 채점해요.</p>`; return; }
@@ -2986,10 +2990,18 @@ function renderScore() {
   if (scoreKind !== "전체" && !kinds.includes(scoreKind)) scoreKind = "전체";
   const s = scoreOpen && scoreKind !== "전체" ? score.kinds[scoreKind] : a;   // 큰 숫자 = 고른 탭의 예측률
   const label = scoreOpen && scoreKind !== "전체" ? scoreKind : "전체";
-  const few = Object.values(score.items).filter((v) => (label === "전체" || v.kind === label) && v.n < SCORE_MIN).length;
+  const few = Object.values(score.items).filter((v) => (label === "전체" || v.kind === label) && !(v.up_down_n >= SCORE_MIN)).length;
+  const t = scoreTest(label);
+  // 큰 숫자: 시험 성적이 있으면 그것(건수가 많아 안정), 없으면(육류 · 수산물) 실전 숫자
+  const big = t ? { range: t.range, rangeGuess: t.rangeGuess, half: t.half, ud: t.ud, udGuess: t.udGuess, where: `최근 1년 시험 ${t.n.toLocaleString("ko-KR")}건 (학습 때 안 본 기간)` }
+    : { range: s.in_range_pct, rangeGuess: s.range_guess_pct, half: s.range_half_pct, ud: s.up_down_hit_pct, udGuess: s.up_down_guess_pct, where: `실전 최근 4주` };
   $("#scoreCard").innerHTML = `<div class="score-top">
-      <p class="score-big"><b>${s.direction_hit_pct}%</b><span>${esc(label)} 예측률</span></p>
-      <p class="score-sub">${scoreBasis(label)}<br>${s.n}번 예측해서 ${scoreHits(s)}번 맞혔어요</p>
+      <div class="score-pair"><p class="score-big"><b>${pctOr(big.range)}</b><span>${esc(label)} 범위 적중</span></p>
+        <p class="score-sub">다음 주 평균이 살피가 말한 범위(평균 ±${big.half ?? "—"}%) 안 · 10번 중 ${big.range == null ? "—" : Math.round(big.range / 10)}번<br>
+          같은 폭으로 '지금 값 그대로' 찍으면 ${pctOr(big.rangeGuess)}</p></div>
+      <div class="score-pair"><p class="score-big"><b>${pctOr(big.ud)}</b><span>방향 정답률</span></p>
+        <p class="score-sub">다음 주 평균이 오를지 · 내릴지<br>늘 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}</p></div>
+      <p class="score-sub score-where">${big.where} · 모든 예측 채점${t ? `<br>실전 최근 4주: 범위 ${pctOr(s.in_range_pct)} · 방향 ${pctOr(s.up_down_hit_pct)} (${s.up_down_n ?? 0}번, 12/2부터 새 방식 채점이 쌓여요)` : ""}</p>
       ${scoreOpen ? `<div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
         `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>` : ""}
       <button type="button" class="score-more" data-smore aria-expanded="${scoreOpen}" aria-controls="scoreDetail">${scoreOpen ? "접기" : "상세보기"}

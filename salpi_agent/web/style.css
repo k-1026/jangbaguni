@@ -235,7 +235,7 @@ button.chip:hover { background: #F7FAF3; }
 .fc-strip .range { display: block; font-size: 13px; color: var(--muted); }
 .item-score { margin: 4px 0 0; font-size: 13px; font-weight: 400; color: var(--primary); }   /* 재료 페이지: 맨 위 재료 이름 아래 이 재료 살피 예측률 */
 .item-score b { font-size: 16px; font-weight: 700; }   /* '살피 예측률 ○%'만 크고 굵게, 괄호 설명은 보통 */
-.item-score.muted { color: var(--muted); }   /* 50% 아래 · 채점 중은 연하게 */
+.item-score.muted { color: var(--muted); }   /* 50% 아래 · 횟수 부족은 연하게 */
 /* 살피 포즈(좌우반전) + 옆 제안 말풍선: 칸 안에 넣지 않고 칸 오른쪽 위에 서서 말함
    칸 위 여백 40px: 살피 머리(경광등 포함)가 그래프 아래 숫자를 가리지 않게 */
 /* --kit: 화면에서 미어캣 키(머리~발). 그림 높이 --h 는 포즈마다 다름, 발끝을 같은 높이에 맞춤 */
@@ -509,6 +509,9 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .chat-head small { display: block; color: #7A5410; font-size: 12px; }
 .chat-close { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: #4A2E00; font-size: 22px; line-height: 1; transition: background .15s; }
 .chat-close:hover { background: rgba(74,46,0,.10); }
+.chat-min { margin-left: auto; }
+.chat-min + .chat-close { margin-left: 0; }
+.chat-close svg { width: 20px; height: 20px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }   /* – · × 같은 크기 */
 .chat-body { flex: 1; overflow-y: auto; padding: 16px; background: var(--bg); display: flex; flex-direction: column; gap: 12px; }
 /* 챗봇 스크롤바: 위아래 화살표 없이 얇고 연하게 (올리면 조금 진해짐) */
 .chat-body::-webkit-scrollbar { width: 13px; }
@@ -1810,6 +1813,12 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .praise-best { margin: 0; font-size: 13.5px; color: var(--muted); word-break: keep-all; }
 .praise-best b { color: #0C6E52; }
 .praise-timer { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--accent); transform-origin: left; animation: praise-time 5s linear forwards; }
+.date-ask { animation: praise-fade .2s ease-out; }   /* 칭찬 창보다 차분하게 (튀는 효과 없이) */
+.date-ask img { width: 110px; animation: none; }
+.date-ask-day { margin: 6px 0 4px; font-size: 24px; font-weight: 900; color: var(--accent); letter-spacing: -.5px; }
+.date-ask-day.none { font-size: 18px; color: var(--muted); }
+.date-ask-btns { display: flex; gap: 8px; margin-top: 18px; }
+.date-ask-btns .btn { flex: 1; }
 @keyframes praise-fade { from { opacity: 0; } }
 @keyframes praise-in { 0% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; transform: scale(1.1); } 65% { transform: scale(.94); } 82% { transform: scale(1.03); } 100% { transform: none; } }
 @keyframes praise-bounce { 0% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-26px) rotate(-8deg); } 45% { transform: translateY(0) rotate(0); } 60% { transform: translateY(-12px) rotate(6deg); } 75% { transform: translateY(0) rotate(0); } 88% { transform: translateY(-4px); } 100% { transform: none; } }

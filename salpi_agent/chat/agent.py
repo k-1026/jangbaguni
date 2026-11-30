@@ -257,6 +257,7 @@ def list_standard_menus() -> dict:
 def calc_menu_margin(menu: str, sale_price: int, ingredients: str = "") -> dict:
     """메뉴 1인분 재료비, 원가율(재료비÷판매가), 재료비 뺀 남는 돈, 판단을 계산한다.
     채소는 오늘 대구 시세, 나머지는 참고 단가를 쓴다.
+    unknown_unit_items 가 있으면(큰술 · 꼬집처럼 무게로 못 바꾼 재료) 그 문장을 답에 그대로 전한다.
 
     Args:
         menu: 메뉴 이름 (예: 제육볶음)
@@ -265,7 +266,7 @@ def calc_menu_margin(menu: str, sale_price: int, ingredients: str = "") -> dict:
             "돼지고기 앞다리 150g, 양파 100g, 두부 0.5모, 계란 1개" 형식. 아니면 빈 문자열.
     """
     parsed = [{"name": m.group(1).strip(), "amount": m.group(2), "unit": m.group(3)}
-              for m in re.finditer(r"([^,\d]+?)\s*([\d.]+)\s*(kg|g|모|개)", ingredients or "")]
+              for m in re.finditer(r"([^,\d]+?)\s*([\d.]+)\s*(kg|g|mL|ml|L|모|개|[가-힣]+)", ingredients or "")]
     for p in parsed:   # kg는 g로 맞춤
         if p["unit"] == "kg":
             p["amount"], p["unit"] = float(p["amount"]) * 1000, "g"

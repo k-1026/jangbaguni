@@ -809,6 +809,7 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .btn.primary:hover { background: var(--primary-hover); }
 .btn:disabled { opacity: .6; cursor: wait; }
 .rc-warn { background: #FFF3CC; color: #6b5200; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.rc-unclear td { background: #FFF3CC; }   /* 영수증에서 못 읽은 줄 (spec F1 예외 C) */
 .ok { background: #DDF3EA; color: #0f5e47; border-radius: 8px; padding: 8px 10px; font-size: 14px; font-weight: 700; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 

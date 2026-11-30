@@ -3065,7 +3065,9 @@ function closeChat() {
   chatEl.setAttribute("aria-hidden", "true");
   document.body.classList.remove("chat-open");
 }
-$("#chatClose").addEventListener("click", closeChat);
+// – : 창만 숨기고 살피만 남김 (대화는 그대로, 살피를 누르면 이어서) · × : 닫고 대화도 지움 (다시 열면 첫 인사부터)
+$("#chatMin").addEventListener("click", closeChat);
+$("#chatClose").addEventListener("click", () => { closeChat(); body.innerHTML = ""; history.length = 0; });
 
 // 채팅창 크기: 가장자리 · 모서리에 마우스를 대면 화살표 커서로 바뀌고, 끌면 크기 조절
 const EDGE = 8, CORNER = 22;   // 모서리는 둥글어서 끝점이 창 밖 → 가장자리 근처 22px까지 모서리로 봄

@@ -509,6 +509,9 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .chat-head small { display: block; color: #7A5410; font-size: 12px; }
 .chat-close { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: #4A2E00; font-size: 22px; line-height: 1; transition: background .15s; }
 .chat-close:hover { background: rgba(74,46,0,.10); }
+.chat-min { margin-left: auto; }
+.chat-min + .chat-close { margin-left: 0; }
+.chat-close svg { width: 20px; height: 20px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }   /* – · × 같은 크기 */
 .chat-body { flex: 1; overflow-y: auto; padding: 16px; background: var(--bg); display: flex; flex-direction: column; gap: 12px; }
 /* 챗봇 스크롤바: 위아래 화살표 없이 얇고 연하게 (올리면 조금 진해짐) */
 .chat-body::-webkit-scrollbar { width: 13px; }

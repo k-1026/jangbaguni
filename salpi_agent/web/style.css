@@ -496,6 +496,12 @@ body.chat-open .salpi-fab .bubbles, .salpi-fab.dragging .bubbles { display: none
 .fab-x:hover { color: var(--up); }
 .salpi-fab:has(.fab-count:not([hidden])) .fab-x { right: 28px; }   /* 알림 숫자가 귀 위에 뜨면 겹치지 않게 왼쪽으로 */
 body.fab-hidden .fab-x, .salpi-fab.dragging .fab-x { display: none; }
+/* 휴대폰: 살피를 작게 해서 내용을 덜 가리게 */
+@media (max-width: 700px) {
+  .salpi-fab img { width: 76px; }
+  .salpi-fab .bubbles { right: 72px; }
+  .salpi-fab.on-left .bubbles { left: 72px; }
+}
 /* 줄인 상태: 문장 없이 작은 살피만 오른쪽 아래에 */
 body.fab-hidden .salpi-fab { left: auto !important; top: auto !important; right: 24px !important; bottom: 16px !important; cursor: pointer; }
 body.fab-hidden .salpi-fab img { width: 44px; }
@@ -762,7 +768,20 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .edit-table .qty-cell { white-space: nowrap; text-align: left; }   /* flex 로 두면 이 칸만 표 칸이 아니게 돼 구분선이 옆 칸과 어긋남 → 표 칸 그대로, 안쪽만 한 줄 */
 .edit-table .qty-cell input { width: 70px; vertical-align: middle; } .edit-table .qty-cell .rc-unit, .edit-table .qty-cell .rc-stock-hint { margin-left: 4px; vertical-align: middle; }
 .edit-table .qty-cell input[hidden] + .rc-unit { display: none; } .edit-table .qty-cell input[hidden] ~ .rc-stock-hint { margin-left: 0; }
-.edit-table .rc-stock-hint { font-size: 12px; font-weight: 700; color: var(--primary); white-space: nowrap; }   /* 새 영수증 줄마다 '재고 +○' 미리 보기 */
+.edit-table .rc-stock-hint { font-size: 12px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+/* 좁은 화면의 '4번째 칸 숨김'(날씨 표용)에 영수증 표의 × (이 줄 빼기) 칸이 같이 숨던 것 → 다시 보이게 */
+@media (max-width: 700px) { .price-table.edit-table th:nth-child(4), .price-table.edit-table td:nth-child(4) { display: table-cell; } }
+/* 휴대폰: 칸을 줄여 줄마다 ×가 화면 안에 들어오게 */
+@media (max-width: 520px) {
+  .edit-table { table-layout: fixed; width: 100%; }
+  .edit-table td, .edit-table th { padding-left: 2px; padding-right: 2px; }
+  .edit-table th:nth-child(2), .edit-table td:nth-child(2) { width: 74px; }
+  .edit-table th:nth-child(3), .edit-table td:nth-child(3) { width: 86px; }
+  .edit-table th:last-child, .edit-table td:last-child { width: 26px; }
+  .edit-table .qty-cell input { width: 48px; }
+  .edit-table .qty-cell .rc-unit { margin-left: 2px; }
+  .rc-del { padding: 0; }
+}   /* 새 영수증 줄마다 '재고 +○' 미리 보기 */
 .edit-table .rc-stock-hint.muted { font-weight: 400; color: var(--muted); }   /* 못 알아본 줄: '저장 후 재료 선택' */
 .rc-stock { margin-top: 10px; border: 1px solid var(--outline-variant); border-radius: 12px; background: var(--surface); font-size: 14px; overflow: hidden; }   /* 저장 뒤: 위 결과 한 줄 · 아래 못 알아본 줄 (왼쪽 목록 → 오른쪽 넣기) */
 .rcs-head { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
@@ -835,7 +854,23 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .rc-table tr.rc-cheaper td { padding: 0 8px 10px; }
 .cs-box { padding: 10px 12px; border-radius: 10px; background: var(--surface-variant); font-size: 13px; white-space: normal; }
 /* 휴대폰: 표는 옆으로 밀어서 보지만 판매처 목록은 화면 폭에 맞춰 왼쪽에 고정 */
-@media (max-width: 700px) { .cs-box { position: sticky; left: 0; box-sizing: border-box; width: calc(100vw - 90px); } }
+/* 휴대폰: 표를 옆으로 밀지 않고 품목마다 카드처럼 세 줄로 (이름 + 금액 / 양 + kg(모)당 / 판정) */
+@media (max-width: 700px) {
+  .rc-table, .rc-table tbody, .rc-table tfoot, .rc-table tr.rc-cheaper, .rc-table tr.rc-cheaper td { display: block; width: auto; }
+  .rc-table thead { display: none; }
+  .rc-table tbody tr:not(.rc-cheaper) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 10px 2px; border-bottom: 1px solid var(--outline-variant); }
+  .rc-table tbody tr:not(.rc-cheaper) td { padding: 0; border: 0; white-space: normal; }
+  .rc-table td.rc-name { grid-column: 1; font-weight: 600; word-break: keep-all; }
+  .rc-table td.price { grid-column: 2; grid-row: 1; text-align: right; }
+  .rc-table td.rc-q, .rc-table td.rc-per { grid-row: 2; font-size: 12.5px; color: var(--muted); }
+  .rc-table td.rc-q { grid-column: 1; text-align: left; } .rc-table td.rc-q::before { content: "양 "; }
+  .rc-table tbody td.rc-per { display: block; grid-column: 2; text-align: right; }   /* 아래 '좁은 화면 4번째 칸 숨김'(날씨 표용)에 안 걸리게 */ .rc-table td.rc-per::before { content: attr(data-u) "당 "; }
+  .rc-table tbody td.none { display: none; }   /* 양을 모르는 품목은 둘째 줄 없이 */
+  .rc-table td.rc-judge-cell { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+  .rc-table td.rc-judge-cell:has(.rc-chip:empty) { display: none; }
+  .rc-table tr.rc-cheaper td { padding: 0 0 10px; border: 0; }
+  .rc-table tfoot tr, .rc-table tfoot td { display: block; }
+}
 .cs-head { margin: 0 0 8px; } .cs-head small { margin-left: 6px; color: var(--muted); }
 .cs-empty { margin: 0; color: var(--muted); }
 .cs-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
@@ -899,6 +934,8 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .sales-when { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
 .sales-hours { display: inline-flex; align-items: center; gap: 8px; padding-left: 14px; border-left: 1px solid var(--outline-variant); font-size: 14px; color: var(--muted); }
 .sales-hours i { font-style: normal; }
+.sales-hours > span { flex: none; white-space: nowrap; }
+#salesCard.switching .sales-scroll, #salesCard.switching .sales-panel { opacity: .45; transition: opacity .15s; cursor: progress; }   /* 날짜를 바꾸는 중: 새 날짜 표가 뜰 때까지 흐리게 */   /* 좁은 화면에서 '영업'이 세로로 꺾이지 않게 */
 .sales-hours input { height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
 .sales-date input { height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
 /* 접기 · 펼치기(넣기) 버튼 */
@@ -1710,8 +1747,7 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
 .mf-price input { width: 180px; height: 54px; font-size: 26px; font-weight: 700; }   /* 가장 자주 고치는 판매가는 크게 */
 .mf-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .mf-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px 44px; align-items: center; gap: 8px; }
-.mf-amount { display: flex; align-items: center; gap: 6px; }
-.mf-pick, .mf-name { min-width: 0; width: 100%; }
+.mf-amount { display: flex; align-items: center; gap: 6px; }.mf-pick, .mf-name { min-width: 0; width: 100%; }
 .menu-form .mf-name { padding-left: 38px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23889088' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") no-repeat 12px center / 18px; }
 /* 재료 검색: 칸 바로 아래에 한 줄씩 뜨는 목록 (누르면 칸에 들어감) */
 .mf-pick { position: relative; display: block; }
@@ -1745,6 +1781,12 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
   .mf-row { grid-template-columns: minmax(0, 1fr) 120px 40px; }
   .mf-price input { width: 150px; }
   .mf-actions .btn { padding: 10px 16px; }
+}
+/* 휴대폰: 양 칸과 지우기 칸을 줄여 재료 이름이 덜 잘리게 */
+@media (max-width: 520px) {
+  .mf-row { grid-template-columns: minmax(0, 1fr) 92px 28px; gap: 6px; }
+  .mf-amount { gap: 4px; } .mf-amount input { width: 70px; min-width: 0; padding-left: 6px; padding-right: 8px; }
+  .menu-form .mf-name { padding-left: 32px; background-position: 9px center; background-size: 16px; }
 }
 
 /* ---------------------------------------------------------------
@@ -1922,6 +1964,7 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .sk-name small.old::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 5px 1px 0; border-radius: 50%; background: #EA580C; }
 .sk-chip { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--primary-container); color: var(--primary); font-size: 12px; font-weight: 700; vertical-align: 2px; }
 .sk-chip.own { background: var(--surface-variant); color: var(--muted); }
+.sk-chip { display: inline-block; white-space: nowrap; }   /* 이름이 길면 칩째로 다음 줄 ('직접 추 / 가' 안 되게) */
 .sk-qty { display: flex; align-items: baseline; gap: 4px; padding: 8px 12px; border-radius: 10px; background: #F3F1EC; cursor: text; }
 .sk-qty input { width: 72px; padding: 0; border: 0; background: none; font: inherit; font-size: 20px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
 .sk-qty input:focus { outline: none; }
@@ -1979,6 +2022,7 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .pay-icon svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .pay-icon.ok { background: #CDEBCF; color: #1E6B2A; }
 .pay-icon.fail { background: #F8D4D4; color: #A32222; }
+.pay-icon.wait { background: #FFF1CC; color: #8A5A00; }   /* 결제 확인 중 (돈이 나갔는지 모를 때) */
 .pay-result h3 { margin: 4px 0 0; font-size: 20px; font-weight: 800; }
 .pay-sum { width: 100%; margin: 6px 0 0; padding: 12px 14px; display: grid; gap: 6px; border: 1px solid var(--outline-variant); border-radius: 12px; font-size: 14px; }
 .pay-sum div { display: flex; justify-content: space-between; gap: 12px; }

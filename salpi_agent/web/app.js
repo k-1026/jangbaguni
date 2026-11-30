@@ -2516,17 +2516,17 @@ async function openMenuEditor(menuId) {
 }
 
 // 재료는 검색 칸 하나로 고름: 표준 재료 · 재고 재료 · 영수증 재료가 한 목록 (사장님은 어디서 온 건지 몰라도 됨)
-// 누르기만 하면 목록은 안 뜸 (목록에서만 골라야 하는 줄 알아서). 글자를 치면 이름에 그 글자가 든 재료가 버튼으로 뜸 (재고 입력 창 검색과 같은 모양)
+// 누르기만 하면 목록은 안 뜸 (목록에서만 골라야 하는 줄 알아서). 글자를 치면 칸 바로 아래에 맞는 재료가 한 줄씩 뜸 (검색창 자동완성처럼)
 // 버튼을 누르거나 이름이 딱 맞으면 숨은 칸(.mf-item)에 재료 번호를 넣음
 const flatName = (t) => String(t || "").replace(/\s/g, "");
 const itemByName = (t) => menuData.items.find((i) => flatName(i.name) === flatName(t));
 const recipeRow = (r = {}) => `<li class="mf-row" data-loss="${r.loss || 0}">
   <span class="mf-pick"><input class="mf-name" maxlength="40" placeholder="재료 이름을 쳐 주세요 (예: 양파)" aria-label="재료" autocomplete="off"
-    value="${esc(menuItem(r.item_id)?.name || "")}"><input type="hidden" class="mf-item" value="${r.item_id ?? ""}"></span>
+    value="${esc(menuItem(r.item_id)?.name || "")}"><input type="hidden" class="mf-item" value="${r.item_id ?? ""}">
+    <ul class="mf-picks" hidden></ul></span>
   <span class="mf-amount"><input class="mf-qty" type="number" inputmode="decimal" min="0" step="any" aria-label="1인분 양"
     value="${r.qty != null ? showQty(menuItem(r.item_id), r.qty) : ""}"><span class="mf-unit"></span></span>
   <button type="button" class="mf-del" aria-label="이 재료 빼기">✕</button>
-  <ul class="sk-pick mf-picks" hidden></ul>
   <small class="mf-noprice" hidden>영수증 가격 없음 <button type="button" class="mf-setprice">가격 넣기</button></small></li>`;   // 안내는 ✕ 뒤에 (앞에 두면 ✕ 가 다음 줄로 밀림)
 
 function menuForm(m) {
@@ -2612,10 +2612,11 @@ function mfPicks(input) {
   const q = flatName(input.value), it = itemByName(input.value), ul = input.closest(".mf-row").querySelector(".mf-picks");
   input.nextElementSibling.value = it?.id ?? "";
   const at = (i) => flatName(i.name).replace(/^\*/, "").indexOf(q);   // 친 글자로 시작하는 이름부터 ('양' → 양파가 한우 양지보다 앞)
-  const hits = q ? menuData.items.filter((i) => at(i) >= 0).sort((a, b) => (at(a) > 0) - (at(b) > 0)).slice(0, 6) : [];
+  const hits = q ? menuData.items.filter((i) => at(i) >= 0).sort((a, b) => (at(a) > 0) - (at(b) > 0)).slice(0, 8) : [];
   ul.innerHTML = hits.map((i) => `<li><button type="button" data-pick="${i.id}"${i.id === it?.id ? ' class="on"' : ""}>${esc(i.name)} <small>${esc(i.unit)}</small></button></li>`).join("")
     || `<li class="muted small">목록에 없는 재료예요. 다른 이름으로 쳐 보세요</li>`;
   ul.hidden = !q;   // 딱 맞아도 목록은 그대로 두고 맞은 버튼만 초록 (숨기면 사라진 줄 앎). 버튼을 누르거나 칸을 벗어나면 닫힘
+  if (q) ul.scrollIntoView({ block: "nearest" });   // 아래쪽 재료 칸이면 목록이 창 밖으로 잘려서 창을 내려 보여 줌
 }
 
 // 영수증 가격이 없는 재료: 사장님이 기준 단위당 가격을 직접 넣음 → 바로 원가율에 씀 (나중에 영수증이 오면 그 값으로)

@@ -2180,7 +2180,7 @@ function renderCosts(r, withChange) {
     ? `<select id="costTarget" class="cost-target" aria-label="원가율 기준">${COST_TARGETS.map((t) => `<option value="${t}"${t === T ? " selected" : ""}>${t}%</option>`).join("")}</select>`
     : `<b>${T}%</b>`;
   $("#costCard").innerHTML = `
-    <p class="cost-guide"><b>원가율</b> = 판매가 중 <b>재료비 비율</b>. 우리 가게 기준 ${pick} <b>아래</b>면 괜찮아요.</p>
+    <p class="cost-guide">우리 가게 원가율 기준 ${pick} <b>아래</b>면 괜찮아요.</p>
     <div class="cost-cards">${r.menus.map((m) => {
       const v = m.cost_ratio_pct;
       const ch = withChange && m.change_pt

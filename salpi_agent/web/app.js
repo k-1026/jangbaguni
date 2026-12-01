@@ -429,7 +429,9 @@ function showSalesLock() {
   if ($("#menuAddBtn")) $("#menuAddBtn").hidden = true;
 }
 const byItem = (name) => overview.find((r) => r.item === name);
-const expOf = (r) => r.forecast?.expected_change_pct ?? 0;
+// 예상 변화(%): 주 평균 모델이면 '다음 주 평균 ÷ 이번 주 평균'(week_change_pct) — 화면 문구(오를 · 내릴) · 채점과 같은 기준.
+// 예전에는 '오늘 값 대비'(expected_change_pct)를 써서, 오늘 값이 이번 주 평균보다 크게 높거나 낮은 날 "오를 가능성" 옆에 "↓"가 붙었음 (12/1)
+const expOf = (r) => r.forecast?.week_change_pct ?? r.forecast?.expected_change_pct ?? 0;
 // '이렇게 본 이유' 카드 이름: 괄호 설명은 빼고, 어려운 이름은 쉬운 말로 (서버 이름은 그대로 — plainReason · 챗봇이 씀)
 const FACTOR_EASY = { "4주 평균과의 차이": "지금 값 수준", "한 달 평균과의 차이": "지금 값 수준" };
 const factorName = (name) => { const n = name.replace(/\s*\(.*\)/, ""); return FACTOR_EASY[n] || n; };
@@ -651,7 +653,9 @@ function itemSlide(r, idx) {
   <div class="fc-strip ${v.kind}">
     <div class="fc-text">
       <span class="verdict">${v.text}</span>
-      <span class="range">${fcRange(midPrice(f.base_kg_price, f.expected_change_pct), "kg", f.expected_change_pct, why, `${fcWhen(f) === "다음 주 평균" ? "다음 주 평균" : "다음 주"} 약`)}</span>
+      <span class="range">${f.week_change_pct != null
+        ? `다음 주 평균 약 ${won(midPrice(f.base_kg_price, f.expected_change_pct))}/kg (이번 주 평균보다 ${arrowPct(f.week_change_pct)})${why ? `${SEP}${why}` : ""}`
+        : fcRange(midPrice(f.base_kg_price, f.expected_change_pct), "kg", f.expected_change_pct, why)}</span>
     </div>
     <div class="advice" style="${poseVars(pose)}"><span class="say">${say}</span><img class="pose" src="/static/img/${pose}.png" alt=""></div>
   </div>
@@ -2705,7 +2709,8 @@ function menuForm(m) {
         }
       }
       const r = await sendJSON(add ? "/api/menus" : `/api/menus/${m.id}`, add ? "POST" : "PUT",
-        { name: $("#mfName").value.trim(), price: parseInt($("#mfPrice").value, 10) || null, recipe });
+        { name: $("#mfName").value.trim(), price: parseInt($("#mfPrice").value, 10) || null, recipe,
+          ...(add ? {} : { base: { name: m.name, price: m.price, recipe: m.recipe } }) });   // base: 창을 열었을 때 본 메뉴 (다른 창이 먼저 고쳤으면 서버가 거절)
       closeMenu();
       afterMenuChange(r, add ? `'${r.name}' 메뉴를 추가했어요.` : `'${r.name}' 메뉴를 고쳤어요.`);
     } catch (err) {

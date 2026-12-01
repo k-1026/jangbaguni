@@ -457,6 +457,8 @@ def _forecasts():
     return {r["item"]: r.get("forecast") for r in rows if r.get("forecast")}
 
 
+receipts.FORECASTS = _forecasts   # 영수증 저장 뒤 원가율도 화면과 같은 시세 예측으로 (다시 계산하지 않음)
+
 # 챗봇 도구가 화면과 같은 보관값을 씀 → 처음 부르는 도구도 다시 계산하지 않음 (11/25: 7 ~ 9초 → 보관값이면 1초 안)
 chat_agent.CACHED.update({
     "overview": lambda: shared("overview", _overview),
@@ -533,10 +535,8 @@ def sales_save(body: SalesIn, authorization: str | None = Header(None)):
     (같은 날짜를 고치면 안 셈, 한 달 무료가 끝났으면 새 날짜는 402)."""
     store = _store(authorization)
     user = _sales_user(authorization)
-    if user:
-        st = trial._state(user, "sales")
-        new = not _receipt_guard(lambda: sales.day(store, body.date))["entered"]
-        if new and st["locked"]:
+    if user and trial._state(user, "sales")["locked"]:   # 무료가 끝난 사장님만 '새 날짜인지' 먼저 봄 (12/1 속도: 모든 저장마다 판매 기록을 한 번 더 읽었음)
+        if not _receipt_guard(lambda: sales.day(store, body.date))["entered"]:
             raise HTTPException(402, trial.LOCKED_MSG)
     out = _receipt_guard(lambda: _store_changed(sales.save(store, body.model_dump()), store))
     if user:
@@ -802,6 +802,7 @@ class MenuIn(BaseModel):
     name: str = ""
     price: int | None = None
     recipe: list[dict] = []
+    base: dict | None = None   # 고치기 창을 열었을 때 본 메뉴 {name, price, recipe} → 그사이 다른 창이 고쳤으면 거절
 
 
 def _menu_changed(result, store, target=receipts.TARGET_RATIO):

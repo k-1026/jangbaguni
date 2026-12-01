@@ -1266,8 +1266,8 @@ function renderItemSummary(d, f, unit = "kg") {
   const ok = f && !f.error, v = ok ? verdict(f) : null;
   const next = !ok ? "알 수 없어요" : { up: "오를 것 같아요", down: "내릴 것 같아요", flat: "비슷할 것 같아요" }[v.kind];
   const why = !ok ? "예측할 자료가 부족해요" : gapReason(f, v.kind) || plainReason(f.factors, v.kind) || "뚜렷하게 오르거나 내릴 이유가 없어요";
-  const moved = rows.filter((r) => rate(r) != null);
-  const big = [...moved].sort((a, b) => Math.abs(rate(b)) - Math.abs(rate(a)))[0];
+  const prev = (d.history || []).at(-2);
+  const since = last.diff == null ? "직전 거래일 기록이 없어요" : `직전 거래일${prev ? `(${mmdd(prev.date)})` : ""}보다`;   // +145원 · +11.9% 가 무엇과 견준 값인지
   const sign = (x) => (x > 0 ? "+" : x < 0 ? "−" : "");
   const r1 = rate(last);
   const cell = (name, value, note, tone = "") => `<div><small>${name}</small><b class="${tone}">${value}</b><span>${note}</span></div>`;
@@ -1275,9 +1275,8 @@ function renderItemSummary(d, f, unit = "kg") {
   $("#itemHead").insertAdjacentHTML("beforeend", `<div class="item-sum">
     ${cell("다음 주 예상", next, why, ok && v.kind !== "flat" ? v.kind : "")}
     ${cell("시세", `${won(last.kg_price)}/${esc(unit)}`, ok ? `${fcWhen(f)} 약 ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 예상` : `${mmdd(last.date)} 기준`)}
-    ${cell("등락액", last.diff == null ? "-" : `${sign(last.diff)}${number(Math.abs(last.diff))}원`,
-      `최근 ${moved.length}거래일 중 상승 ${moved.filter((r) => r.diff > 0).length}일, 하락 ${moved.filter((r) => r.diff < 0).length}일`, cls(last.diff))}
-    ${cell("등락률", r1 == null ? "-" : `${sign(r1)}${Math.abs(r1).toFixed(1)}%`, big && rate(big) ? `가장 크게 움직인 날 ${mmdd(big.date)}` : moved.length ? `최근 ${moved.length}거래일 동안 값이 그대로예요` : "직전 거래일 대비", cls(r1))}
+    ${cell("등락액", last.diff == null ? "-" : `${sign(last.diff)}${number(Math.abs(last.diff))}원`, since, cls(last.diff))}
+    ${cell("등락률", r1 == null ? "-" : `${sign(r1)}${Math.abs(r1).toFixed(1)}%`, since, cls(r1))}
   </div>`);
 }
 

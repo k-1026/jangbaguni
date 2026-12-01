@@ -297,6 +297,13 @@ button.chip:hover { background: #F7FAF3; }
   background: var(--surface); box-shadow: 0 4px 16px rgba(0,0,0,.12); font-size: 16px; font-weight: 800; color: var(--ink); white-space: nowrap; }
 .section-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
 .section-head h2 { margin: 0; font-size: 22px; font-weight: 700; }
+/* 영수증 분석 제목 줄 오른쪽 끝 구독 버튼 (연주황 + 반짝, 가격은 작게). 좁은 화면에서는 줄이 넘어가 제목 아래로 */
+.head-sub-btn { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px 8px 13px; border: 0; border-radius: 999px;
+  background: #FFDCC8; color: #A9431A; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.head-sub-btn svg { flex: none; width: 15px; height: 15px; fill: currentColor; }
+.head-sub-btn small { font-size: 13px; font-weight: 500; opacity: .8; }
+.head-sub-btn:hover { background: #FFCDB0; box-shadow: var(--e1); }
+.head-sub-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* 날짜별 표 + 예측 이유 */
 body.item-view .home-only, body.store-view .home-only { display: none; }
@@ -1173,9 +1180,20 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .rc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 0 6px; }
 .rc-head .sub-h { margin: 0; }
 .rc-tools { display: flex; align-items: center; margin-right: calc(32px + 8px + 4px); }   /* 오른쪽 화살표 칸 + 사이 + 줄 안쪽 여백 → 사진 줄 오른쪽 끝에 맞춤 */
-.rc-all { border: 0; background: none; padding: 4px 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
-.rc-all:hover { color: var(--ink); text-decoration: underline; }
+/* 정렬 · 전체 보기: 휴지통과 같은 크기의 아이콘 버튼 */
+.rc-ic { display: grid; place-items: center; width: 28px; height: 28px; margin-right: 6px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.rc-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.rc-ic:hover { color: var(--ink); }
+.rc-ic.rc-sort { display: flex; gap: 4px; width: auto; padding: 0 6px; font: inherit; font-size: 13px; white-space: nowrap; }   /* 정렬은 지금 순서를 글로 같이 */
+.rc-ic.rc-sort svg { width: 17px; height: 17px; }
 .selecting .rc-all { display: none; }
+/* 방금 올린 영수증: 맨 앞 카드가 한 번 살짝 커지며 초록빛 → 원래대로 */
+.rc-flash .rc-thumb { animation: rcFlash 1.6s ease-out 0.3s both; }
+@keyframes rcFlash {
+  25% { transform: scale(1.04); box-shadow: 0 0 0 4px #CFE8B5, 0 6px 18px rgba(59, 122, 10, .35); }
+}
+@media (prefers-reduced-motion: reduce) { .rc-flash .rc-thumb { animation: none; } }
+.selecting .rc-sort { display: none; }
 .rc-trash { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .rc-trash svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .rc-trash:hover { color: var(--up); }
@@ -1264,6 +1282,16 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .buy-link i { font-style: normal; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none;
   font-size: 22px; font-weight: 700; color: var(--primary); background: var(--hero-card, var(--surface)); box-shadow: var(--neu-out, none); transition: box-shadow .15s, transform .15s; }
 button.buy-link { width: 100%; min-height: 100px; font: inherit; text-align: left; cursor: pointer; }   /* 설명 문구를 뺐어도 칸 높이는 그대로 */
+/* 식자재 구매: 위 영수증 체험(노랑)과 한 가족인 연한 크림. 화살표 볼록 그림자도 크림 바탕에 맞춤 */
+button.buy-link { background: #FFFAEB; border-color: #FCE7A8; gap: 14px; padding: 18px 20px; }   /* 영수증 체험 칸과 같은 여백 → 그림이 위아래로 줄 맞음 */
+/* 장바구니 그림: 그림 둘레 빈 곳이 영수증 그림보다 넓어서 80px로 그려야 보이는 크기가 같음.
+   차지하는 자리는 영수증과 같은 72px (margin -4px) → 글씨 위치 · 카드 높이 그대로 */
+button.buy-link .buy-emoji { flex: none; display: block; width: 80px; height: 80px; margin: -4px; object-fit: contain; }
+button.buy-link .buy-text { flex: 1; min-width: 0; }
+button.buy-link b { font-size: 20px; }
+button.buy-link i { color: #2E2300; background: #FFF2C2; box-shadow: 3px 3px 6px #E9DDB0, -3px -3px 6px #FFFFFF; }
+button.buy-link:hover { background: #FFF5D6; }
+button.buy-link:active i { box-shadow: inset 3px 3px 6px #E9DDB0, inset -3px -3px 6px #FFFFFF; }
 button.item-shop { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
 /* 사러 가기: 판매처 고르기 창 */
 .buy-pick { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(16, 22, 18, .48);
@@ -1386,6 +1414,12 @@ body.chat-open .fab-count { display: none; }
 .my-plan-link { flex: none; white-space: nowrap; padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; }
 .my-plan-link:hover { color: var(--ink); }
 .my-plan-link.manage { text-decoration: none; font-weight: 700; color: var(--ink); }
+/* 구독 중: 카드를 연두색으로 + 체크 → 다른 카드 사이에서 한눈에 */
+.my-plan:has(.my-plan-on) { background: linear-gradient(135deg, #E4F2D4, #F4FAEE); box-shadow: var(--e1), inset 0 0 0 1px #CFE3B8; }
+.my-plan-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 16px; font-weight: 800; }
+.my-plan > .my-plan-on { flex: 1; white-space: normal; }
+.my-plan-on b { display: block; font-size: 15px; color: #1F4304; }
+.my-plan-on em { font-style: normal; font-size: 13px; color: #3E5A25; }
 /* 구독 관리 화면: 정보 줄 · 최근 결제 */
 .my-card .pm-rows { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0; font-size: 14px; }
 .pm-rows div { display: flex; justify-content: space-between; gap: 12px; }
@@ -1393,6 +1427,21 @@ body.chat-open .fab-count { display: none; }
 .pm-rows dd { margin: 0; font-weight: 700; }
 .pm-pays { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
 .pm-pays li { display: grid; grid-template-columns: 56px 1fr auto; gap: 8px; }
+/* 구독 해지: 맨 아래 작은 글씨 링크 → 확인창(환불 안 됨 한 줄) → 해지 예정 표시 + 해지 취소 */
+.pm-quiet { display: block; margin: 14px auto 0; padding: 6px 10px; background: none; border: 0; font: inherit; font-size: 14px; color: var(--muted);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pm-quiet:hover { color: var(--ink); }
+.pm-tag { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #FFF0EE; color: var(--up); font-size: 12px; font-weight: 800; vertical-align: 2px; }
+.pm-undo { display: block; margin-top: 10px; padding: 4px 0; border: 0; background: none;
+  color: var(--primary); font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pm-undo:hover { color: var(--primary-hover, #326908); }
+.pm-cancel h3 { margin: 0; font-size: 20px; font-weight: 800; }
+.pm-notice { width: 100%; margin: 6px 0 0; padding: 12px 14px; border-radius: 12px; background: #FFF0EE; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.pm-notice b { color: var(--up); }
+.pm-cancel .pay-btn { margin-top: 8px; }
+.pm-cancel-go { width: 100%; min-height: 46px; border: 1.5px solid var(--outline); border-radius: 12px; background: var(--surface);
+  color: var(--up); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pm-cancel-go:hover { border-color: var(--up); }
 
 .my-card.profile img { width: 56px; height: 56px; border-radius: 50%; background: var(--surface-variant); object-fit: cover; }
 .my-card.profile b { display: block; font-size: 17px; } .my-card.profile small { color: var(--muted); }
@@ -1902,6 +1951,9 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .signup-card .login-or { margin: 22px 0 8px; }
 .signup-card .login-input { background: #F3F7EE; border-color: transparent; }
 .signup-card .login-input:focus { background: var(--surface); border-color: var(--primary); }
+/* 회원가입 아이디가 규칙에 안 맞으면 칸을 빨갛게 (이름표 안내 글씨도) */
+.signup-card .login-input.bad, .signup-card .login-input.bad:focus { background: #FFF0EE; border-color: var(--up); box-shadow: 0 0 0 3px #FBD9D5; }
+.signup-card .login-label.bad small { color: var(--up); font-weight: 700; }
 .signup-card .login-label small { margin-left: auto; color: var(--muted); font-size: 12.5px; font-weight: 500; }
 .signup-sec { margin: 30px 0 14px; padding-left: 10px; border-left: 4px solid var(--login-deep); font-size: 16px; font-weight: 900; line-height: 1.2; }
 .signup-inline { display: flex; gap: 8px; margin-bottom: 20px; }
@@ -2079,7 +2131,9 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .pay-back { padding: 6px 12px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; }
 .pay-back:hover { color: var(--ink); text-decoration: underline; }
 /* ⓪ 구독 안내 (결제 전): 창 바탕은 베이지, 혜택 카드는 흰색 */
-.pay-box:has(.pay-intro) { background: #F3F1EC; }
+/* 구독 안내창: 디자인 그대로, 화면 위아래 여백(16px씩)을 4px로 줄여 창을 더 길게 → 스크롤 없이 다 보이게 */
+.modal:has(.pay-intro) { padding-block: 4px; }
+.pay-box:has(.pay-intro) { background: #F3F1EC; max-height: calc(100vh - 8px); }
 .pay-intro img { width: 120px; height: auto; }
 .pay-intro h3 { margin: 4px 0 0; font-size: 22px; font-weight: 800; white-space: nowrap; }
 .pay-top { align-self: flex-start; padding: 0; }
@@ -2090,7 +2144,7 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .pay-ben i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; background: var(--primary); color: #fff; font-style: normal; font-size: 13px; font-weight: 800; }
 .pay-ben b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); }
 .pay-ben span { font-size: 13px; color: var(--muted); }
-.pay-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.pay-refund { margin: 4px 0 -4px; font-size: 12px; line-height: 1.3; color: #8A928C; }   /* 결제 버튼 바로 아래, 조용히 */
 .pay-btn.pay-go { color: #fff; background: var(--primary); border-color: var(--primary); }
 .pay-btn.pay-go:hover { background: var(--primary-hover); }.sk-pick button.new { border-style: dashed; border-color: var(--primary); color: var(--primary); font-weight: 700; }
 .sk-adding select { padding: 8px 6px; border: 1px solid var(--outline); border-radius: 10px; font: inherit; font-size: 14px; background: var(--surface); }

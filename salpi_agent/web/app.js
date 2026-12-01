@@ -213,13 +213,12 @@ window.salpiKakaoDone = async (idToken, accessToken, err) => {
   const next = encodeURIComponent(LOGIN_NEXT);
   if (err === "cancel") return;          // 사장님이 취소
   if (err === "web") return kakaoWeb();   // 앱에 카카오 키가 없음 → 웹 로그인으로
+  document.querySelectorAll("#loginKakao, #suKakao").forEach((b) => { b.disabled = true; b.textContent = "로그인하는 중이에요…"; });   // 서버 답을 기다리는 동안 멈춘 것처럼 보이지 않게
   try {
     if (err) throw new Error(err);
+    // 서버 답에 사장님 · 가게 정보(user)까지 들어 있어 내 정보를 한 번 더 묻지 않음 → 중간 화면 없이 바로 메인으로
     const r = await authCall("/api/auth/kakao/native", { body: { id_token: idToken, access_token: accessToken } });
-    // 중간 화면(/?page=oauth)을 열지 않고 여기서 바로 마무리 → 화면이 한 번만 바뀜 (예전: 까만 중간 화면 → 메인)
-    const s = { access_token: r.access_token, refresh_token: r.refresh_token, expires_at: Number(r.expires_at) || Math.floor(Date.now() / 1000) + 3600 };
-    s.user = await authCall("/api/auth/me", { method: "GET", token: s.access_token });
-    kakaoSignedIn(s);
+    kakaoSignedIn({ ...r, expires_at: Number(r.expires_at) || Math.floor(Date.now() / 1000) + 3600 });
   } catch (e) { location.replace(`/?page=login&next=${next}&err=${encodeURIComponent(e.message)}`); }
 };
 // 이미 로그인한 사장님이 마이페이지 '카카오로 연결'(카카오톡 메시지 동의)로 돌아올 때도 여기를 지나야 카카오 표가 저장됨 (11/18 고침)

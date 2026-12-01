@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>살피 BM 캔버스 (12/1 최종)</title>
+<!-- 숫자 출처: 1130_구독료_해지율_재계산.md 3절 · 1201_전환율_해지율_업계평균.md 6절. 모양은 11/13 발표 9쪽 캔버스를 따름 -->
+<style>
+  :root { --head:#BF4A1E; --dark:#12302A; --bg:#F4F2ED; --card:#fff; --line:#E3DFD6; --sub:#5B655F;
+          --mint:#D6EBDD; --mintline:#BBD9C6; --peach:#FBEAE4; --peachline:#F0C9B8; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { background:#1b1b1b; }
+  body { min-height:100vh; display:grid; place-items:center; font-family:Pretendard,"Pretendard Variable","Noto Sans KR","Malgun Gothic",sans-serif; }
+  /* 16:9 슬라이드. 글자 크기는 슬라이드 너비(cqw) 기준이라 화면 크기에 맞게 같이 줄고 늘어남 */
+  .wrap { width:min(100vw, 177.78vh); aspect-ratio:16/9; container-type:inline-size; }
+  .slide { width:100%; height:100%; background:var(--bg); color:var(--dark); padding:2.6cqw 4.5cqw 1.6cqw; display:flex; flex-direction:column; word-break:keep-all; overflow-wrap:break-word; }
+  .kicker { font-size:1.35cqw; font-weight:800; color:var(--head); }
+  h1 { font-size:2.9cqw; font-weight:800; margin:.9cqw 0 1.4cqw; letter-spacing:-.02em; }
+  .grid { flex:1; min-height:0; display:grid; gap:.9cqw; grid-template-columns:repeat(10,1fr); grid-template-rows:1fr 1fr .78fr; }
+  .box { position:relative; background:var(--card); border:.1cqw solid var(--line); border-radius:.9cqw; padding:1cqw 1.1cqw; overflow:hidden; }
+  .box h2 { font-size:1.75cqw; font-weight:800; color:var(--head); margin-bottom:.5cqw; }
+  .box p { font-size:1.2cqw; line-height:1.5; position:relative; z-index:1; }
+  .box p.lead { font-weight:800; }
+  .box p.gap { margin-top:.6cqw; }
+  .box small { font-size:.95cqw; color:var(--sub); }
+  .box b { font-weight:800; }
+  .box img { position:absolute; right:.8cqw; bottom:.7cqw; }
+  .tag { font-size:.8cqw; background:#7C8580; color:#fff; border-radius:.3cqw; padding:.1cqw .45cqw; font-weight:700; vertical-align:.15cqw; }
+  /* 칸 배치 (11/13 캔버스와 같은 9칸) */
+  .partner { grid-column:1/3;  grid-row:1/3; }
+  .act     { grid-column:3/5;  grid-row:1; }
+  .res     { grid-column:3/5;  grid-row:2; }
+  .value   { grid-column:5/7;  grid-row:1/3; background:var(--mint); border-color:var(--mintline); }
+  .rel     { grid-column:7/9;  grid-row:1; }
+  .chan    { grid-column:7/9;  grid-row:2; }
+  .cust    { grid-column:9/11; grid-row:1/3; }
+  .cost    { grid-column:1/5;  grid-row:3; }
+  .rev     { grid-column:5/11; grid-row:3; background:var(--peach); border-color:var(--peachline); }
+  .cost p, .rev p { padding-right:9cqw; }
+  .rev .price { font-size:1.45cqw; font-weight:800; }
+  .rev .price em { font-style:normal; color:var(--head); }
+  footer { display:flex; flex-wrap:wrap; gap:.3cqw 1.1cqw; align-items:baseline; margin-top:.9cqw; white-space:nowrap; font-size:1.15cqw; color:var(--sub); }
+  footer b { color:var(--dark); font-weight:800; }
+  footer .sep { color:#C9C2B5; }
+  footer .note { flex-basis:100%; font-size:.8cqw; color:#7C8580; }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="slide">
+  <div class="kicker">비즈니스 모델 캔버스</div>
+  <h1>영수증만 찍으면, 얼마 남는지까지 계산</h1>
+
+  <div class="grid">
+    <section class="box partner"><h2>핵심 파트너</h2>
+      <p class="lead">제휴 기업 후보</p>
+      <p>식자재몰 · 사장님 플랫폼</p>
+      <p class="lead gap">구매 연결</p>
+      <p>쿠팡 파트너스</p>
+      <p class="lead gap">공공 데이터</p>
+      <p>aT · KAMIS · 기상청</p>
+      <img src="1201_bm_canvas_img/partner.png" alt="" style="width:8.6cqw; right:auto; left:1cqw">
+    </section>
+
+    <section class="box act"><h2>핵심 활동</h2>
+      <p>영수증 원가 계산<br>마진 계산<br>시세 예측<br>예측 매일 채점</p>
+      <img src="1201_bm_canvas_img/run.png" alt="" style="width:5.6cqw">
+    </section>
+
+    <section class="box res"><h2>핵심 자원</h2>
+      <p>대구 도매 경락가<br>KAMIS 시세<br>영수증 · 메뉴 데이터<br>예측 채점 기록</p>
+      <img src="1201_bm_canvas_img/puzzle.png" alt="" style="width:4.6cqw">
+    </section>
+
+    <section class="box value"><h2>가치 제안</h2>
+      <p>원가율 · 마진 자동 계산</p>
+      <p class="gap">재료값이 바뀌면<br>원가율 저절로 재계산</p>
+      <p class="gap">내가 산 값이<br>시세보다 비싼지 확인</p>
+      <p class="gap">다음 주 시세 예측<br>대체 재료 · 가격 조정 제안</p>
+      <img src="1201_bm_canvas_img/head.png" alt="" style="width:7cqw">
+    </section>
+
+    <section class="box rel"><h2>고객 관계</h2>
+      <p>친절한 살피<br>잘하면 칭찬<br>위험하면 경고<br>판단은 직접</p>
+      <img src="1201_bm_canvas_img/rel.png" alt="" style="width:5.6cqw">
+    </section>
+
+    <section class="box chan"><h2>채널</h2>
+      <p>웹앱 · 모바일 앱<br>카카오 알림톡<br>제휴 기업 회원 채널</p>
+      <img src="1201_bm_canvas_img/book.png" alt="" style="width:5cqw">
+    </section>
+
+    <section class="box cust"><h2>고객</h2>
+      <p class="lead">대구 한식점 사장님</p>
+      <p>1 ~ 2인 운영 · 재료를 직접 삼</p>
+      <p class="gap">원가를 계산하기 어려움<br>영수증, 메모 등으로 계산</p>
+      <p class="gap"><small>대구 한식음식점 19,480곳</small></p>
+      <img src="1201_bm_canvas_img/cust.png" alt="" style="width:8.6cqw; right:auto; left:1cqw">
+    </section>
+
+    <section class="box cost"><h2>비용</h2>
+      <p>가게당 월 약 2,000원</p>
+      <p>홍보비 석 달 월 100만 원 → 이후 월 10만 원</p>
+      <p>제휴 회원 할인 3,000원</p>
+      <img src="1201_bm_canvas_img/key.png" alt="" style="width:8cqw; bottom:1.4cqw">
+    </section>
+
+    <section class="box rev"><h2>수익원</h2>
+      <p class="price">월 구독 — 일반 <em>12,900원</em> · 제휴 회원 <em>9,900원</em> <span class="tag">가정값</span></p>
+      <p>한 달 무료 뒤 결제 · 가게당 남는 돈 월 약 10,800원 / 약 7,900원</p>
+      <p>구매 수수료 (쿠팡 2 ~ 3%) <span class="tag">추가 가능성 · 계산 제외</span></p>
+      <img src="1201_bm_canvas_img/money.png" alt="" style="width:7.4cqw; bottom:1.2cqw; right:1.4cqw">
+    </section>
+  </div>
+
+  <footer>
+    <span><b>TAM</b> 약 629억 원 <small>(전국 한식 406,075곳)</small></span><span class="sep">|</span>
+    <span><b>SAM</b> 약 30.2억 원 <small>(대구 한식 19,480곳)</small></span><span class="sep">|</span>
+    <span><b>SOM 3년차</b> 17 ~ 59곳 · 연 약 222만 ~ 699만 원</span>
+    <span class="note">TAM · SAM 일반 12,900원 × 12개월 · SOM 깔때기 (가입 9% · 유료 8% · 월 해지 6.1%, 제휴 유입 월 100 ~ 500곳) · 국세청 2025.12</span>
+  </footer>
+</div></div>
+</body>
+</html>

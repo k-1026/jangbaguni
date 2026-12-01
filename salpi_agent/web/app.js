@@ -1160,6 +1160,9 @@ let storeSub = "menuForecast";
 const storeTop = (id) => document.getElementById(id)?.getBoundingClientRect().top ?? Infinity;
 const storeSideBySide = () => Math.abs(storeTop("menuForecast") - storeTop("orderCard")) < 8;
 function storeTocSpy() {
+  // 가게 이름 · 설명은 맨 위 한 줄로 두고, 목차는 첫 칸(영수증 분석) 제목 높이에서 시작 → 스크롤하면 위 메뉴줄 아래(86px)에 붙음
+  // 좁은 화면(가로 한 줄)은 style.css 의 sticky 를 그대로 씀
+  $("#storeToc").style.top = innerWidth > 900 ? `${Math.max(86, $("#receipt .section-head").getBoundingClientRect().top)}px` : "";
   let at = "receipt";
   for (const id of ["receipt", "sales", "menuForecast", "orderCard", "costs"]) {
     if (storeTop(id) > 160) continue;
@@ -1185,7 +1188,7 @@ $("#storeToc").addEventListener("click", (e) => {
   (sub && storeSideBySide() ? $("#store") : el).scrollIntoView({ behavior: "smooth", block: "start" });   // 나란히 있으면 제목(우리 가게 내일 준비)부터 보이게
   storeTocSpy();
 });
-addEventListener("scroll", () => { if (document.body.classList.contains("store-view")) storeTocSpy(); }, { passive: true });
+["scroll", "resize"].forEach((t) => addEventListener(t, () => { if (document.body.classList.contains("store-view")) storeTocSpy(); }, { passive: true }));
 if (document.body.classList.contains("store-view")) storeTocSpy();
 
 // 재료 페이지 맨 위 재료 이름 아래: 이 재료의 ~ 11/25 살피 예측률 (/api/forecast-score, 첫 화면 칸과 같은 채점)

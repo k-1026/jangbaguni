@@ -4212,7 +4212,9 @@ function closeMypage() {
 async function renderMypage(view) {
   const box = $("#mypageBody");
   $("#mypageBack").hidden = view === "home";
-  $("#mypageTitle").textContent = { home: "마이페이지", receipts: "나의 영수증", settings: "알림 설정", plan: "구독 관리", board: "시세보드 설정" }[view];
+  const title = { home: "마이페이지", receipts: "나의 영수증", settings: "알림 설정", plan: "구독 관리", board: "시세보드 설정" }[view];
+  if ($("#mypageTitle").textContent !== title) box.scrollTop = 0;   // 다른 화면으로 넘어가면 맨 위부터 (같은 화면을 다시 그릴 때는 그대로)
+  $("#mypageTitle").textContent = title;
   if (view === "board") {   // 시세보드 설정: 분류마다 보고 싶은 재료만 고름 → 시세보드에 그것들만 보임
     if (!extra) { box.innerHTML = `<p class="muted">불러오는 중이에요</p>`; await loadExtra(); }
     bpDraft = boardPick();   // 고르는 동안은 임시로만 바꾸고 [저장]을 눌러야 반영

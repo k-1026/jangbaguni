@@ -92,7 +92,8 @@ const kindOf = (r) => r.kind || "야채";
 // 시세보드 재료 설정 (마이페이지 › 시세보드 설정): 분류(야채 · 과일 · 수산물 · 육류)마다 보고 싶은 재료만 고름. 안 고른 분류 · 고른 게 하나도 없는 분류는 전부 보임 (이 기기에 기억)
 const BOARD_PICK_KEY = "salpi_board_items";
 const boardPick = () => { try { return JSON.parse(localStorage.getItem(BOARD_PICK_KEY) || "{}") || {}; } catch (e) { return {}; } };
-const pickRows = (kind, rows) => { const p = boardPick()[kind]; const got = p?.length ? rows.filter((r) => p.includes(r.item)) : rows; return got.length ? got : rows; };
+// 로그아웃 상태에서는 고른 재료와 상관없이 전부 보여 줌 (고른 재료는 이 기기에 남아 있어 로그인하면 다시 적용)
+const pickRows = (kind, rows) => { const p = SIGNED_IN ? boardPick()[kind] : null; const got = p?.length ? rows.filter((r) => p.includes(r.item)) : rows; return got.length ? got : rows; };
 const produceRows = (kind = boardTab) => pickRows(kind, overview.filter((r) => kindOf(r) === kind && r.wholesale_kg && (r.history || []).length >= 8));
 let vegBasis = "";          // 농산물 탭의 기준 문구 (다른 탭에 갔다 돌아올 때 되돌림)
 const charts = {};          // 슬라이드별 차트 (보이는 슬라이드만 그림)
@@ -214,8 +215,11 @@ window.salpiKakaoDone = async (idToken, accessToken, err) => {
   if (err === "web") return kakaoWeb();   // 앱에 카카오 키가 없음 → 웹 로그인으로
   try {
     if (err) throw new Error(err);
-    const s = await authCall("/api/auth/kakao/native", { body: { id_token: idToken, access_token: accessToken } });
-    location.assign(`/?page=oauth&next=${next}#access_token=${encodeURIComponent(s.access_token)}&refresh_token=${encodeURIComponent(s.refresh_token)}&expires_at=${s.expires_at || ""}`);
+    const r = await authCall("/api/auth/kakao/native", { body: { id_token: idToken, access_token: accessToken } });
+    // 중간 화면(/?page=oauth)을 열지 않고 여기서 바로 마무리 → 화면이 한 번만 바뀜 (예전: 까만 중간 화면 → 메인)
+    const s = { access_token: r.access_token, refresh_token: r.refresh_token, expires_at: Number(r.expires_at) || Math.floor(Date.now() / 1000) + 3600 };
+    s.user = await authCall("/api/auth/me", { method: "GET", token: s.access_token });
+    kakaoSignedIn(s);
   } catch (e) { location.replace(`/?page=login&next=${next}&err=${encodeURIComponent(e.message)}`); }
 };
 // 이미 로그인한 사장님이 마이페이지 '카카오로 연결'(카카오톡 메시지 동의)로 돌아올 때도 여기를 지나야 카카오 표가 저장됨 (11/18 고침)
@@ -233,10 +237,14 @@ if (!ITEM && PAGE === "oauth") (async () => {
     catch (e) { linkErr = e.message; }
   } else linkErr = "카카오가 메시지 권한 표를 보내 주지 않았어요 ('카카오톡 메시지 전송' 동의를 확인해 주세요)";
   try { if (sessionStorage.getItem("salpi_kakao_link")) { sessionStorage.removeItem("salpi_kakao_link"); if (linkErr) sessionStorage.setItem("salpi_kakao_err", linkErr); } } catch (e) {}
+  kakaoSignedIn(s);
+})();
+// 카카오 로그인 마무리 (웹 · 앱 같이): 가게가 있으면 로그인, 처음이면 가게 정보만 받는 가입 화면으로
+function kakaoSignedIn(s) {
   if (s.user.store_id) { saveLogin(sessionToLogin(s), true); return location.replace(LOGIN_NEXT); }
   try { sessionStorage.setItem(OAUTH_KEY, JSON.stringify(s)); } catch (e) {}
   location.replace(`/?page=signup&kakao=1&next=${encodeURIComponent(LOGIN_NEXT)}`);
-})();
+}
 
 // 로그인 · 회원가입 카드에서 같이 쓰는 것: 안내 한 줄, 비밀번호 보기 눈 버튼, 아직 연결 전인 버튼(data-soon)
 function authMsg(box) {
@@ -999,7 +1007,9 @@ const overlayPlugin = {
     (opts.holidays || []).forEach(({ i, name }) => {
       const px = x.getPixelForValue(i);
       ctx.beginPath(); ctx.moveTo(px, a.top + 9); ctx.lineTo(px, a.bottom); ctx.stroke();
-      ctx.fillText(name, px + 3, a.top + 20);
+      const left = px + 3 + ctx.measureText(name).width > a.right;   // 오른쪽 끝(예측 구간)에서는 글자가 잘려서 점선 왼쪽에 씀
+      ctx.textAlign = left ? "right" : "left";
+      ctx.fillText(name, px + (left ? -3 : 3), a.top + 20);
     });
     ctx.restore();
   },
@@ -1008,6 +1018,7 @@ const overlayPlugin = {
 function drawItemChart(canvas, d, label = "도매 kg당") {
   const h = d.history || [];
   const f = d.forecast;
+  const hols = h.map((r, i) => (r.holiday ? { i, name: r.holiday } : null)).filter(Boolean);
   const labels = h.map((r) => mmdd(r.date));
   const price = h.map((r) => r.kg_price);
   const fcLine = h.map(() => null), lo = h.map(() => null), hi = h.map(() => null);
@@ -1016,7 +1027,10 @@ function drawItemChart(canvas, d, label = "도매 kg당") {
     fcLine[h.length - 1] = lo[h.length - 1] = hi[h.length - 1] = base;
     const start = new Date(h.at(-1).date);
     for (let k = 1; k <= 7; k++) {
-      labels.push(mmdd(new Date(start.getTime() + k * 864e5).toISOString().slice(0, 10)));
+      const day = new Date(start.getTime() + k * 864e5).toISOString().slice(0, 10);
+      const hol = (f.holidays || []).find((x) => x.date === day);   // 예측 구간(앞으로 7일) 공휴일
+      if (hol) hols.push({ i: labels.length, name: hol.name });
+      labels.push(mmdd(day));
       price.push(null);
       fcLine.push(k === 7 ? base * (1 + f.expected_change_pct / 100) : null);
       lo.push(k === 7 ? f.expected_kg_price_range[0] : null);
@@ -1025,7 +1039,6 @@ function drawItemChart(canvas, d, label = "도매 kg당") {
   }
   const rain = labels.map((_, i) => h[i]?.rain_mm ?? null);
   const eventCounts = labels.map((_, i) => h[i]?.events.length ?? 0);
-  const hols = h.map((r, i) => (r.holiday ? { i, name: r.holiday } : null)).filter(Boolean);
   const ctx = canvas.getContext("2d");
   const grad = ctx.createLinearGradient(0, 0, 0, 260);
   grad.addColorStop(0, "rgba(91, 194, 54, 0.30)");
@@ -1056,7 +1069,9 @@ function drawItemChart(canvas, d, label = "도매 kg당") {
             label: (c) => c.dataset.label === "강수량(mm)" ? ` 비 ${c.raw}mm` : ` ${c.dataset.label} ${won(c.raw)}`,
             afterBody: (items) => {
               const r = h[items[0].dataIndex];
-              if (!r) return f && !f.error ? [`${fcWhen(f)} ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 안팎`] : [];
+              const fh = hols.find((x) => x.i === items[0].dataIndex);
+              if (!r) return [...(f && !f.error ? [`${fcWhen(f)} ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 안팎`] : []),
+                              ...(fh ? [`공휴일: ${fh.name}`] : [])];
               const out = [];
               if (r.max_temp != null) out.push(`기온 ${r.min_temp}~${r.max_temp}℃`);
               if (r.holiday) out.push(`공휴일: ${r.holiday}`);

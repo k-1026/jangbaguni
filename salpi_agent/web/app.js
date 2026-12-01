@@ -747,7 +747,7 @@ function closeMartModal() { document.querySelector(".mart-modal")?.remove(); doc
 function martModalKey(e) { if (e.key === "Escape") closeMartModal(); }
 document.addEventListener("click", (e) => {
   const card = e.target.closest("#martGrid .mart-item");
-  if (!card || !IS_PHONE() || navigator.userAgent.includes("SalpiApp") || e.target.closest(".mart-shop")) return;
+  if (!card || !IS_PHONE() || navigator.userAgent.includes("SalpiApp") || document.getElementById("appNav") || e.target.closest(".mart-shop")) return;
   closeMartModal();
   const rows = card.querySelector(".mart-chains ul")?.outerHTML || "";
   const m = document.createElement("div");
@@ -3599,7 +3599,7 @@ fab.addEventListener("pointerup", () => {
   fab.classList.remove("dragging");
   if (drag.moved) {
     saveFabPos();
-  } else if (fabHidden()) {
+  } else if (fabHidden() && !IS_PHONE()) {   // 폰은 줄인 살피가 기본 — 누르면 크게 키우지 않고 바로 채팅창
     setFabHidden(false);
   } else {
     chatEl.classList.contains("open") ? closeChat() : openChat();
@@ -3620,8 +3620,8 @@ function setFabHidden(on, save = true) {
 }
 $("#fabX").addEventListener("click", () => setFabHidden(true));
 // 키보드로 누른 경우 (마우스 · 손가락은 위 pointerup에서 처리)
-$("#fabMain").addEventListener("click", (e) => { if (e.detail === 0) fabHidden() ? setFabHidden(false) : openChat(); });
-try { if (localStorage.getItem(FAB_HIDE_KEY) === "1") setFabHidden(true, false); } catch (e) {}
+$("#fabMain").addEventListener("click", (e) => { if (e.detail === 0) fabHidden() && !IS_PHONE() ? setFabHidden(false) : openChat(); });
+try { if (IS_PHONE() || localStorage.getItem(FAB_HIDE_KEY) === "1") setFabHidden(true, false); } catch (e) {}   // 폰: 항상 줄인 살피로 시작
 
 let busy = false;
 async function send(text) {

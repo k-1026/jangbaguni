@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">   <!-- 글꼴 파일을 기다리지 않고 화면부터 그림 -->
-  <link rel="stylesheet" href="/static/style.css?v=451">
+  <link rel="stylesheet" href="/static/style.css?v=453">
 </head>
 <body>
 <script>
@@ -128,6 +128,10 @@
   <!-- 재료 전용 페이지 (/?item=토마토): 검색에서 들어옴 -->
   <section class="wrap section item-page" id="itemPage" hidden>
     <a class="item-back" href="/">← 메인으로</a>
+    <!-- 왼쪽 목차(인덱스 탭) + 오른쪽 내용. 목차를 누르면 그 칸으로 부드럽게 이동 -->
+    <div class="item-layout">
+    <nav class="item-toc" id="itemToc" aria-label="이 페이지 목차" hidden></nav>
+    <div class="item-main">
     <div class="item-head" id="itemHead"><p class="muted">시세를 불러오는 중이에요</p></div>
     <div id="itemBody" hidden>
       <!-- 순서: 가격 변동 요인 → 시세 그래프 → 등락액(원) → 등락률(%) -->
@@ -138,6 +142,8 @@
         <div class="section-head item-goods-head"><h2>식봄 상품</h2><p class="muted">누르면 식봄 상품 페이지로 이동해요</p></div>
         <div class="grid" id="itemGoods"></div>
       </div>
+    </div>
+    </div>
     </div>
   </section>
 
@@ -494,7 +500,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="/static/app.js?v=423"></script>
+<script src="/static/app.js?v=425"></script>
 <script>if (innerWidth <= 700 && !document.getElementById("appNav")) { var s = document.createElement("script"); s.src = "/static/appnav.js?v=8"; document.body.appendChild(s); }   // 폰 폭: 아래 메뉴 · 화면 나누기 (앱과 같은 스크립트)</script>
 </body>
 </html>

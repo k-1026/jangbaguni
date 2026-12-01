@@ -1128,7 +1128,31 @@ function renderItemPage() {
   itemScoreLine(r.item);
   renderDetail(r.item);
   renderItemGoods();
+  renderItemToc();
 }
+
+// 재료 페이지 왼쪽 목차 (인덱스 탭): 누르면 그 칸으로 부드럽게 이동, 스크롤하면 지금 보는 칸을 표시
+const ITEM_TOC = [["itemHead", "한눈에 보기"], ["forecastCard", "가격 변동 요인"], ["itemDash", "시세"], ["boardWon", "등락액 (원)"], ["boardPct", "등락률 (%)"]];
+function renderItemToc() {
+  const nav = $("#itemToc");
+  nav.innerHTML = ITEM_TOC.filter(([id]) => document.getElementById(id)?.innerHTML.trim())   // 내용이 없는 칸(예측 못 한 재료)은 뺌
+    .map(([id, name]) => `<a href="#${id}">${name}</a>`).join("");   // 화면 순서 그대로: 한눈에 보기(맨 위 칸) → 요인 → 시세 → 등락액 → 등락률
+  nav.hidden = !nav.children.length;
+  itemTocSpy();
+}
+function itemTocSpy() {
+  const links = [...document.querySelectorAll("#itemToc a")];
+  let at = 0;
+  links.forEach((a, i) => { if (document.getElementById(a.hash.slice(1)).getBoundingClientRect().top <= 160) at = i; });
+  links.forEach((a, i) => a.classList.toggle("on", i === at));
+}
+$("#itemToc").addEventListener("click", (e) => {
+  const a = e.target.closest("a");
+  if (!a) return;
+  e.preventDefault();   // 주소(#…)는 바꾸지 않고 이동만
+  document.getElementById(a.hash.slice(1)).scrollIntoView({ behavior: "smooth", block: "start" });
+});
+addEventListener("scroll", () => { if (!$("#itemToc").hidden) itemTocSpy(); }, { passive: true });
 
 // 재료 페이지 맨 위 재료 이름 아래: 이 재료의 ~ 11/25 살피 예측률 (/api/forecast-score, 첫 화면 칸과 같은 채점)
 // 50% 아래는 숫자만 두지 않고 재료 탓(가격 변동이 큼)으로 설명, 예측 3번 미만은 '횟수 부족'
@@ -1160,6 +1184,7 @@ function renderExtraItemPage(r) {
   renderForecast(d.forecast, d.history, r.unit);
   renderItemSummary(d, d.forecast, r.unit);   // 출처는 화면 맨 아래 안내 문구에 있어 따로 적지 않음
   renderGradeTable(r.grade_table);
+  renderItemToc();
 }
 
 // 등급별 도매 경락가 표 (한우 · 돼지만, 재료 페이지에만 — 대시보드에는 넣지 않음)
@@ -1311,7 +1336,7 @@ function boardCard(d, rows, last) {
   const days = rows.map((r) => `<div class="board-day ${r === last ? "today" : ""}"><span>${mmdd(r.date)}</span><b>${won(r.kg_price)}</b></div>`).join("");
 
   const since = `직전 거래일${prev ? `(${mmdd(prev.date)})` : ""} 대비`;
-  return `<div class="card board">
+  return `<div class="card board" id="${wonMode ? "boardWon" : "boardPct"}">
     <div class="board-head">
       <div>
         <p class="board-label">${esc(d.item)} ${esc(d.label || "도매 kg당")} (${mmdd(last.date)} 기준)</p>

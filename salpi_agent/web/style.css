@@ -968,10 +968,8 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .sales-hours > span { flex: none; white-space: nowrap; }   /* 좁은 화면에서 '영업'이 세로로 꺾이지 않게 */
 #salesCard.switching .sales-scroll, #salesCard.switching .sales-panel { opacity: .45; transition: opacity .15s; cursor: progress; }   /* 날짜를 바꾸는 중: 새 날짜 표가 뜰 때까지 흐리게 */
 .sales-hours input { height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
-.time-pick { display: inline-flex; align-items: center; height: 40px; box-sizing: border-box; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); }
-.time-pick select { height: 100%; padding: 0 6px 0 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
-.time-pick select + b + select { padding: 0 10px 0 6px; }
-.time-pick b { font-weight: 400; }
+.time-pick { height: 40px; box-sizing: border-box; padding: 0 8px 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }   /* '시:분' 목록 하나 */
 #costCard.recalc .cost-plan { opacity: .45; }   /* 기준을 바꾼 직후: 제안은 서버가 새 기준으로 다시 계산하는 중 */
 .sales-date input { height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
 /* 접기 · 펼치기(넣기) 버튼 */
@@ -2270,3 +2268,32 @@ a, button, input, select, summary, label, [role="button"] { touch-action: manipu
   .quick button:active { background: var(--primary-container); }
   .chat:has(#chatText:focus) .quick-menu { display: none; }
 }
+
+/* 12/1 나의 가게 · 폰 정리 */
+@media (max-width: 700px) {
+  body.store-view .section.store-only:not(.store-head) { padding-top: 32px; }   /* 폰 .wrap { padding: 0 16px } 이 섹션 위 여백(44px)까지 0으로 덮어 제목이 위 카드에 붙던 것 */
+  /* 최근 영수증: 화살표 빼고(밀어서 넘김) 한 줄에 5장 */
+  .rc-strip-wrap { grid-template-columns: minmax(0, 1fr); }
+  .rc-arrow { display: none; }
+  .rc-strip { gap: 6px; padding: 2px 0 6px; scroll-padding: 0; }
+  .rc-card { flex: 0 0 calc((100% - 24px) / 5); gap: 3px; font-size: 10px; }
+  .rc-strip .rc-thumb { border-radius: 8px; }
+  .rc-strip .rc-add-tile { gap: 3px; padding: 4px; border-width: 1.5px; }
+  .rc-add-tile .rc-add-icon svg { width: 24px; height: 20px; }
+  .rc-add-icon i { right: -6px; bottom: -4px; width: 13px; height: 13px; font-size: 11px; line-height: 13px; }
+  .rc-add-tile b { font-size: 9.5px; line-height: 1.2; text-align: center; } .rc-add-tile small { display: none; }
+  .rc-mini { padding: 4px 4px; } .rc-mini b { font-size: 8px; } .rc-mini small { font-size: 7px; } .rc-strip .rc-mini i { font-size: 7.5px; } .rc-mini em { font-size: 8px; }
+  .rc-meta .rc-date { font-size: 10px; } .rc-meta b { font-size: 10.5px; } .rc-meta .rc-price { font-size: 10.5px; }
+  .rc-check { top: 4px; right: 4px; width: 16px; height: 16px; }
+  /* 판매 기록: 지금 넣는 줄은 줄 전체만 옅은 초록 (데스크톱용 '칸마다 진한 초록'이 폰에서 드래그한 것처럼 보이던 것) */
+  .sales-grid tbody tr:focus-within th, .sales-grid tbody tr:focus-within td { background: none; }
+  /* 내일 준비: '모두 ○그릇'은 제목 아래 줄로 · 근거를 펼치면 메뉴를 한 줄에 하나씩 */
+  #menuForecast .prep-head h3 span { display: block; margin: 2px 0 0; }
+  .dm-cards:has(.demand-detail:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+  /* 메뉴별 원가율: [+ 메뉴 추가]를 제목과 같은 줄 오른쪽에, 설명은 그 아래 */
+  #costs .section-head { align-items: center; }
+  #costs .section-head .muted { order: 3; flex-basis: 100%; }
+}
+/* 앱 · 폰(아래 메뉴가 있을 때): 창(재고 입력 · 메뉴 추가 등)이 아래 메뉴(64px)에 가려 잘리지 않게 메뉴 위에서 끝냄 */
+body:has(#appNav) .modal { bottom: 64px; }
+body:has(#appNav) .modal-box { max-height: calc(100dvh - 64px - 32px); }

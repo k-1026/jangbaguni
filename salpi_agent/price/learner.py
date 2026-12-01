@@ -19,11 +19,12 @@
   정반대   : 오른다 했는데 내렸거나 그 반대 (±2% 기준) → 목표. 줄여야 함
   평균 오차 : |예상 변화율 − 실제 변화율| 평균 (%p) → 안전장치. 나빠지면 안 됨
   범위 적중 : 7일 뒤 실제 값이 화면의 예상 범위 안에 든 비율 → 화면 · 사장님용
-교체 기준: 시험 기간(최근 1년)에서 정반대가 0.3%p 이상 줄고, 평균 오차는 같거나 줄 것
+교체 기준: 검증 기간(시험 바로 앞 1년)에서 정반대가 0.3%p 이상 줄고, 평균 오차는 같거나 줄 것
+  (12/1 레드팀: 시험 1년으로 고르면 시험 성적이 '안 본 자료' 성적이 아니게 됨 → 시험 1년은 보고용으로만)
 
 모델 확정 (MODEL_FREEZE_DATE, 기본 2026-12-03 — 12/4 최종 발표 · 시연 숫자를 같게)
-  그날 새벽: 위 흐름 + 지금까지 화면에 썼던 주 평균 모델(ai-week) 설정을 모두 같은 자료 · 같은 시험으로 다시 채점
-            → 평균 오차가 늘지 않으면서 정반대가 가장 낮은 설정으로 확정해 올림
+  그날 새벽: 위 흐름 + 지금까지 화면에 썼던 주 평균 모델(ai-week) 설정을 모두 같은 자료로 다시 채점
+          → 평균 오차가 늘지 않으면서 정반대가 가장 낮은 설정으로 확정해 올림
   그 다음 날부터: 학습 · 교체 · 올리기를 하지 않음 (보관함 모델 그대로, 예측 저장 · 채점은 계속)
 """
 import argparse
@@ -254,7 +255,10 @@ def evaluate(D, cfg):
     probe = _gbdt(cfg).fit(*D.train(D.fit, cfg), X[D.val], D.y[D.val])
     n = max(probe.best_iteration, 20)
     m = _gbdt(cfg, n).fit(*D.train(D.pre, cfg))
-    half_val, half_all = D.half_by_item(np.abs(D.y[D.val] - probe.predict(X[D.val])), D.val)
+    pred_val = probe.predict(X[D.val])
+    half_val, half_all = D.half_by_item(np.abs(D.y[D.val] - pred_val), D.val)
+    # 교체 · 확정 판단용 (검증 1년). 시험 1년은 판단에 안 써서 '안 본 자료' 성적으로 남김
+    val_metrics = score(pred_val, D.y[D.val], np.array([half_val[D.names[i]] for i in D.item[D.val]]))
     pred = m.predict(X[D.test])
     half = np.array([half_val[D.names[i]] for i in D.item[D.test]])
     per_item = {}
@@ -264,7 +268,7 @@ def evaluate(D, cfg):
             per_item[name] = score(pred[k], D.y[D.test][k], half[k])
     imp = m.importance(len(cfg["features"]))
     tot = imp.sum() or 1
-    return {"n_rounds": n, "metrics": score(pred, D.y[D.test], half), "items": per_item,
+    return {"n_rounds": n, "metrics": score(pred, D.y[D.test], half), "val_metrics": val_metrics, "items": per_item,
             "importance": {f: round(float(v / tot * 100)) for f, v in sorted(zip(cfg["features"], imp), key=lambda x: -x[1])},
             "test_abs_resid": np.abs(D.y[D.test] - pred), "seconds": round(time.time() - t)}
 
@@ -411,9 +415,9 @@ def run_kind(kind, series, weather, past_all, upload):
     best = None
     for e in exps:
         r = evaluate(D, e["config"])
-        e["metrics"], e["promoted"] = r["metrics"], False
-        print(f"실험 {e['id']:<24}{fmt(r['metrics'])}  [{e['by']}] {e['why']}")
-        if better(r["metrics"], champ["metrics"]) and (not best or r["metrics"]["opposite_pct"] < best[1]["metrics"]["opposite_pct"]):
+        e["metrics"], e["val_metrics"], e["promoted"] = r["metrics"], r["val_metrics"], False
+        print(f"실험 {e['id']:<24}{fmt(r['metrics'])}  (검증 {fmt(r['val_metrics'])})  [{e['by']}] {e['why']}")
+        if better(r["val_metrics"], champ["val_metrics"]) and (not best or r["val_metrics"]["opposite_pct"] < best[1]["val_metrics"]["opposite_pct"]):
             best = (e, r)
     if best:
         best[0]["promoted"] = True
@@ -433,7 +437,7 @@ def run_kind(kind, series, weather, past_all, upload):
             r = evaluate(D, c)
             finals.append({"version": h["version"], "metrics": r["metrics"], "chosen": False})
             print(f"확정 후보 {h['version']:<24}{fmt(r['metrics'])}")
-            if r["metrics"]["mae_pp"] <= champ["metrics"]["mae_pp"] and r["metrics"]["opposite_pct"] < champ["metrics"]["opposite_pct"]:
+            if r["val_metrics"]["mae_pp"] <= champ["val_metrics"]["mae_pp"] and r["val_metrics"]["opposite_pct"] < champ["val_metrics"]["opposite_pct"]:
                 cfg, champ = c, r
                 for f in finals:
                     f["chosen"] = f is finals[-1]
@@ -447,7 +451,7 @@ def run_kind(kind, series, weather, past_all, upload):
     return {
         "date": str(today()), "kind": kind, "version": blob["version"], "config": cfg, "metrics": champ["metrics"],
         "formula_metrics": formula, "use_on_screen": blob["use_on_screen"], "test_period": D.period,
-        "experiments": [{k: e[k] for k in ("id", "label", "why", "by", "metrics", "promoted")} for e in exps],
+        "experiments": [{k: e[k] for k in ("id", "label", "why", "by", "metrics", "val_metrics", "promoted")} for e in exps],
         "promoted": bool(best), "diagnosis": diagnosis, "final_candidates": finals, "importance": champ["importance"],
         "worst_items": dict(sorted(champ["items"].items(), key=lambda kv: -kv[1]["opposite_pct"])[:5]),
     }

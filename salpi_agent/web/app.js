@@ -4215,6 +4215,7 @@ async function renderMypage(view) {
   $("#mypageTitle").textContent = { home: "마이페이지", receipts: "나의 영수증", settings: "알림 설정", plan: "구독 관리", board: "시세보드 설정" }[view];
   if (view === "board") {   // 시세보드 설정: 분류마다 보고 싶은 재료만 고름 → 시세보드에 그것들만 보임
     if (!extra) { box.innerHTML = `<p class="muted">불러오는 중이에요</p>`; await loadExtra(); }
+    bpDraft = boardPick();   // 고르는 동안은 임시로만 바꾸고 [저장]을 눌러야 반영
     box.innerHTML = boardSettings();
     return;
   }
@@ -4362,28 +4363,35 @@ async function planClick(act) {
 const BOARD_GROUPS = ["야채", "과일", "수산물", "육류"];
 const boardNames = (g) => (PRODUCE(g) ? overview.filter((r) => kindOf(r) === g && r.wholesale_kg && (r.history || []).length >= 8)
   : extraList().filter((r) => r.group === g && r.price)).map((r) => r.item);
+let bpDraft = {};
 function boardSettings() {
-  const pick = boardPick();
+  const pick = bpDraft;
   return `<p class="muted small">시세보드에 보고 싶은 재료만 골라 두세요. 아무것도 안 고르면 전부 보여 드려요.</p>
     ${myItems?.size ? `<button class="btn bp-mine" type="button" data-bp-mine>내 메뉴 재료로 채우기</button>` : ""}
     ${BOARD_GROUPS.map((g) => { const names = boardNames(g), on = new Set(pick[g] || []);
       return `<section class="my-card bp-group"><div class="bp-head"><h4>${g} 재료</h4>
         <span><button type="button" class="bp-all" data-bp-all="${g}">전체</button><button type="button" class="bp-all" data-bp-none="${g}">비우기</button></span></div>
         <div class="bp-chips">${names.length ? names.map((n) => `<button type="button" class="bp-chip${on.has(n) ? " on" : ""}" aria-pressed="${on.has(n)}" data-bp="${esc(g)}|${esc(n)}">${esc(n)}</button>`).join("")
-          : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></section>`; }).join("")}`;
+          : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></section>`; }).join("")}
+    <div class="bp-actions"><button class="btn" type="button" data-bp-cancel>취소</button><button class="btn primary" type="button" data-bp-save>저장</button></div>`;
 }
 function boardPickClick(e) {
+  if (e.target.closest("[data-bp-cancel]")) { renderMypage("home"); return true; }
+  if (e.target.closest("[data-bp-save]")) {
+    try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(bpDraft)); } catch (err) { /* 저장 못 함 */ }
+    // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
+    Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
+    renderMypage("home");
+    return true;
+  }
   const chip = e.target.closest("[data-bp]"), all = e.target.closest("[data-bp-all]"), none = e.target.closest("[data-bp-none]"), mine = e.target.closest("[data-bp-mine]");
   if (!chip && !all && !none && !mine) return false;
-  const pick = boardPick();
+  const pick = bpDraft;
   if (chip) { const [g, n] = chip.dataset.bp.split("|"); const set = new Set(pick[g] || []); set.has(n) ? set.delete(n) : set.add(n); pick[g] = [...set]; }
   if (all) pick[all.dataset.bpAll] = boardNames(all.dataset.bpAll);
   if (none) pick[none.dataset.bpNone] = [];
   if (mine) BOARD_GROUPS.forEach((g) => { const m = boardNames(g).filter((n) => myItems.has(n)); if (m.length) pick[g] = m; });
-  try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(pick)); } catch (err) { /* 저장 못 함 */ }
   $("#mypageBody").innerHTML = boardSettings();   // 다시 그려 칩 모양 바꾸기
-  // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
-  Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
   return true;
 }
 

@@ -2445,12 +2445,19 @@ a, button, input, select, summary, label, [role="button"] { touch-action: manipu
 /* 마이페이지 › 시세보드 설정: 분류마다 재료 칩 (눌러서 켜고 끈) */
 .bp-mine { margin: 4px 0 10px; }
 .bp-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }   /* 시세보드 설정 맨 아래 [취소] [저장] */
-.bp-head { display: flex; justify-content: space-between; align-items: center; }
-.bp-head h4 { margin: 0; }
-.bp-all { border: 0; background: none; color: var(--primary); font-weight: 700; font-size: 13px; padding: 6px 8px; }
-.bp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.bp-chip { border: 1px solid var(--outline); background: var(--surface); border-radius: 999px; padding: 9px 15px; font-size: 14px; color: var(--ink); }
-.bp-chip.on { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+/* 시세보드 설정: 카드 하나에 분류 4개. 분류마다 회색 머리 띠 + 3칸 격자, 고른 재료만 연한 초록 칸 */
+.bp-card { display: grid; gap: 18px; margin-bottom: 12px; }
+.bp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--surface-variant); }
+.bp-head h4 { margin: 0; font-size: 15px; font-weight: 800; }
+.bp-head h4 small { margin-left: 6px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.bp-all { border: 0; border-radius: 6px; background: none; color: var(--ink); font-weight: 700; font-size: 13px; padding: 6px 8px; cursor: pointer; }
+.bp-all:hover { background: rgba(0, 0, 0, .05); }
+.bp-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.bp-chip { min-width: 0; min-height: 36px; padding: 4px 6px; border: 1.5px solid transparent; border-radius: 8px; background: none; font: inherit; font-size: 14px; line-height: 1.25;
+  color: var(--ink); word-break: keep-all; cursor: pointer; }   /* 긴 이름(수입 소고기 갈비살)은 잘리지 않고 낱말 단위로 두 줄 */
+.bp-chip:hover { background: var(--surface-variant); }
+.bp-chip:focus-visible { outline: none; border-color: #6A5CE0; }   /* 키보드로 고를 때 테두리 */
+.bp-chip.on { background: #D5EADB; color: #1F4304; font-weight: 700; }
 
 /* 폰 챗봇: 자주 묻는 질문을 카카오톡 챗봇 메뉴처럼 — 입력창 위 노란 패널에 큰 선택 버튼이 세로로 전부 보임 (누르면 바로 질문, 글자를 쓰는 중에는 패널을 숨김) */
 @media (max-width: 700px) {

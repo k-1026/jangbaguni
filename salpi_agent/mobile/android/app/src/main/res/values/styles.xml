@@ -9,10 +9,12 @@
         <item name="colorAccent">@color/colorAccent</item>
     </style>
 
-    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <!-- 밝은 테마로 고정 + 바탕 흰색: DayNight 는 폰이 다크 모드면 바탕이 검은색이라, 로그인 뒤 페이지가 바뀌는 사이 빈 화면이 까맣게 번쩍였음 (사이트는 밝은 화면만 있음) -->
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <item name="android:windowBackground">@android:color/white</item>
     </style>
 
 

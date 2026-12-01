@@ -675,7 +675,7 @@ function itemSlide(r, idx) {
     </div>
     <div class="legend">
       <span><i class="lg line"></i>도매 kg당</span><span><i class="lg fc"></i>7일 예측</span>
-      <span><i class="lg rain"></i>비</span><span><i class="lg event"></i>행사</span><span><i class="lg hol"></i>공휴일</span>
+      <span><i class="lg rain"></i>비</span><span><i class="lg hol"></i>명절</span>
     </div>
   </div>
   <div class="chart-box"><canvas></canvas></div>
@@ -811,7 +811,7 @@ function vegShape(r) {
   const f = r.forecast && !r.forecast.error
     ? { ...r.forecast, expected_kg_price_range: r.forecast.expected_price_range, base_kg_price: r.forecast.base_price } : null;
   const history = (r.history || []).map((h, i, a) => ({ date: h.date, kg_price: h.price, diff: i ? h.price - a[i - 1].price : null,
-    rain_mm: h.rain_mm ?? null, events: h.events || [], holiday: h.holiday || null }));
+    rain_mm: null, events: r.group === "육류" ? h.events || [] : [], holiday: h.holiday || null }));   // 예측에 안 쓰는 비 · 수산물 행사는 그래프에서 뺌
   return { item: r.item, history, forecast: f };
 }
 
@@ -858,7 +858,7 @@ function extraSlide(r, idx) {
     </div>
     <div class="legend">
       <span><i class="lg line"></i>${esc(basisName(r))} ${esc(r.unit || "")}당</span><span><i class="lg fc"></i>7일 예측</span>
-      ${r.group === "수산물" ? `<span><i class="lg rain"></i>비</span>` : ""}<span><i class="lg event"></i>행사</span><span><i class="lg hol"></i>공휴일</span>
+      ${r.group === "육류" ? `<span><i class="lg event"></i>행사</span>` : ""}<span><i class="lg hol"></i>공휴일</span>
     </div>
   </div>
   <div class="chart-box"><canvas></canvas></div>
@@ -872,7 +872,7 @@ function extraSlide(r, idx) {
 </article>`;
 }
 
-const drawExtraItemChart = (canvas, r) => drawItemChart(canvas, vegShape(r), `${basisName(r)} ${r.unit}당`);
+const drawExtraItemChart = (canvas, r) => drawItemChart(canvas, vegShape(r), `${basisName(r)} ${r.unit}당`, false);
 
 function loadExtra() {
   extraReq ||= getJSON("/api/meat-seafood")
@@ -1002,8 +1002,10 @@ const overlayPlugin = {
   },
 };
 
-function drawItemChart(canvas, d, label = "도매 kg당") {
-  const h = d.history || [];
+// produce(야채 · 과일): 예측에 안 쓰는 행사 띠는 빼고, 공휴일 점선은 설 · 추석만. 육류 · 수산물은 공식에 쓰여 그대로
+function drawItemChart(canvas, d, label = "도매 kg당", produce = true) {
+  const h = !produce ? d.history || [] : (d.history || []).map((r) => ({ ...r, events: [],
+    holiday: r.holiday && /설|추석/.test(r.holiday) ? r.holiday : null }));
   const f = d.forecast;
   const labels = h.map((r) => mmdd(r.date));
   const price = h.map((r) => r.kg_price);
@@ -1056,7 +1058,7 @@ function drawItemChart(canvas, d, label = "도매 kg당") {
               if (!r) return f && !f.error ? [`${fcWhen(f)} ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 안팎`] : [];
               const out = [];
               if (r.max_temp != null) out.push(`기온 ${r.min_temp}~${r.max_temp}℃`);
-              if (r.holiday) out.push(`공휴일: ${r.holiday}`);
+              if (r.holiday) out.push(`${produce ? "명절" : "공휴일"}: ${r.holiday}`);
               if (r.events.length) out.push(`행사 ${r.events.length}개: ${r.events.slice(0, 2).join(", ")}${r.events.length > 2 ? " 외" : ""}`);
               return out;
             },

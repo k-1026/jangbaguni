@@ -2444,13 +2444,18 @@ a, button, input, select, summary, label, [role="button"] { touch-action: manipu
 
 /* 마이페이지 › 시세보드 설정: 분류마다 재료 칩 (눌러서 켜고 끈) */
 .bp-mine { margin: 4px 0 10px; }
-.bp-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }   /* 시세보드 설정 맨 아래 [취소] [저장] */
+/* 시세보드 설정: 누를 때마다 저장하고 화면 아래에 '저장했어요'를 잠깐 띄움 */
+.bp-saved { position: sticky; bottom: 12px; width: fit-content; margin: 0 auto; padding: 8px 16px; border-radius: 999px; background: var(--ink); color: #fff;
+  font-size: 13.5px; font-weight: 700; opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s; pointer-events: none; }
+.bp-saved.on { opacity: 1; transform: none; }
+html[data-theme="dark"] .bp-saved { color: var(--surface); }
 /* 시세보드 설정: 카드 하나에 분류 4개. 분류마다 회색 머리 띠 + 3칸 격자, 고른 재료만 연한 초록 칸 */
 .bp-card { display: grid; gap: 18px; margin-bottom: 12px; }
-.bp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--surface-variant); }
-.bp-head h4 { margin: 0; font-size: 15px; font-weight: 800; }
+/* 분류 머리: 회색 띠 대신 굵은 제목 + 아래 진한 선 (분류가 또렷하게 나뉘게) */
+.bp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 0 6px; border-bottom: 2px solid var(--ink); }
+.bp-head h4 { margin: 0; font-size: 16px; font-weight: 800; }
 .bp-head h4 small { margin-left: 6px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
-.bp-all { border: 0; border-radius: 6px; background: none; color: var(--ink); font-weight: 700; font-size: 13px; padding: 6px 8px; cursor: pointer; }
+.bp-all { border: 0; border-radius: 6px; background: none; color: var(--primary); font-weight: 700; font-size: 13px; padding: 6px 8px; cursor: pointer; }
 .bp-all:hover { background: rgba(0, 0, 0, .05); }
 .bp-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .bp-chip { min-width: 0; min-height: 36px; padding: 4px 6px; border: 1.5px solid transparent; border-radius: 8px; background: none; font: inherit; font-size: 14px; line-height: 1.25;

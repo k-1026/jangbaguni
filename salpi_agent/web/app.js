@@ -4452,7 +4452,7 @@ async function renderMypage(view) {
   $("#mypageTitle").textContent = title;
   if (view === "board") {   // 시세보드 설정: 분류마다 보고 싶은 재료만 고름 → 시세보드에 그것들만 보임
     if (!extra) { box.innerHTML = `<p class="muted">불러오는 중이에요</p>`; await loadExtra(); }
-    bpDraft = boardPick();   // 고르는 동안은 임시로만 바꾸고 [저장]을 눌러야 반영
+    bpDraft = boardPick();   // 누를 때마다 바로 저장 (boardPickClick)
     box.innerHTML = boardSettings();
     return;
   }
@@ -4607,21 +4607,16 @@ function boardSettings() {
     ${myItems?.size ? `<button class="btn bp-mine" type="button" data-bp-mine>내 메뉴 재료로 채우기</button>` : ""}
     <section class="my-card bp-card">${BOARD_GROUPS.map((g) => { const names = boardNames(g), on = new Set(pick[g] || []);
       // 분류마다: 회색 머리 띠(이름 · 고른 수 · 전체 · 비우기) + 3칸 격자. 고른 재료는 연한 초록 칸에 굵게
+      // 버튼 하나: 다 골랐으면 '전체 해제', 아니면 '전체 선택' (안 고른 것과 다 고른 것은 시세보드에 똑같이 전부 보여서 '비우기'는 뺌)
+      const full = names.length && names.every((n) => on.has(n));
       return `<div class="bp-group"><div class="bp-head"><h4>${g} 재료 <small>${on.size}개 선택</small></h4>
-        <span><button type="button" class="bp-all" data-bp-all="${g}">전체</button><button type="button" class="bp-all" data-bp-none="${g}">비우기</button></span></div>
+        <button type="button" class="bp-all" ${full ? `data-bp-none="${g}">전체 해제` : `data-bp-all="${g}">전체 선택`}</button></div>
         <div class="bp-chips">${names.length ? names.map((n) => `<button type="button" class="bp-chip${on.has(n) ? " on" : ""}" aria-pressed="${on.has(n)}" data-bp="${esc(g)}|${esc(n)}">${esc(n)}</button>`).join("")
           : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></div>`; }).join("")}</section>
-    <div class="bp-actions"><button class="btn" type="button" data-bp-cancel>취소</button><button class="btn primary" type="button" data-bp-save>저장</button></div>`;
+    <p class="bp-saved" id="bpSaved" role="status" aria-live="polite"></p>`;
 }
+let bpSavedTimer = null;
 function boardPickClick(e) {
-  if (e.target.closest("[data-bp-cancel]")) { renderMypage("home"); return true; }
-  if (e.target.closest("[data-bp-save]")) {
-    try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(bpDraft)); } catch (err) { /* 저장 못 함 */ }
-    // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
-    Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
-    renderMypage("home");
-    return true;
-  }
   const chip = e.target.closest("[data-bp]"), all = e.target.closest("[data-bp-all]"), none = e.target.closest("[data-bp-none]"), mine = e.target.closest("[data-bp-mine]");
   if (!chip && !all && !none && !mine) return false;
   const pick = bpDraft;
@@ -4629,7 +4624,19 @@ function boardPickClick(e) {
   if (all) pick[all.dataset.bpAll] = boardNames(all.dataset.bpAll);
   if (none) pick[none.dataset.bpNone] = [];
   if (mine) BOARD_GROUPS.forEach((g) => { const m = boardNames(g).filter((n) => myItems.has(n)); if (m.length) pick[g] = m; });
-  $("#mypageBody").innerHTML = boardSettings();   // 다시 그려 칩 모양 바꾸기
+  // 누를 때마다 바로 저장하고 그 화면에 그대로 (취소 · 저장 버튼 없음). 아래에 '저장했어요'를 잠깐
+  let ok = true;
+  try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(pick)); } catch (err) { ok = false; }
+  // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
+  if (ok) Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
+  const focusKey = chip?.dataset.bp;
+  $("#mypageBody").innerHTML = boardSettings();   // 다시 그려 칸 모양 · 고른 수 바꾸기
+  if (focusKey) $(`#mypageBody [data-bp="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });   // 키보드로 고르던 칸에 그대로
+  const note = $("#bpSaved");
+  note.textContent = ok ? "저장했어요" : "저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요";
+  note.classList.add("on");
+  clearTimeout(bpSavedTimer);
+  bpSavedTimer = setTimeout(() => note.classList.remove("on"), 1600);
   return true;
 }
 

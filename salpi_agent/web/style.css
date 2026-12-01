@@ -43,7 +43,74 @@
   --raise: var(--e1);
   --raise-sm: var(--e1);
   --press: none;
+  /* 그래프 글자 · 눈금선 (app.js 가 읽어 씀) */
+  --chart-ink: #1F2622;
+  --chart-tick: #8A918C;
+  --chart-grid: #F0EDE6;
 }
+/* 다크 모드 (마이페이지 › 개인 설정 › 화면 모드) — 12/1 사용자 색표 '살피 다크모드 컬러 코드표' (WCAG AA 4.5:1 이상)
+   앱 바탕 #262E24 가 가장 어둡고, 카드 #384135 · 입력 칸 · 버튼 #495446 · 구분선 #5E6A5A 순으로 밝아짐. 직접 적힌 색은 맨 아래 자동 규칙(make_dark_css.py)이 바꿈 */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #262E24;                 /* 앱 바탕 (Surface) */
+  --hero-bg: #262E24;
+  --surface: #384135;            /* 메인 카드 (Card) */
+  --surface-variant: #495446;    /* 입력 박스 · 버튼 (Input) */
+  --outline: #5E6A5A;            /* 구분선 · 회색 톤 (Border) */
+  --outline-variant: #4A5547;
+  --primary: #A3DA97;            /* 밝은 세이지 포인트 (Button · Tab) */
+  --primary-hover: #B8E8AA;
+  --primary-container: #2D3B2A;  /* 선택 행 하이라이트 (Active Row) */
+  --on-primary-container: #B8E8AA;   /* 마진 · 금액 강조 (Primary Text) */
+  --accent: #FFB899;
+  --accent-hover: #FFD8C7;
+  --accent-container: #4D3023;   /* 피치 배지 배경 (글자 #FFD8C7) */
+  --ink: #EFF4EC;                /* 기본 텍스트 (On Surface) */
+  --muted: #C9D2C5;              /* 보조 텍스트 (Muted) */
+  --line: #A3DA97;
+  --up: #FF9B8C;
+  --down: #7ED6B4;
+  --warn: #E8C26A;
+  --e1: 0 1px 2px rgba(0, 0, 0, .25), 0 1px 4px rgba(0, 0, 0, .2);
+  --e2: 0 2px 4px rgba(0, 0, 0, .25), 0 4px 12px rgba(0, 0, 0, .25);
+  --e3: 0 6px 12px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .35);
+  --chart-ink: #EFF4EC;
+  --chart-tick: #C9D2C5;
+  --chart-grid: #495446;
+}
+/* 다크 모드: 밝은 세이지(--primary) 바탕 버튼의 글자는 흰색 대신 딥 포레스트 #1D2B1B (밝은 바탕 위 흰 글자는 안 보여서) */
+html[data-theme="dark"] .search-btn,
+html[data-theme="dark"] .board-tabs button[aria-selected="true"],
+html[data-theme="dark"] .receipt-lock .lock-btn,
+html[data-theme="dark"] body.store-view .store-btn,
+html[data-theme="dark"] .item-shop,
+html[data-theme="dark"] .event-links a,
+html[data-theme="dark"] .order-all,
+html[data-theme="dark"] .talk-head,
+html[data-theme="dark"] .rc-cheaper-btn[aria-expanded="true"],
+html[data-theme="dark"] .btn.primary,
+html[data-theme="dark"] .rc-edit:hover,
+html[data-theme="dark"] .top-actions .store-btn:hover,
+html[data-theme="dark"] .icon-btn:hover,
+html[data-theme="dark"] .me-btn:hover,
+html[data-theme="dark"] .icon-btn[aria-expanded="true"],
+html[data-theme="dark"] body.store-view .top-actions .store-btn,
+html[data-theme="dark"] .icon-btn .count,
+html[data-theme="dark"] .fab-count,
+html[data-theme="dark"] .msg.alert .alert-tag,
+html[data-theme="dark"] .my-plan-ic,
+html[data-theme="dark"] .mc-done,
+html[data-theme="dark"] .mc-pick button[aria-pressed="true"],
+html[data-theme="dark"] .mart-filter button.active,
+html[data-theme="dark"] .mart-shop:hover .mart-go,
+html[data-theme="dark"] .mart-shop:focus-visible .mart-go,
+html[data-theme="dark"] .top-actions .login-btn,
+html[data-theme="dark"] .sk-edit.on,
+html[data-theme="dark"] .sk-add-ok,
+html[data-theme="dark"] .sk-save,
+html[data-theme="dark"] .pay-ben i,
+html[data-theme="dark"] .pay-btn.pay-go,
+html[data-theme="dark"] .bp-chip.on { color: #1D2B1B; }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -580,7 +647,8 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .chat.open { opacity: 1; transform: none; pointer-events: auto; }
 .chat.resizing { transition: none; user-select: none; }
 .chat-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: #FFD98A; color: #4A2E00; }   /* 챗봇 노랑 · 주황 */
-.chat-head img { width: 44px; height: 40px; object-fit: contain; }
+/* 살피 프로필: 진한 노랑 동그라미 안에 전신 그림(salpi_wave) — 다리까지 보이게 */
+.chat-head img { flex: none; width: 46px; height: 46px; box-sizing: border-box; padding: 4px 7px 2px; border-radius: 50%; background: #F5B800; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(74, 46, 0, .2); object-fit: contain; }
 .chat-head small { display: block; color: #7A5410; font-size: 12px; }
 .chat-close { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: #4A2E00; font-size: 22px; line-height: 1; transition: background .15s; }
 .chat-close:hover { background: rgba(74,46,0,.10); }
@@ -622,8 +690,8 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .chat-input input:focus { background: var(--surface); border-color: var(--primary); }
 .chat-input button { border: 0; background: #FFB547; color: #3A2400; border-radius: 999px; padding: 0 18px; font-weight: 700; transition: background .15s; }
 .chat-input button:hover { background: #FFA52B; }
-.chat-note { margin: 0; padding: 0 8px 6px; background: var(--surface); color: var(--muted); font-size: 9.5px; letter-spacing: -.2px; line-height: 1.3; text-align: center;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 대화 저장 안내: 작게 한 줄로 맨 아래 */
+.chat-note { margin: 0; padding: 6px 8px; background: #FFF3CF; color: #7A5410; font-size: min(11px, 2.9vw); letter-spacing: -.3px; line-height: 1.4; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 대화 저장 안내: 챗봇 이름 헤더 바로 아래 한 줄 (웹 · 폰 같이) */
 
 /* 우리 가게 내일 준비 */
 .store-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
@@ -1432,6 +1500,8 @@ body.chat-open .fab-count { display: none; }
 .drawer-body { flex: 1; overflow-y: auto; padding: 16px 16px calc(112px + env(safe-area-inset-bottom, 0px)) 16px; display: flex; flex-direction: column; gap: 12px; }
 .my-card { background: var(--surface); border: 0; border-radius: 16px; padding: 16px; box-shadow: var(--e1); }
 .my-card h4 { margin: 0 0 10px; font-size: 16px; }
+/* 개인 설정 › 화면 모드: 이름 왼쪽, 라이트 · 다크 · 시스템 설정 고르기 오른쪽 (좁으면 아래로) */
+.my-theme { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 2px 2px; border-top: 1px solid var(--outline-variant); font-size: 15px; font-weight: 700; }
 .my-card h4 + .muted { margin: -4px 0 12px; }   /* 제목 바로 밑 설명: 제목에 붙이고 아래 구분선과는 띄움 */
 .my-card.profile { display: flex; align-items: center; gap: 12px; }
 /* 구독 칸: 왼쪽 상태 한 줄 "제목 (설명)" (넘치면 … ) | 오른쪽 버튼 (구독하기는 노랑, 해지 · 해지 취소는 작은 글씨) */
@@ -1675,11 +1745,13 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
    12/1 숫자 칸 = 아래 재료 칸 기준 고르기. 두 칸이 나란히 판 윗줄에 붙는 서류철 탭: 고른 칸은 판과 같은 연한 초록, 안 고른 칸은 한 톤 어둡고 조금 낮게 */
 .score-top { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
 .score-nums { display: flex; align-items: flex-end; gap: 4px; }
-.score-num { position: relative; display: grid; gap: 2px; margin-bottom: -1.5px; padding: 8px 20px 12px; border: 1.5px solid #C9DFB3; border-radius: 14px 14px 0 0;
+.score-num { position: relative; display: grid; gap: 2px; padding: 8px 20px 12px; border: 1.5px solid #C9DFB3; border-bottom: 0; border-radius: 14px 14px 0 0;
   background: #E3ECDA; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
 .score-num:hover { background: #EAF1E3; }
 .score-num:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.score-num.on { z-index: 1; padding: 10px 20px 16px; border-bottom-color: #F3F8EE; background: #F3F8EE; cursor: default; }
+.score-num.on { z-index: 1; padding: 10px 20px 16px; background: #F3F8EE; cursor: default; }
+/* 고른 탭 밑에 같은 색 띠를 깔아 아래 판의 윗선을 가림 (예전: 탭을 1.5px 끌어내려 겹쳤는데, 화면 배율에 따라 테두리가 얇게 그려져 탭 모서리가 판 안으로 삐져나왔음) */
+.score-num.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: inherit; }
 .score-num span { font-size: 13px; font-weight: 600; color: var(--muted); }
 .score-num.on span { color: #1F4304; }
 .score-num p { display: flex; align-items: baseline; gap: 8px; margin: 0; }
@@ -2299,9 +2371,6 @@ a, button, input, select, summary, label, [role="button"] { touch-action: manipu
   /* 질문 버튼: 3칸 × 2줄 = 6칸 격자 (글자는 작게, 버튼 안에서 줄바꿈) */
   .quick-menu .quick { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; animation: none; }
   .quick button { width: 100%; min-height: 52px; text-align: center; font-size: 12.5px; line-height: 1.3; word-break: keep-all; font-weight: 700; padding: 8px 6px; border-radius: 10px; border: 0; background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20, 30, 22, .12); }
-  /* "살피는 AI라 실수할 수 있습니다…" 안내: 입력창 아래에서 → 챗봇 이름 헤더(살피 챗봇 · 대구 시세를 살포 드려요) 바로 아래로, 두 줄로 다 보이게 */
-  .chat-head { order: 0; } .chat-note { order: 1; } .chat-body { order: 2; } .quick-menu { order: 3; } .chat-input { order: 4; }
-  .chat-note { padding: 6px 16px; background: #FFF3CF; color: #7A5410; font-size: 11px; line-height: 1.4; white-space: normal; overflow: visible; text-overflow: clip; }
   .quick button:active { background: var(--primary-container); }
   .chat:has(#chatText:focus) .quick-menu { display: none; }
 }
@@ -2334,3 +2403,265 @@ a, button, input, select, summary, label, [role="button"] { touch-action: manipu
 /* 앱 · 폰(아래 메뉴가 있을 때): 창(재고 입력 · 메뉴 추가 등)이 아래 메뉴(64px)에 가려 잘리지 않게 메뉴 위에서 끝냄 */
 body:has(#appNav) .modal { bottom: 64px; }
 body:has(#appNav) .modal-box { max-height: calc(100dvh - 64px - 32px); }
+
+/* 12/1 ② 나의 가게 · 챗봇 */
+.head-sub-btn[hidden] { display: none; }   /* 구독한 사장님은 숨김 (display 가 hidden 을 덮던 것) */
+#receiptCard > .head-sub-btn { display: flex; justify-content: center; width: 100%; margin: 14px 0 0; padding: 13px 16px; font-size: 15px; }   /* 최근 영수증 아래 긴 버튼 */
+#receiptCard > .head-sub-btn[hidden] { display: none; }
+.upload-btns { justify-content: center; }
+.upload-btn { flex: 1 1 0; max-width: 280px; justify-content: center; }   /* 카메라 · 사진·PDF: 가운데에 같은 길이 */
+/* 재고 입력 아래 줄: 왼쪽 [+ 재료 추가] · 오른쪽 [취소] [저장] */
+.sk-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
+.sk-foot .sk-add { width: auto; margin: 0; padding: 10px 14px; }
+.sk-foot-r { display: flex; gap: 8px; }
+.sk-cancel { min-height: 44px; padding: 0 18px; border: 1px solid var(--outline); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.sk-foot .sk-save { width: auto; min-height: 44px; margin: 0; padding: 0 22px; font-size: 15px; }
+.sk-save:disabled { opacity: .4; }
+@media (max-width: 700px) {
+  .rc-tools { margin-right: 0; }   /* 화살표를 뺀 폰: 최신순 · 모아 보기 · 휴지통을 오른쪽 끝에 */
+  /* 판매 기록: 날짜 바로 옆에 영업시간 (한 줄) */
+  .sales-when { flex-wrap: nowrap; gap: 6px; }
+  .sales-date { gap: 6px; }
+  .sales-day-label { white-space: nowrap; font-size: 15px; }   /* '오늘'이 세로로 꺾이지 않게 */
+  .sales-date input { padding: 0 6px; font-size: 13px; }
+  .sales-hours { gap: 4px; padding-left: 6px; font-size: 13px; }
+  .sales-hours > span { display: none; }   /* '영업' 글자는 빼서 자리 확보 (시각 두 칸이 영업시간임은 ~ 로 보임) */
+  .sales-hours .time-pick { padding: 0 4px 0 6px; font-size: 13px; }
+  /* 메뉴 목록은 칸 안 스크롤 없이 전부 나열 (페이지가 한 번에 내려가게) */
+  .sales-scroll { max-height: none; overflow: visible; }
+}
+
+/* ==== 다크 모드: 직접 적힌 색 바꾸기 (make_dark_css.py 가 자동으로 만듦 — 손으로 고치지 말 것) ==== */
+html[data-theme="dark"] .search input::placeholder { color: var(--muted); }
+html[data-theme="dark"] .hero { --hero-dark: var(--surface-variant); --hero-card: var(--surface); --hero-line: var(--surface-variant); --hero-soft: var(--muted); --neu-out: 3px 3px 6px var(--surface-variant), -3px -3px 6px var(--surface); --neu-bg-out: 3px 3px 6px var(--surface-variant), -3px -3px 6px var(--surface-variant); --neu-bg-in: inset 3px 3px 6px var(--surface-variant), inset -3px -3px 6px var(--surface-variant); --neu-in: inset 3px 3px 6px var(--surface-variant), inset -3px -3px 6px var(--surface); }
+html[data-theme="dark"] button.chip:hover { background: var(--surface); }
+html[data-theme="dark"] .summary-list button:hover { background: var(--surface); }
+html[data-theme="dark"] .lg.rain { background: #2E4250; }
+html[data-theme="dark"] .lg.event { background: #4A4128; }
+html[data-theme="dark"] .g-menus a { color: var(--primary, #B4E4CF); }
+html[data-theme="dark"] .fc-strip.up { background: #4D3023; }
+html[data-theme="dark"] .fc-strip.down { background: var(--primary-container); }
+html[data-theme="dark"] .receipt-lock .lock-panel { background: var(--surface); }
+html[data-theme="dark"] .receipt-lock .lock-found b { color: #EEAB8B; }
+html[data-theme="dark"] .head-sub-btn { background: #4A4128; color: #EDA88C; }
+html[data-theme="dark"] .head-sub-btn:hover { background: #4A4128; }
+html[data-theme="dark"] .item-page { --down: #8CB3EE; }
+html[data-theme="dark"] .item-page .fc-strip.down { background: #2E4250; }
+html[data-theme="dark"] .price-table .tag { background: #4A4128; color: #EED68B; }
+html[data-theme="dark"] .price-table .tag.hol { background: #4D3023; }
+html[data-theme="dark"] .fc-note { background: #2E4250; }
+html[data-theme="dark"] .fc-note.n-up { background: #4D3023; }
+html[data-theme="dark"] .month-bar { background: linear-gradient(90deg, var(--down), #4A4128 50%, var(--up)); }
+html[data-theme="dark"] .month-bar i { background: var(--surface); }
+html[data-theme="dark"] #eventCard .ctx-list li:hover { background: var(--surface-variant); }
+html[data-theme="dark"] .wx-sum .rain b { color: #91BFE9; }
+html[data-theme="dark"] .wx-sum .lo b { color: #95BAE4; }
+html[data-theme="dark"] .wx-sum .hi b { color: #E79E92; }
+html[data-theme="dark"] .wx .wx-pop { color: #91BFE9; }
+html[data-theme="dark"] .error-box { background: #4D3023; border: 1px solid var(--outline-variant); color: #E4A096; }
+html[data-theme="dark"] body.fab-hidden .fab-count { box-shadow: 0 0 0 2px var(--outline-variant); }
+html[data-theme="dark"] .chat-head { background: #4A4128; color: #EEC98B; }
+html[data-theme="dark"] .chat-head img { box-shadow: 0 0 0 2px var(--outline-variant), 0 1px 4px rgba(74, 46, 0, .2); }
+html[data-theme="dark"] .chat-head small { color: #EECB8B; }
+html[data-theme="dark"] .chat-close { color: #EEC98B; }
+html[data-theme="dark"] .msg.me { color: #EEC98B; background: #4A4128; }
+html[data-theme="dark"] .chat-input button { color: #EEC98B; }
+html[data-theme="dark"] .chat-note { background: #4A4128; color: #EECB8B; }
+html[data-theme="dark"] .spark-usual em { color: var(--ink); }
+html[data-theme="dark"] .dm-ing { border-top: 1px solid var(--outline-variant); }
+html[data-theme="dark"] .demand-chip.up { background: #4D3023; color: #EEA08B; }
+html[data-theme="dark"] .demand-chip.down { background: var(--primary-container); color: #8BEED2; }
+html[data-theme="dark"] .spark i { background: var(--surface-variant); }
+html[data-theme="dark"] .demand-legend i { background: var(--surface-variant); }
+html[data-theme="dark"] .stock-col { --tone: #B8EE8B; }
+html[data-theme="dark"] .stock-col.first { --tone: #EEA48B; }
+html[data-theme="dark"] .stock-col.split { --tone: #EED38B; }
+html[data-theme="dark"] .stock-col.wait { --tone: #8BEED2; }
+html[data-theme="dark"] .stock-col .order-name { color: var(--ink); }
+html[data-theme="dark"] .stock-col .order-name small { color: var(--ink); }
+html[data-theme="dark"] .stock-col .order-row b { color: var(--ink); }
+html[data-theme="dark"] .stock-col .order-detail dt, html[data-theme="dark"] .stock-col .order-detail p { color: var(--ink); }
+html[data-theme="dark"] .talk-head small { color: #CCE1B7; }
+html[data-theme="dark"] .talk-room { background: #2E4250; }
+html[data-theme="dark"] .talk-msg > img { background: var(--surface); }
+html[data-theme="dark"] .talk-from { color: #C2CED6; }
+html[data-theme="dark"] .talk-card { background: var(--surface); color: var(--ink); }
+html[data-theme="dark"] .talk-card a { background: var(--surface-variant); color: var(--ink); }
+html[data-theme="dark"] .talk-basis { color: #C2CED6; }
+html[data-theme="dark"] .edit-table input, html[data-theme="dark"] .edit-table select { background: var(--surface); }
+html[data-theme="dark"] .cs-tag.retail { background: #4A4128; color: #EECC8B; }
+html[data-theme="dark"] .demand-chip.rise { background: #4A4128; color: #EECC8B; }
+html[data-theme="dark"] .judge-row .jm.up { color: #EEA08B; }
+html[data-theme="dark"] .judge-row .jm.down { color: #8BEED2; }
+html[data-theme="dark"] .rc-warn { background: #4A4128; color: #EED78B; }
+html[data-theme="dark"] .rc-unclear td { background: #4A4128; }
+html[data-theme="dark"] .ok { background: var(--primary-container); color: #8DEDD1; }
+html[data-theme="dark"] .sales-badge { color: #EEA98B; }
+html[data-theme="dark"] .sales-err { background: #4D3023; color: #EC988E; }
+html[data-theme="dark"] .sales-grid tbody tr.has th, html[data-theme="dark"] .sales-grid tbody tr.has td { background: var(--surface); }
+html[data-theme="dark"] .sales-in.bad { background: #4D3023; }
+html[data-theme="dark"] .sales-panel .sales-status { color: #C9DEBA; }
+html[data-theme="dark"] .sales-panel .sales-status svg { stroke: #C6E5B3; }
+html[data-theme="dark"] .sales-panel .sales-status.failed { background: #4D3023; border-color: var(--outline-variant); color: #EC988E; }
+html[data-theme="dark"] .sales-retry { background: var(--surface); color: #EC988E; }
+html[data-theme="dark"] .sp-label { color: #C8DABE; }
+html[data-theme="dark"] .sp-money small { color: #C9DEBA; }
+html[data-theme="dark"] .sp-bowls { color: #C8DABE; }
+html[data-theme="dark"] .sp-channels dt { color: #C8DABE; }
+html[data-theme="dark"] .sp-channels .unit { color: #C8DABE; }
+html[data-theme="dark"] .sp-m-val { color: #C6E5B3; }
+html[data-theme="dark"] .sp-m-val.minus { color: #EE998B; }
+html[data-theme="dark"] .sp-m-rows dt, html[data-theme="dark"] .sp-m-rows dd { color: #C8DABE; }
+html[data-theme="dark"] .sp-m-note { color: #C8D7C1; }
+html[data-theme="dark"] .sp-m-more summary { color: #C8D7C1; }
+html[data-theme="dark"] .sp-m-more summary:focus-visible { outline: 2px solid var(--outline-variant); }
+html[data-theme="dark"] .sp-m-empty { color: #C8DABE; }
+@media (max-width: 520px) {
+  html[data-theme="dark"] .sales-grid tbody tr.has, html[data-theme="dark"] .sales-grid tbody tr:focus-within { background: var(--surface); }
+}
+html[data-theme="dark"] .cost-card { --tone-bg: var(--primary-container); }
+html[data-theme="dark"] .cost-card.tight { --tone: #EECE8B; --tone-bg: #4A4128; }
+html[data-theme="dark"] .cost-card.high { --tone-bg: #4D3023; }
+html[data-theme="dark"] .cost-edit { color: var(--ink); }
+html[data-theme="dark"] .cost-next { color: var(--muted, var(--muted)); }
+html[data-theme="dark"] .cp-price .cp-chip { background: #4A4128; color: #EECC8B; }
+html[data-theme="dark"] .cp-swap .cp-chip { background: #2E4250; color: #8BACEE; }
+html[data-theme="dark"] .cp-menu .cp-chip { background: var(--primary-container); color: #95E5AF; }
+html[data-theme="dark"] .rc-check { border: 2px solid var(--outline-variant); }
+html[data-theme="dark"] .selecting .rc-card.picked .rc-check::after { border: solid var(--outline-variant); }
+html[data-theme="dark"] .rc-strip .rc-thumb { background: var(--surface-variant); }
+html[data-theme="dark"] .rc-thumb svg { stroke: var(--muted); }
+html[data-theme="dark"] .rc-thumb svg circle, html[data-theme="dark"] .rc-thumb svg path { fill: var(--muted); }
+html[data-theme="dark"] .rc-strip .rc-add-tile { background: var(--surface-variant); color: var(--muted); }
+html[data-theme="dark"] .rc-strip .rc-add-tile:hover { background: var(--surface-variant); }
+html[data-theme="dark"] .rc-add-tile .rc-add-icon svg { stroke: var(--muted); }
+html[data-theme="dark"] .rc-add-tile .rc-add-icon svg circle, html[data-theme="dark"] .rc-add-tile .rc-add-icon svg path { fill: var(--muted); }
+html[data-theme="dark"] .rc-add-icon i { box-shadow: 0 0 0 2px var(--outline-variant); }
+html[data-theme="dark"] .rc-mini { background: var(--surface); }
+html[data-theme="dark"] .product .img { background: var(--surface); }
+html[data-theme="dark"] .product .orig { color: var(--muted); }
+html[data-theme="dark"] .buy-link b { color: #EED78B; }
+html[data-theme="dark"] .buy-link small { color: #EEDB8B; }
+html[data-theme="dark"] .buy-pick-logo { background: var(--surface); }
+html[data-theme="dark"] .buy-pick-close { color: var(--muted, var(--muted)); }
+html[data-theme="dark"] .buy-link:hover { background: var(--surface); }
+html[data-theme="dark"] .receipt-link { background: var(--hero-card, var(--surface)); color: #EED78B; border: 1px solid var(--hero-line, var(--outline-variant)); }
+html[data-theme="dark"] .receipt-link b { color: #EED78B; }
+html[data-theme="dark"] .receipt-link small { color: #EEDB8B; }
+html[data-theme="dark"] .receipt-link i { color: #EED78B; background: #4A4128; box-shadow: 3px 3px 6px var(--outline-variant), -3px -3px 6px var(--outline-variant); }
+html[data-theme="dark"] .receipt-link:active i { box-shadow: inset 3px 3px 6px var(--outline-variant), inset -3px -3px 6px var(--outline-variant); }
+html[data-theme="dark"] .receipt-link:hover { background: var(--surface); }
+html[data-theme="dark"] .receipt-link.used-up { background: var(--surface-variant); border-color: var(--outline-variant); }
+html[data-theme="dark"] .receipt-link.used-up:hover { background: var(--surface-variant); }
+html[data-theme="dark"] .receipt-link.used-up b, html[data-theme="dark"] .receipt-link.used-up small { color: var(--muted); }
+html[data-theme="dark"] .icon-btn .count, html[data-theme="dark"] .fab-count { box-shadow: 0 0 0 2px var(--outline-variant); }
+html[data-theme="dark"] .fab-count { box-shadow: 0 0 0 3px var(--outline-variant), var(--e1); }
+html[data-theme="dark"] .my-plan-buy { border: 1px solid var(--outline-variant); background: #4A4128; color: #EED78B; }
+html[data-theme="dark"] .my-plan:has(.my-plan-on) { background: linear-gradient(135deg, var(--primary-container), var(--surface)); box-shadow: var(--e1), inset 0 0 0 1px var(--outline-variant); }
+html[data-theme="dark"] .my-plan-on b { color: #B6EE8B; }
+html[data-theme="dark"] .my-plan-on em { color: #CBE1B7; }
+html[data-theme="dark"] .pm-tag { background: #4D3023; }
+html[data-theme="dark"] .pm-undo:hover { color: var(--primary-hover, #B6EE8B); }
+html[data-theme="dark"] .pm-notice { background: #4D3023; }
+html[data-theme="dark"] .my-card.profile .pf-photo img { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary-container, var(--outline-variant)); }
+html[data-theme="dark"] .pf-input { border: 1px solid var(--outline, var(--outline-variant)); }
+html[data-theme="dark"] .pf-err { color: var(--up, #EA948F); }
+html[data-theme="dark"] .switch:checked::after { background: var(--surface); }
+html[data-theme="dark"] .my-card .mc-info .none { color: var(--muted); }
+html[data-theme="dark"] .mc-be { background: var(--primary-container); color: #B0EE8B; }
+html[data-theme="dark"] .mc-be.short { background: #4A4128; color: #EEC18B; }
+html[data-theme="dark"] .mc-be.loss { background: #4D3023; }
+html[data-theme="dark"] .mc-sec.empty h5, html[data-theme="dark"] .mc-sec.empty .mc-total { color: var(--muted); }
+html[data-theme="dark"] .mc-box { background: var(--surface); }
+html[data-theme="dark"] .mc-label { color: var(--muted); }
+html[data-theme="dark"] .mc-row .v.none { color: var(--muted); }
+html[data-theme="dark"] .mc-row.off .mc-label, html[data-theme="dark"] .mc-row.off .v { color: var(--muted); }
+html[data-theme="dark"] .mc-in input::placeholder, html[data-theme="dark"] .mc-name::placeholder { color: var(--muted); }
+html[data-theme="dark"] .mc-in input:placeholder-shown { background: var(--surface); }
+html[data-theme="dark"] .mc-del:hover { background: #4D3023; }
+html[data-theme="dark"] .mc-seg { background: var(--surface-variant); }
+html[data-theme="dark"] .mc-switch { background: var(--surface-variant); }
+html[data-theme="dark"] .mc-addbox { background: var(--surface); }
+html[data-theme="dark"] .mc-addto { color: var(--muted); }
+html[data-theme="dark"] .score-num { border: 1.5px solid var(--outline-variant); background: var(--primary-container); }
+html[data-theme="dark"] .score-num:hover { background: var(--primary-container); }
+html[data-theme="dark"] .score-num.on { background: var(--surface-variant); }
+html[data-theme="dark"] .score-num.on span { color: #B6EE8B; }
+html[data-theme="dark"] .score-num:not(.on) b { color: #CAE1B7; }
+html[data-theme="dark"] .score-detail { border: 1.5px solid var(--outline-variant); background: var(--surface-variant); }
+html[data-theme="dark"] .mart-chains-none { color: var(--muted); }
+html[data-theme="dark"] .mart-chg.mart-up { background: #4D3023; }
+html[data-theme="dark"] .mart-chg.mart-down { background: var(--primary-container); }
+html[data-theme="dark"] .mart-chains li.mart-min span, html[data-theme="dark"] .mart-chains li.mart-min b { color: #8BAEEE; }
+html[data-theme="dark"] .mf-noprice { color: #EECE8B; }
+html[data-theme="dark"] .mf-setprice { color: #EECE8B; }
+html[data-theme="dark"] .mf-preview.tight { --tone: #EECE8B; }
+html[data-theme="dark"] .mf-preview small { color: #EECE8B; }
+html[data-theme="dark"] .mf-stop { border-color: var(--outline-variant); }
+html[data-theme="dark"] .mf-stop:hover { background: #4D3023; }
+html[data-theme="dark"] body.auth-view { --login-deep: #B5EE8B; }
+html[data-theme="dark"] body.auth-view main { background-color: var(--surface); }
+html[data-theme="dark"] .login-input::placeholder { color: var(--muted); }
+html[data-theme="dark"] .login-links .join { color: #EEBA8B; }
+html[data-theme="dark"] .login-msg { background: #4D3023; }
+html[data-theme="dark"] .login-social.kakao { color: var(--ink); }
+html[data-theme="dark"] .login-social.kakao svg { fill: var(--ink); }
+html[data-theme="dark"] .signup-card .login-input { background: var(--surface-variant); }
+html[data-theme="dark"] .signup-card .login-input.bad, html[data-theme="dark"] .signup-card .login-input.bad:focus { background: #4D3023; box-shadow: 0 0 0 3px var(--outline-variant); }
+html[data-theme="dark"] .signup-city { background: var(--primary-container); }
+html[data-theme="dark"] .signup-side { background: var(--primary-container); }
+html[data-theme="dark"] .signup-side:hover { background: var(--primary-container); }
+html[data-theme="dark"] .signup-code { background: var(--surface-variant); }
+html[data-theme="dark"] .signup-terms { background: var(--surface-variant); }
+html[data-theme="dark"] .leave-list { background: #4D3023; }
+html[data-theme="dark"] .leave-ok:hover:not(:disabled) { background: #4D3023; }
+html[data-theme="dark"] .praise-msg b { color: #8BEED2; }
+html[data-theme="dark"] .praise-best b { color: #8BEED2; }
+html[data-theme="dark"] .sk-name small.old { color: #EEA88B; }
+html[data-theme="dark"] .sk-qty { background: var(--surface-variant); }
+html[data-theme="dark"] .cp-origin { color: #EEC18B; }
+html[data-theme="dark"] .pay-icon.ok { background: var(--primary-container); color: #97E2A3; }
+html[data-theme="dark"] .pay-icon.fail { background: #4D3023; color: #E89191; }
+html[data-theme="dark"] .pay-icon.wait { background: #4A4128; color: #EECC8B; }
+html[data-theme="dark"] .pay-btn { color: #EED78B; background: #4A4128; border: 1px solid var(--outline-variant); }
+html[data-theme="dark"] .pay-box:has(.pay-intro) { background: var(--surface-variant); }
+html[data-theme="dark"] .pay-refund { color: var(--muted); }
+html[data-theme="dark"] .mart-modal li.mart-min span, html[data-theme="dark"] .mart-modal li.mart-min b { color: #8BAEEE; }
+@media (max-width: 700px) {
+  html[data-theme="dark"] .quick-menu { background: #4A4128; border-top: 1px solid var(--outline-variant); }
+  html[data-theme="dark"] .quick-menu summary { color: #EED78B; }
+  html[data-theme="dark"] .quick-menu summary::before { background: #5A4E2C; }
+  html[data-theme="dark"] .quick button { background: var(--surface); }
+}
+html[data-theme="dark"] #appMartHint { color: var(--muted); }
+html[data-theme="dark"] #appModal .box { background: var(--surface); }
+html[data-theme="dark"] #appModal .x { background: var(--primary-container); color: #B6EE8B; }
+html[data-theme="dark"] #appModal h3 .mart-spec { color: var(--muted); }
+html[data-theme="dark"] #appModal .mart-low b { color: #B6EE8B; }
+html[data-theme="dark"] #appModal li { border-top: 1px solid var(--outline-variant); }
+html[data-theme="dark"] #appModal li.mart-min span, html[data-theme="dark"] #appModal li.mart-min b { color: #8BAEEE; }
+html[data-theme="dark"] #appShops a { background: var(--surface); border: 1px solid var(--outline-variant); color: var(--ink); }
+html[data-theme="dark"] #appShops a:active { background: var(--surface-variant); }
+html[data-theme="dark"] #appShops img { background: var(--surface); }
+html[data-theme="dark"] #appShops .note { color: var(--muted); }
+html[data-theme="dark"] #appNav { background: var(--surface); border-top: 1px solid var(--outline-variant); }
+html[data-theme="dark"] #appNav button { color: var(--muted); }
+html[data-theme="dark"] #appNav button.on { color: #B6EE8B; }
+/* ==== 다크 모드 자동 끝 ==== */
+/* 다크 모드: 위 자동 규칙을 이겨야 하는 것 (손으로 씀, make_dark_css.py 를 다시 돌려도 남음) — 12/1 사용자 색표 */
+html[data-theme="dark"] .chat-input button { color: #3A2400; }   /* 챗봇 '보내기': 밝은 주황 위라 진한 글자 */
+/* 무늬 바탕: 연한 회색 선을 바탕색에 곱해 섞음 → 바탕보다 살짝 어두운 은은한 선 (그대로 두면 흰 선이 튐) */
+html[data-theme="dark"] .pattern-zone::before, html[data-theme="dark"] body.auth-view main { background-color: var(--bg); background-blend-mode: multiply; }
+/* 딥 포레스트 요약 카드 (오늘 총 매출) */
+html[data-theme="dark"] .sales-panel { background: #1D2B1B; }
+/* 피치 배지 (아직 안 넣었어요 · 플러스 구독 등) */
+html[data-theme="dark"] .sales-badge, html[data-theme="dark"] .head-sub-btn, html[data-theme="dark"] .head-sub-btn:hover { background: #4D3023; color: #FFD8C7; }
+/* 입력 박스 · 버튼 #495446 */
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), html[data-theme="dark"] select, html[data-theme="dark"] textarea,
+html[data-theme="dark"] .btn:not(.primary), html[data-theme="dark"] .upload-btn, html[data-theme="dark"] .sk-cancel, html[data-theme="dark"] .sk-add { background-color: var(--surface-variant); border-color: var(--outline); color: var(--ink); }
+html[data-theme="dark"] .upload-btn, html[data-theme="dark"] .sk-add { color: var(--primary); }
+html[data-theme="dark"] .order-all b { color: inherit; }   /* [더보기 1 | 22] 안 숫자도 버튼 글자색 */
+html[data-theme="dark"] .order-all.stock-edit { background: var(--surface-variant); color: var(--primary); }   /* [재고 입력]: 테두리 버튼이라 밝은 글자 */
+/* 선택 행 하이라이트 (판매 기록에서 넣은 줄 · 지금 넣는 줄) */
+html[data-theme="dark"] .sales-grid tbody tr.has, html[data-theme="dark"] .sales-grid tbody tr.has th, html[data-theme="dark"] .sales-grid tbody tr.has td,
+html[data-theme="dark"] .sales-grid tbody tr:focus-within { background: var(--primary-container); }

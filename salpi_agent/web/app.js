@@ -765,7 +765,8 @@ function fitSliderHeight() {
   const s = slides();
   if (!s.length) return;
   const step = s[1] ? s[1].offsetLeft - s[0].offsetLeft : slider.clientWidth;
-  const h = s[Math.min(Math.round(slider.scrollLeft / step), s.length - 1)].offsetHeight + 64;   // + 위아래 여백 32px 씩 (style.css .slider)
+  if (!step) return;   // 시세보드가 숨겨진 화면(로그인 · 나의 가게 등)에서는 폭이 0 → 0 으로 나눠 오류가 나지 않게
+  const h = s[Math.min(Math.max(Math.round(slider.scrollLeft / step) || 0, 0), s.length - 1)].offsetHeight + 64;   // + 위아래 여백 32px 씩 (style.css .slider)
   if (h > 64 && slider.style.height !== `${h}px`) slider.style.height = `${h}px`;
 }
 setInterval(() => { if (!document.hidden) fitSliderHeight(); }, 350);   // shortcut: 주기적으로 재는 방식, 매우 무거워지면 ResizeObserver 로 바꾸기
@@ -915,7 +916,7 @@ const extraBars = () => extraRows().map((r) => ({
   tip: ` 1주 ${pct(r.week_change_pct)}, ${won(r.price)}/${r.unit}, ${basisName(r)}` }));
 
 // 폰(폭 700px 이하): '전체 시세' 막대를 90도 눕힘 — 이름은 왼쪽에 쫑 나열, 0% 는 가운데(오른 것은 오른쪽 · 내린 것은 왼쪽). 품목 수만큼 세로로 늘어 스크롤 없이 다 보임
-const IS_PHONE = () => matchMedia("(max-width: 700px)").matches;
+function IS_PHONE() { return matchMedia("(max-width: 700px)").matches; }   // const 가 아니라 함수 선언: 로그인 화면 코드(위쪽)가 이 줄보다 먼저 불러도 오류가 나지 않게
 function drawOverviewChartH(canvas, rows) {
   const labels = rows.map((r) => r.name), vals = rows.map((r) => r.value);
   const wrap = document.createElement("div");

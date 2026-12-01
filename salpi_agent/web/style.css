@@ -1182,6 +1182,12 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .rc-sort { display: flex; align-items: center; gap: 4px; border: 0; background: none; padding: 4px 8px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
 .rc-sort svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .rc-sort:hover { color: var(--ink); }
+/* 방금 올린 영수증: 맨 앞 카드가 한 번 살짝 커지며 초록빛 → 원래대로 */
+.rc-flash .rc-thumb { animation: rcFlash 1.6s ease-out 0.3s both; }
+@keyframes rcFlash {
+  25% { transform: scale(1.04); box-shadow: 0 0 0 4px #CFE8B5, 0 6px 18px rgba(59, 122, 10, .35); }
+}
+@media (prefers-reduced-motion: reduce) { .rc-flash .rc-thumb { animation: none; } }
 .selecting .rc-sort { display: none; }
 .rc-trash { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .rc-trash svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

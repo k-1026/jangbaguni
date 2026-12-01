@@ -2360,6 +2360,7 @@ function renderReceiptEdit() {
       $("#receiptResult .rc-stock-open").onclick = openStock;
       if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id, list, { date: v.date || r.date, supplier: v.supplier, items: v.items.map((x) => ({ ...x })) });
       renderCosts(r, true);
+      rcFlash = r.purchase_id; rcSort = "new";   // 방금 올린 영수증이 맨 앞에서 한 번 반짝이게
       loadCosts(false);
       praiseIfSaved(r.purchase_id);
       // 이 영수증에서 찾은 '아낄 곳'(더 낸 돈)을 계정에 모아 둠 → 잠금 화면 '한 달 동안 n원 아낄 곳을 찾았어요'
@@ -2574,13 +2575,14 @@ function rcArrows() {
   $("#receiptList .rc-arrow.next").disabled = s.scrollLeft >= max;
 }
 // all: [전체 보기]로 모든 날짜를 받아 사진 카드를 여러 줄로 펼침 · 접으면 마지막 최근 목록으로
-let rcRecent = [], rcShown = [];
+let rcRecent = [], rcShown = [], rcFlash = null;
 function showReceiptList(list, all = false) {
   if (!all) rcRecent = list;
   rcShown = list;
   $("#receiptList").classList.remove("selecting");
   $("#receiptList").classList.toggle("all", all);
   $("#receiptList").innerHTML = receiptList(list, all);
+  if (rcFlash) { $(`#receiptList .rc-card[data-id="${rcFlash}"]`)?.classList.add("rc-flash"); rcFlash = null; }
   rcArrows();
   document.querySelectorAll("#receiptList .rc-strip img").forEach((i) => i.addEventListener("load", rcArrows, { once: true }));
   // 사진이 다 오면 깜빡임(자리표시)을 멈춤. 실패해도 멈춤

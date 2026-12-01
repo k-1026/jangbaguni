@@ -22,6 +22,7 @@ from price.analysis import ITEMS, extra_trend, item_trend
 from sources.data_sources import EXTRA_ITEMS
 
 BAND_PCT = 10
+SUSPECT_X = 3   # 산 값이 평소 값(없으면 소매가)의 3배 넘거나 1/3 아래면 값이 아니라 '양을 잘못 읽은 것'으로 봄 (12/1: 양파 0.2kg → kg당 18,091원 → 크게 비싸요)
 USUAL_N = 8
 MARKET_DAYS = 10
 
@@ -104,6 +105,10 @@ def judge(store_id=db.DEMO_STORE, purchase_id=None):
         market = _market(name, day, cache)
         verdict, why = _verdict(price, usual, market)
         retail = market.get("retail") if market else None
+        near = usual or retail
+        suspect = bool(near and (price > near * SUSPECT_X or price < near / SUSPECT_X))
+        if suspect:   # 판정 · 더 낸 돈에서 뺌 → 화면은 '비교할 값 없음' 칸에 이유를 보여 줌
+            verdict, why = "비교할 값 없음", f"양이 잘못 읽힌 것 같아요 ({unit}당 {round(price):,}원, 평소 약 {round(near):,}원). 영수증의 양을 확인해 주세요"
         # 더 낸 돈: 평소 값 기준. 평소 값이 없거나(영수증 3장 미만) 평소보다는 싸게 샀는데 소매가보다 비싸서 칩이 붙은 경우는 소매가 기준
         ref = usual if usual and price > usual else retail if retail and price > retail else None
         extra = round((price - ref) * float(r["qty_base"])) if verdict == "평소보다 비싸요" and ref else 0
@@ -115,7 +120,7 @@ def judge(store_id=db.DEMO_STORE, purchase_id=None):
             "wholesale_price": round(market["wholesale"]) if market and market.get("wholesale") else None,
             "retail_price": round(market["retail"]) if market and market.get("retail") else None,
             "market_date": str(market["date"])[:10] if market else None,
-            "verdict": verdict, "why": why, "extra_paid": extra, "saved": saved,
+            "verdict": verdict, "why": why, "extra_paid": extra, "saved": saved, "qty_suspect": suspect,
             "cheaper_ok": name in ITEMS or name in EXTRA_ITEMS,   # 더 싼 판매처 비교는 시세 품목만 (price/cheaper.py 와 같은 기준)
         })
     order = {"평소보다 비싸요": 0, "시세가 올랐어요": 1, "싸게 샀어요": 2, "비슷해요": 3, "비교할 값 없음": 4}

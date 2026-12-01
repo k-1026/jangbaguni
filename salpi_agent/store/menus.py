@@ -154,6 +154,27 @@ def _check(body, item_ids):
     return name, price, recipe
 
 
+def _shape(name, price, recipe):
+    """메뉴 비교용 모양: (이름, 판매가, 재료별 양) — 순서는 상관없음."""
+    try:
+        rows = sorted((int(r["item_id"]), round(float(r["qty"]), 4)) for r in recipe or [] if r.get("item_id") is not None)
+    except (TypeError, ValueError, KeyError):
+        rows = None
+    return str(name or "").strip(), int(price or 0), rows
+
+
+def _check_unchanged(store_id, menu_id, base):
+    """화면이 고치기 창을 열었을 때 본 메뉴(base)와 지금 DB 가 다르면 거절 (12/1: 두 창에서 같은 메뉴를 고치면 나중 창이 말없이 덮어썼음).
+    base 를 안 보내는 예전 화면은 확인 없이 저장."""
+    now = db.select("menus", id=f"eq.{menu_id}", store_id=f"eq.{store_id}", select="name,price")
+    if not now:
+        raise ValueError("메뉴를 찾지 못했어요")
+    rec = [{"item_id": r["item_id"], "qty": r["qty_per_serving"]}
+           for r in db.select("recipe_items", menu_id=f"eq.{menu_id}", select="item_id,qty_per_serving")]
+    if _shape(now[0]["name"], now[0]["price"], rec) != _shape(base.get("name"), base.get("price"), base.get("recipe")):
+        raise ValueError("다른 창이나 기기에서 이 메뉴를 먼저 고쳤어요. 창을 닫고 다시 열어 고쳐 주세요")
+
+
 def save(store_id, menu_id, body):
     """menu_id 가 없으면 새 메뉴, 있으면 고치기. 같은 이름의 판매 중지 메뉴가 있으면 그 메뉴를 다시 살림."""
     for r in body.get("recipe") or []:
@@ -161,6 +182,8 @@ def save(store_id, menu_id, body):
             r["item_id"] = _from_receipt(store_id, r["raw_name"])
     item_ids = {i["id"] for i in db.select("items", select="id")}
     name, price, recipe = _check(body, item_ids)
+    if menu_id is not None and isinstance(body.get("base"), dict):
+        _check_unchanged(store_id, menu_id, body["base"])
     same = db.select("menus", store_id=f"eq.{store_id}", name=f"eq.{name}", select="id,is_active")
     other = [m for m in same if m["id"] != menu_id]
     if menu_id is None:

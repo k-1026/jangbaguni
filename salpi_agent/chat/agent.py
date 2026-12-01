@@ -68,6 +68,8 @@ def _cool(model, err):
 CACHED = {}
 # 지금 질문한 사장님의 (가게 번호, 원가율 기준 %) — SalpiAgent.ask 가 질문 하나 동안 넣음. 없으면 시연 가게 · 40%
 _STORE = contextvars.ContextVar("salpi_store", default=None)
+ANON = "anon"   # 로그인 안 한 사람: 가게 자료를 보여 주지 않음 (12/1 보안)
+LOGIN_NEEDED = {"error": "로그인이 필요해요. 로그인하면 우리 가게 자료(영수증 · 메뉴 · 판매 기록)로 답해 드려요.", "login_required": True}
 
 
 def _ctx():
@@ -281,6 +283,8 @@ def forecast_store_demand() -> dict:
     menus 와 orders 에 있는 숫자 · 재료만 그대로 말한다."""
     def run():
         store = _ctx()[0]
+        if store == ANON:
+            return LOGIN_NEEDED
         r = _cached("demand", store) or demand.forecast(store)   # 서버의 '내일 준비' 보관값 (시세 예측 반영) → 없으면 계산
         if r.get("error"):
             return r
@@ -314,6 +318,8 @@ def get_store_cost_ratio() -> dict:
     push_menu(메뉴 제안: 원가율이 괜찮고 한 그릇에 가장 많이 남는 우리 가게 메뉴)."""
     def run():
         store, target = _ctx()
+        if store == ANON:
+            return LOGIN_NEEDED
         r = _cached("costs", store, target) or receipts.cost_report(store, target=target)   # 서버의 원가율 보관값 → 없으면 계산
         pick = lambda d, ks: {k: d[k] for k in ks} if d else None
         return {"store": "우리 가게", "target_ratio_pct": r["target_ratio_pct"], "menus": [{
@@ -334,6 +340,8 @@ def judge_receipt_prices() -> dict:
     verdict(평소보다 비싸요 / 시세가 올랐어요 / 싸게 샀어요 / 비슷해요), why, extra_paid(평소 값이면 덜 냈을 돈), saved(아낀 돈).
     summary 에 품목 수와 더 낸 돈 · 아낀 돈 합계."""
     def run():
+        if _ctx()[0] == ANON:
+            return LOGIN_NEEDED
         r = price_judge.judge(_ctx()[0])
         if r.get("error"):
             return r

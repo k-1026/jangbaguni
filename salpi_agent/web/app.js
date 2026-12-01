@@ -465,7 +465,7 @@ function showSalesLock() {
   if ($("#menuAddBtn")) $("#menuAddBtn").hidden = true;
 }
 const byItem = (name) => overview.find((r) => r.item === name);
-// 예상 변화(%): 주 평균 모델이면 '다음 주 평균 ÷ 이번 주 평균'(week_change_pct) — 화면 문구(오를 · 내릴) · 채점과 같은 기준.
+// 예상 변화(%): 주 평균 모델이면 '다음 주 평균 ÷ 이번 주 평균'(week_change_pct) — 채점과 같은 기준 (원가율 · 챗봇 · 알림이 씀). 대시보드 슬라이드 문구 · 순서 · 개수는 '오늘 값 대비'(sayOf · verdict).
 // 예전에는 '오늘 값 대비'(expected_change_pct)를 써서, 오늘 값이 이번 주 평균보다 크게 높거나 낮은 날 "오를 가능성" 옆에 "↓"가 붙었음 (12/1)
 const expOf = (r) => r.forecast?.week_change_pct ?? r.forecast?.expected_change_pct ?? 0;
 // '이렇게 본 이유' 카드 이름: 괄호 설명은 빼고, 어려운 이름은 쉬운 말로 (서버 이름은 그대로 — plainReason · 챗봇이 씀)
@@ -588,7 +588,9 @@ function plainReason(factors, kind) {
 }
 
 // 슬라이드 순서: 전체 → 오를 가능성 높은 순 → 유지 → 떨어질 가능성
-function slideOrder() { return [...produceRows()].sort((a, b) => expOf(b) - expOf(a)); }
+// 품목 장 한마디(verdict)와 같은 값(오늘 값 → 다음 주)으로 줄 세우고 셈 → '오를' 자리의 장이 '내릴 것 같아요'라고 말하지 않게
+const sayOf = (r) => r.forecast?.expected_change_pct ?? 0;
+function slideOrder() { return [...produceRows()].sort((a, b) => sayOf(b) - sayOf(a)); }
 
 const LOADING_SLIDE = (what, note = "") => `<article class="slide card loading-card"><div class="spinner"></div>
   <b>${what} 시세를 받아 오는 중이에요</b>${note ? `<p class="muted">${note}</p>` : ""}</article>`;
@@ -615,9 +617,9 @@ function renderVegSlides() {
         <div class="legend"><span><i class="lg up"></i>올랐어요</span><span><i class="lg down"></i>내렸어요</span></div>
       </div>
       <div class="chart-box"><canvas></canvas></div>
-      <p class="overview-note">다음 주 <b class="up">오를 가능성 ${rows.filter((r) => expOf(r) >= 2).length}개</b>,
-        <b>유지 ${rows.filter((r) => Math.abs(expOf(r)) < 2).length}개</b>,
-        <b class="down">떨어질 가능성 ${rows.filter((r) => expOf(r) <= -2).length}개</b>${boardTab === "과일"
+      <p class="overview-note">다음 주 <b class="up">오를 가능성 ${rows.filter((r) => sayOf(r) >= 2).length}개</b>,
+        <b>유지 ${rows.filter((r) => Math.abs(sayOf(r)) < 2).length}개</b>,
+        <b class="down">떨어질 가능성 ${rows.filter((r) => sayOf(r) <= -2).length}개</b>${boardTab === "과일"
         ? " (제철이 아니라 거래가 적은 과일은 빼고 보여 줘요)" : ""}</p>
     </article>` + slideOrder().map(itemSlide).join("");
 }
@@ -667,10 +669,17 @@ function salpiSays(prices, f, idx = 0) {
 // 예측 띠 한 줄: '다음 주 약 ○원/kg (4.6%↑) | 지금이 평소보다 싸요' (대시보드 · 재료 페이지 같음)
 // when: 주 평균 모델(11/25~)이면 "다음 주 평균 약" (fcWhen)
 const fcRange = (mid, unit, change, why, when = "다음 주 약") => `${when} ${won(mid)}/${unit} (${arrowPct(change)})${why ? `${SEP}${why}` : ""}`;
+// 한마디(오늘 값 기준)가 모델 방향(주 평균 기준)과 다르면, 진짜 이유는 요인이 아니라 '오늘 값이 평균에서 벗어남'
+// (예: 모델은 주 평균 3%↑ 인데 오늘만 비싸서 '내릴 것 같아요' → 날씨 같은 요인 대신 이 문구)
+function gapReason(f, kind) {
+  const sign = { up: 1, down: -1 }[kind];
+  if (!sign || f.week_change_pct == null || f.week_change_pct * sign > 0) return "";
+  return `오늘 값이 이번 주 평균보다 ${sign > 0 ? "싸요" : "비싸요"}`;
+}
 function itemSlide(r, idx) {
   const f = r.forecast || {};
   const v = salpiSays((r.history || []).map((h) => h.kg_price), f, idx);
-  const why = plainReason(f.factors, v.kind);
+  const why = gapReason(f, v.kind) || plainReason(f.factors, v.kind);
   const { pose, say } = v;
   return `
 <article class="slide card" data-item="${esc(r.item)}">
@@ -681,8 +690,8 @@ function itemSlide(r, idx) {
         <span class="${cls(r.wholesale_change_pct, 3)}">1주 전보다 ${pct(r.wholesale_change_pct)}</span>${PER100_ITEMS.has(r.item) && r.wholesale_kg ? ` <span>(100g ${won(r.wholesale_kg / 10)})</span>` : ""}</p>
     </div>
     <div class="legend">
-      <span><i class="lg line"></i>도매 kg당</span><span><i class="lg fc"></i>7일 예측</span>
-      <span><i class="lg rain"></i>비</span><span><i class="lg event"></i>행사</span><span><i class="lg hol"></i>공휴일</span>
+      <span><i class="lg line"></i>도매 kg당</span><span><i class="lg fc"></i>${f.week_change_pct != null ? "다음 주 평균 예측" : "7일 예측"}</span>
+      <span><i class="lg rain"></i>비</span><span><i class="lg hol"></i>명절</span>
     </div>
   </div>
   <div class="chart-box"><canvas></canvas></div>
@@ -690,7 +699,7 @@ function itemSlide(r, idx) {
     <div class="fc-text">
       <span class="verdict">${v.text.replace(" (", '<br class="m-br">(')}</span>   <!-- 폰에서는 괄호 부분을 다음 줄로 (style.css .m-br) -->
       <span class="range">${f.week_change_pct != null
-        ? `다음 주 평균 약 ${won(midPrice(f.base_kg_price, f.expected_change_pct))}/kg (이번 주 평균보다 ${arrowPct(f.week_change_pct)})${why ? `${SEP}${why}` : ""}`
+        ? `다음 주 평균 약 ${won(midPrice(f.base_kg_price, f.expected_change_pct))}/kg (오늘보다 ${arrowPct(f.expected_change_pct)})${why ? `${SEP}${why}` : ""}`
         : fcRange(midPrice(f.base_kg_price, f.expected_change_pct), "kg", f.expected_change_pct, why)}</span>
     </div>
     <div class="advice" style="${poseVars(pose)}"><span class="say">${say}</span><img class="pose" src="/static/img/${pose}.png" alt=""></div>
@@ -818,7 +827,7 @@ function vegShape(r) {
   const f = r.forecast && !r.forecast.error
     ? { ...r.forecast, expected_kg_price_range: r.forecast.expected_price_range, base_kg_price: r.forecast.base_price } : null;
   const history = (r.history || []).map((h, i, a) => ({ date: h.date, kg_price: h.price, diff: i ? h.price - a[i - 1].price : null,
-    rain_mm: h.rain_mm ?? null, events: h.events || [], holiday: h.holiday || null }));
+    rain_mm: null, events: r.group === "육류" ? h.events || [] : [], holiday: h.holiday || null }));   // 예측에 안 쓰는 비 · 수산물 행사는 그래프에서 뺌
   return { item: r.item, history, forecast: f };
 }
 
@@ -865,7 +874,7 @@ function extraSlide(r, idx) {
     </div>
     <div class="legend">
       <span><i class="lg line"></i>${esc(basisName(r))} ${esc(r.unit || "")}당</span><span><i class="lg fc"></i>7일 예측</span>
-      ${r.group === "수산물" ? `<span><i class="lg rain"></i>비</span>` : ""}<span><i class="lg event"></i>행사</span><span><i class="lg hol"></i>공휴일</span>
+      ${r.group === "육류" ? `<span><i class="lg event"></i>행사</span>` : ""}<span><i class="lg hol"></i>공휴일</span>
     </div>
   </div>
   <div class="chart-box"><canvas></canvas></div>
@@ -879,7 +888,7 @@ function extraSlide(r, idx) {
 </article>`;
 }
 
-const drawExtraItemChart = (canvas, r) => drawItemChart(canvas, vegShape(r), `${basisName(r)} ${r.unit}당`);
+const drawExtraItemChart = (canvas, r) => drawItemChart(canvas, vegShape(r), `${basisName(r)} ${r.unit}당`, false);
 
 function loadExtra() {
   extraReq ||= getJSON("/api/meat-seafood")
@@ -1014,8 +1023,10 @@ const overlayPlugin = {
   },
 };
 
-function drawItemChart(canvas, d, label = "도매 kg당") {
-  const h = d.history || [];
+// produce(야채 · 과일): 예측에 안 쓰는 행사 띠는 빼고, 공휴일 점선은 설 · 추석만. 육류 · 수산물은 공식에 쓰여 그대로
+function drawItemChart(canvas, d, label = "도매 kg당", produce = true) {
+  const h = !produce ? d.history || [] : (d.history || []).map((r) => ({ ...r, events: [],
+    holiday: r.holiday && /설|추석/.test(r.holiday) ? r.holiday : null }));
   const f = d.forecast;
   const hols = h.map((r, i) => (r.holiday ? { i, name: r.holiday } : null)).filter(Boolean);
   const labels = h.map((r) => mmdd(r.date));
@@ -1028,7 +1039,7 @@ function drawItemChart(canvas, d, label = "도매 kg당") {
     for (let k = 1; k <= 7; k++) {
       const day = new Date(start.getTime() + k * 864e5).toISOString().slice(0, 10);
       const hol = (f.holidays || []).find((x) => x.date === day);   // 예측 구간(앞으로 7일) 공휴일
-      if (hol) hols.push({ i: labels.length, name: hol.name });
+      if (hol && (!produce || /설|추석/.test(hol.name))) hols.push({ i: labels.length, name: hol.name });   // 야채 · 과일은 설 · 추석만
       labels.push(mmdd(day));
       price.push(null);
       fcLine.push(k === 7 ? base * (1 + f.expected_change_pct / 100) : null);
@@ -1051,7 +1062,7 @@ function drawItemChart(canvas, d, label = "도매 kg당") {
         { type: "line", label: "예측 상단", data: hi, borderColor: "transparent", backgroundColor: "rgba(232,106,46,0.12)",
           fill: "+1", spanGaps: true, pointRadius: 0, yAxisID: "y", order: 2 },
         { type: "line", label: "예측 하단", data: lo, borderColor: "transparent", spanGaps: true, pointRadius: 0, yAxisID: "y", order: 2 },
-        { type: "line", label: "다음 7일 예측", data: fcLine, borderColor: "#E86A2E", borderDash: [6, 5], spanGaps: true,
+        { type: "line", label: f?.week_change_pct != null ? "다음 주 평균 예측" : "다음 7일 예측", data: fcLine, borderColor: "#E86A2E", borderDash: [6, 5], spanGaps: true,
           pointRadius: (c) => (c.dataIndex === labels.length - 1 ? 4 : 0), pointBackgroundColor: "#E86A2E", borderWidth: 2, yAxisID: "y", order: 0 },
         { type: "bar", label: "강수량(mm)", data: rain, backgroundColor: "rgba(120, 175, 230, 0.55)", yAxisID: "rain", order: 3, barPercentage: 0.6 },
       ],
@@ -1069,11 +1080,11 @@ function drawItemChart(canvas, d, label = "도매 kg당") {
             afterBody: (items) => {
               const r = h[items[0].dataIndex];
               const fh = hols.find((x) => x.i === items[0].dataIndex);
-              if (!r) return [...(f && !f.error ? [`${fcWhen(f)} ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 안팎`] : []),
-                              ...(fh ? [`공휴일: ${fh.name}`] : [])];
+              if (!r) return [...(f && !f.error && f.week_change_pct == null ? [`${fcWhen(f)} ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 안팎`] : []),
+                              ...(fh ? [`${produce ? "명절" : "공휴일"}: ${fh.name}`] : [])];
               const out = [];
               if (r.max_temp != null) out.push(`기온 ${r.min_temp}~${r.max_temp}℃`);
-              if (r.holiday) out.push(`공휴일: ${r.holiday}`);
+              if (r.holiday) out.push(`${produce ? "명절" : "공휴일"}: ${r.holiday}`);
               if (r.events.length) out.push(`행사 ${r.events.length}개: ${r.events.slice(0, 2).join(", ")}${r.events.length > 2 ? " 외" : ""}`);
               return out;
             },
@@ -1321,8 +1332,11 @@ function renderForecast(f, history = [], unit = "kg") {
   const say = salpiSays(history.map((h) => h.kg_price), f).say;   // 조언은 살피 말풍선과 같은 말 (서버 suggestion 은 이번 주 평균 기준이라 안 씀)
   // 이유 카드는 '이번 주 평균 대비'라 오늘 값이 튄 날엔 한마디(오늘 대비)와 반대 → 그날만 한 줄로 설명
   const w = f.week_change_pct;
-  const crossNote = w == null ? "" : v.kind === "down" && w > 0 ? "오늘 값이 올라서 다음 주엔 오늘보다 내리지만, 평소보다는 비쌀 것 같아요"
-    : v.kind === "up" && w < 0 ? "오늘 값이 내려서 다음 주엔 오늘보다 오르지만, 평소보다는 쌀 것 같아요" : "";
+  // 이번 주 평균과 2% 안쪽 차이면 '비쌀 · 쌀'이 아니라 평소 수준으로 돌아온다고 말함
+  const crossNote = w == null ? "" : v.kind === "down" && w > 0 ? (w >= 2 ? "오늘 값이 올라서 다음 주엔 오늘보다 내리지만, 평소보다는 비쌀 것 같아요"
+      : "오늘 값이 올라서 다음 주엔 오늘보다 내려 평소 수준으로 돌아올 것 같아요")
+    : v.kind === "up" && w < 0 ? (w <= -2 ? "오늘 값이 내려서 다음 주엔 오늘보다 오르지만, 평소보다는 쌀 것 같아요"
+      : "오늘 값이 내려서 다음 주엔 오늘보다 올라 평소 수준으로 돌아올 것 같아요") : "";
   $("#forecastCard").className = `card forecast-card fc-${v.kind}`;   // up · down 이름은 전체 글자색 규칙과 겹쳐서 fc- 를 붙임
   $("#forecastCard").innerHTML = `
     <div class="fc-summary">
@@ -3943,7 +3957,7 @@ $("#searchBtn").addEventListener("click", topSearch.goFirst);
 // 알림톡 시연: 세그먼트별 메시지 (실제 발송 없음). 시세 문장은 오늘 값, 나머지는 예시 문장
 // ---------------------------------------------------------------
 function talkMessages() {
-  const byExp = slideOrder();
+  const byExp = [...produceRows()].sort((a, b) => expOf(b) - expOf(a));   // 알림 문구는 주 평균 기준 그대로 (슬라이드 순서와 따로)
   const rising = byExp.filter((r) => expOf(r) >= 2);
   const falling = byExp.at(-1);
   const top = rising[0];

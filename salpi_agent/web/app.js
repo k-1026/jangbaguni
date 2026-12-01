@@ -3515,7 +3515,15 @@ async function loadContext() {
 // 살피 챗봇
 // ---------------------------------------------------------------
 const chatEl = $("#chat"), body = $("#chatBody");
-if (IS_PHONE()) $("#quickMenu").open = true;   // 폰: 자주 묻는 질문 항상 펼친 채로 (위 css 가 입력창 바로 위 가로 줄로 보여 줌)
+if (IS_PHONE()) {   // 폰: 자주 묻는 질문은 펼친 채로 시작하고, 손잡이(가운데 막대)를 위아래로 끌어 펼치고 접음 (누르면 토글)
+  const qm = $("#quickMenu"), sum = qm.querySelector("summary");
+  qm.open = true;
+  let y0 = null, dragged = false;
+  sum.addEventListener("pointerdown", (e) => { y0 = e.clientY; dragged = false; sum.setPointerCapture?.(e.pointerId); });
+  sum.addEventListener("pointermove", (e) => { if (y0 != null && Math.abs(e.clientY - y0) > 18) { dragged = true; qm.open = e.clientY < y0; y0 = e.clientY; } });   // 위로 끌면 펼침 · 아래로 끌면 접음
+  sum.addEventListener("pointerup", () => { y0 = null; });
+  sum.addEventListener("click", (e) => { if (dragged) { e.preventDefault(); dragged = false; } });   // 끌었을 때는 기본 토글 동작을 막음
+}
 const history = [];   // 지난 대화 (서버가 기억하지 않으므로 화면이 보관해서 매번 보냄)
 // 대화 기록용 묶음 번호: 이 창에서 나눈 대화끼리만 묶음 (가게 · 로그인 정보와 연결하지 않음, 새로 고침하면 바뀜)
 const chatSession = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(36).slice(2)}`;

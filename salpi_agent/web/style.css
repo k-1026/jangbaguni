@@ -2249,7 +2249,9 @@ a, button, input, select, summary, label, [role="button"] { touch-action: manipu
 /* 폰 챗봇: 자주 묻는 질문을 카카오톡 챗봇 메뉴처럼 — 입력창 위 노란 패널에 큰 선택 버튼이 세로로 전부 보임 (누르면 바로 질문, 글자를 쓰는 중에는 패널을 숨김) */
 @media (max-width: 700px) {
   .quick-menu { background: #FFF3CF; border-top: 1px solid #F3D78A; padding: 10px 12px 12px; }
-  .quick-menu summary { display: block; list-style: none; text-align: left; padding: 0 4px 8px; font-size: 13px; font-weight: 800; color: #6B5200; }
+  /* '자주 묻는 질문': 가운데 정렬 + 위에 손잡이 막대 — 위아래로 끌어 펼치고 접음 (눌러도 토글) */
+  .quick-menu summary { display: block; list-style: none; text-align: center; padding: 0 4px 10px; font-size: 13px; font-weight: 800; color: #6B5200; touch-action: none; user-select: none; cursor: grab; }
+  .quick-menu summary::before { content: ""; display: block; width: 44px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: #D9B95C; }
   .quick-menu:not([open]) { padding-bottom: 6px; } .quick-menu:not([open]) summary { padding-bottom: 0; }
   /* 질문 버튼: 3칸 × 2줄 = 6칸 격자 (글자는 작게, 버튼 안에서 줄바꿈) */
   .quick-menu .quick { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; animation: none; }

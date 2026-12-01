@@ -1234,24 +1234,26 @@ function renderDetail(name) {
   renderItemSummary(d, d.forecast);
 }
 
-// 재료 페이지 맨 위 요약: 아래 네 칸(이유 → 시세 → 등락액 → 등락률)을 한 줄씩
+// 재료 페이지 맨 위 요약: 가는 선으로 나눈 네 칸 (다음 주 예상 · 시세 · 등락액 · 등락률) — 칸마다 큰 값 하나 + 설명 한 줄
 function renderItemSummary(d, f, unit = "kg") {
   const rows = (d.history || []).slice(-BOARD_DAYS), last = rows.at(-1);
   if (!last) return;
   const ok = f && !f.error, v = ok ? verdict(f) : null;
+  const next = !ok ? "알 수 없어요" : { up: "오를 것 같아요", down: "내릴 것 같아요", flat: "비슷할 것 같아요" }[v.kind];
   const why = !ok ? "예측할 자료가 부족해요" : gapReason(f, v.kind) || plainReason(f.factors, v.kind) || "뚜렷하게 오르거나 내릴 이유가 없어요";
-  const price = `지금 ${won(last.kg_price)}/${esc(unit)}${ok ? `, ${fcWhen(f)} 약 ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 예상` : ""}`;
   const moved = rows.filter((r) => rate(r) != null);
-  const word = (x) => (x > 0 ? "올랐어요" : "내렸어요");
-  const day = (x, text) => (x == null ? "직전 거래일 기록이 없어요" : x === 0 ? "직전 거래일과 같아요" : `직전 거래일보다 ${text} ${word(x)}`);
   const big = [...moved].sort((a, b) => Math.abs(rate(b)) - Math.abs(rate(a)))[0];
-  const wonLine = `${day(last.diff, `${number(Math.abs(last.diff ?? 0))}원`)} (최근 ${moved.length}거래일 중 상승 ${moved.filter((r) => r.diff > 0).length}일, 하락 ${moved.filter((r) => r.diff < 0).length}일)`;
+  const sign = (x) => (x > 0 ? "+" : x < 0 ? "−" : "");
   const r1 = rate(last);
-  const pctLine = `${day(r1, `${Math.abs(r1 ?? 0).toFixed(1)}%`)}${big ? ` (가장 크게 움직인 날 ${mmdd(big.date)}, ${Math.abs(rate(big)).toFixed(1)}%)` : ""}`;
+  const cell = (name, value, note, tone = "") => `<div><small>${name}</small><b class="${tone}">${value}</b><span>${note}</span></div>`;
   $("#itemHead .item-sum")?.remove();
-  $("#itemHead").insertAdjacentHTML("beforeend", `<ul class="item-sum">
-    <li><b>가격 변동 요인</b><span>${why}</span></li><li><b>시세</b><span>${price}</span></li>
-    <li><b>등락액 (원)</b><span>${wonLine}</span></li><li><b>등락률 (%)</b><span>${pctLine}</span></li></ul>`);
+  $("#itemHead").insertAdjacentHTML("beforeend", `<div class="item-sum">
+    ${cell("다음 주 예상", next, why, ok && v.kind !== "flat" ? v.kind : "")}
+    ${cell("시세", `${won(last.kg_price)}/${esc(unit)}`, ok ? `${fcWhen(f)} 약 ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 예상` : `${mmdd(last.date)} 기준`)}
+    ${cell("등락액", last.diff == null ? "-" : `${sign(last.diff)}${number(Math.abs(last.diff))}원`,
+      `최근 ${moved.length}거래일 중 상승 ${moved.filter((r) => r.diff > 0).length}일, 하락 ${moved.filter((r) => r.diff < 0).length}일`, cls(last.diff))}
+    ${cell("등락률", r1 == null ? "-" : `${sign(r1)}${Math.abs(r1).toFixed(1)}%`, big && rate(big) ? `가장 크게 움직인 날 ${mmdd(big.date)}` : moved.length ? `최근 ${moved.length}거래일 동안 값이 그대로예요` : "직전 거래일 대비", cls(r1))}
+  </div>`);
 }
 
 // 시세판: 최근 10거래일의 직전 거래일 대비 증감 — 등락액(원) 카드 · 등락률(%) 카드 두 장을 차례로

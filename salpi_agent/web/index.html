@@ -67,7 +67,7 @@
   <!-- 첫 화면: 왼쪽 살피 · 오른쪽 시세 대시보드(옆으로 넘기면 오를 재료 카드) -->
   <section class="hero home-only" id="dashboard">
     <div class="wrap hero-inner">
-      <!-- 왼쪽: 살피 인사 · 오른/내린 야채(누르면 목록) · 식자재 구매 바로가기 · 영수증 분석 체험 -->
+      <!-- 왼쪽: 살피 인사 · 오른/내린 야채(누르면 목록) · 영수증 분석 체험 · 식자재 구매 바로가기 -->
       <div class="hero-text">
         <div class="hero-title">
           <img class="hero-salpi" src="/static/img/salpi_think.png" alt="이마에 손을 얹고 시세를 살피는 살피">
@@ -79,17 +79,17 @@
         <div class="summary" id="summary">
           <div class="chip skeleton"></div><div class="chip skeleton"></div>
         </div>
-        <!-- 식자재 구매는 식봄 · 쿠팡 · 농협몰 · 이마트몰 · 롯데마트 제타 · 배민상회 중 골라서 연결만 (살피는 팔지 않음) -->
-        <button type="button" class="buy-link" data-buy="">
-          <span><b>식자재 구매 바로가기</b></span>
-          <i aria-hidden="true">→</i>
-        </button>
         <!-- 영수증 분석 체험: 나의 가게 페이지의 영수증 분석 칸으로 이동 -->
         <a class="buy-link receipt-link" href="/?page=store#receipt">
           <img class="receipt-emoji" src="/static/img/receipt_scan.png" alt="" aria-hidden="true">
           <span class="receipt-text"><b>영수증 분석 체험해보기</b><small>메뉴 한 그릇, 얼마 남는지 아세요?<br>영수증 한 장 찍으면 메뉴 원가율이 바로 나와요</small></span>
           <i class="receipt-go">한 달 무료 →</i>
         </a>
+        <!-- 식자재 구매는 식봄 · 쿠팡 · 농협몰 · 이마트몰 · 롯데마트 제타 · 배민상회 중 골라서 연결만 (살피는 팔지 않음) -->
+        <button type="button" class="buy-link" data-buy="">
+          <span><b>식자재 구매 바로가기</b></span>
+          <i aria-hidden="true">→</i>
+        </button>
       </div>
 
       <!-- 오른쪽: 시세 대시보드 -->

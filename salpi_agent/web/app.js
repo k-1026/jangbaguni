@@ -957,15 +957,18 @@ function drawOverviewChart(canvas, bars) {
   // 이웃한 이름끼리 겹치지 않는 글자 크기: 막대 한 칸 너비 ÷ (가장 긴 이웃 두 이름의 평균 글자 수 + 띄움 0.5자)
   const longestPair = Math.max(1, ...rows.slice(1).map((r, i) => (r.name.length + rows[i].name.length) / 2));
   const labelSize = (c) => Math.max(9, Math.min(14, Math.floor((c.chart.width - 48) / rows.length / (longestPair + 0.5))));
+  // 시세보드 설정으로 재료를 적게 고르면 막대가 너무 굵어짐 → 10개일 때 막대 굵기까지만 (기본 barPercentage 0.9 × categoryPercentage 0.8)
+  const maxBar = (w) => Math.max(1, ((w - 48) / 10) * 0.9 * 0.8);
   return new Chart(canvas.getContext("2d"), {
     type: "bar",
     data: {
       labels: rows.map((r) => r.name),
-      datasets: [{ data: rows.map((r) => r.value), borderRadius: 4,
+      datasets: [{ data: rows.map((r) => r.value), borderRadius: 4, maxBarThickness: maxBar(canvas.parentNode.clientWidth),
         backgroundColor: rows.map((r) => (r.value >= 0 ? "#E2453C" : "#1E9E7A")) }],
     },
     options: {
       maintainAspectRatio: false,
+      onResize: (c, size) => { c.data.datasets[0].maxBarThickness = maxBar(size.width); },
       plugins: { legend: { display: false },
         tooltip: { callbacks: { label: (c) => rows[c.dataIndex].tip } } },
       scales: {

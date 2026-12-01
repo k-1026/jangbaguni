@@ -479,7 +479,7 @@ const midPrice = (base, exp) => (base ? Math.round((base * (1 + (exp || 0) / 100
 const fcWhen = (f) => (f?.week_change_pct != null ? "다음 주 평균" : "7일 뒤");
 // 예측 한마디: 그래프 예측선과 같은 '오늘 값 → 다음 주' 기준으로 오를 / 내릴 / 비슷 (2% 기준)
 // 서버 direction(이번 주 평균 → 다음 주 평균, 채점 기준)을 그대로 쓰면 오늘 값이 튄 날 선은 내려가는데 '오를'이라 말함
-// 채점 기준과 다른 점은 재료 페이지 '방향 정답률' 이름 · '평소보다 오르거나 내릴 이유' 한 줄로 밝힘
+// 채점 기준과 다른 점은 재료 페이지 '방향 정답률' 이름 · '가격 변동 요인' 한 줄로 밝힘
 function verdict(f) {
   const e = f?.expected_change_pct ?? 0;
   if (e >= 2) return { kind: "up", text: "다음 주 시세가 오를 것 같아요" };
@@ -1250,7 +1250,7 @@ function renderItemSummary(d, f, unit = "kg") {
   const pctLine = `${day(r1, `${Math.abs(r1 ?? 0).toFixed(1)}%`)}${big ? ` (가장 크게 움직인 날 ${mmdd(big.date)}, ${Math.abs(rate(big)).toFixed(1)}%)` : ""}`;
   $("#itemHead .item-sum")?.remove();
   $("#itemHead").insertAdjacentHTML("beforeend", `<ul class="item-sum">
-    <li><b>오르거나 내릴 이유</b><span>${why}</span></li><li><b>시세</b><span>${price}</span></li>
+    <li><b>가격 변동 요인</b><span>${why}</span></li><li><b>시세</b><span>${price}</span></li>
     <li><b>등락액 (원)</b><span>${wonLine}</span></li><li><b>등락률 (%)</b><span>${pctLine}</span></li></ul>`);
 }
 
@@ -1368,8 +1368,8 @@ function renderForecast(f, history = [], unit = "kg") {
       </div>
     </div>
     <div class="fc-reasons">
-      <h4>평소보다 오르거나 내릴 이유</h4>
-      ${crossNote ? `<p class="muted">${crossNote}</p>` : ""}
+      <h4>가격 변동 요인</h4>
+      ${crossNote ? `<p class="fc-note">${crossNote}</p>` : ""}
       <div class="reason-grid">${moved.map((x) => `<div class="reason ${x.effect_pct > 0 ? "r-up" : "r-down"}">
         <span class="reason-icon" aria-hidden="true">${x.effect_pct > 0 ? "▲" : "▼"}</span>
         <div><b>${esc(factorName(x.factor))}</b><small>${esc(noDot(x.detail))}</small></div>

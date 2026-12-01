@@ -669,10 +669,17 @@ function salpiSays(prices, f, idx = 0) {
 // 예측 띠 한 줄: '다음 주 약 ○원/kg (4.6%↑) | 지금이 평소보다 싸요' (대시보드 · 재료 페이지 같음)
 // when: 주 평균 모델(11/25~)이면 "다음 주 평균 약" (fcWhen)
 const fcRange = (mid, unit, change, why, when = "다음 주 약") => `${when} ${won(mid)}/${unit} (${arrowPct(change)})${why ? `${SEP}${why}` : ""}`;
+// 한마디(오늘 값 기준)가 모델 방향(주 평균 기준)과 다르면, 진짜 이유는 요인이 아니라 '오늘 값이 평균에서 벗어남'
+// (예: 모델은 주 평균 3%↑ 인데 오늘만 비싸서 '내릴 것 같아요' → 날씨 같은 요인 대신 이 문구)
+function gapReason(f, kind) {
+  const sign = { up: 1, down: -1 }[kind];
+  if (!sign || f.week_change_pct == null || f.week_change_pct * sign > 0) return "";
+  return `오늘 값이 이번 주 평균보다 ${sign > 0 ? "싸요" : "비싸요"}`;
+}
 function itemSlide(r, idx) {
   const f = r.forecast || {};
   const v = salpiSays((r.history || []).map((h) => h.kg_price), f, idx);
-  const why = plainReason(f.factors, v.kind);
+  const why = gapReason(f, v.kind) || plainReason(f.factors, v.kind);
   const { pose, say } = v;
   return `
 <article class="slide card" data-item="${esc(r.item)}">
@@ -1325,8 +1332,11 @@ function renderForecast(f, history = [], unit = "kg") {
   const say = salpiSays(history.map((h) => h.kg_price), f).say;   // 조언은 살피 말풍선과 같은 말 (서버 suggestion 은 이번 주 평균 기준이라 안 씀)
   // 이유 카드는 '이번 주 평균 대비'라 오늘 값이 튄 날엔 한마디(오늘 대비)와 반대 → 그날만 한 줄로 설명
   const w = f.week_change_pct;
-  const crossNote = w == null ? "" : v.kind === "down" && w > 0 ? "오늘 값이 올라서 다음 주엔 오늘보다 내리지만, 평소보다는 비쌀 것 같아요"
-    : v.kind === "up" && w < 0 ? "오늘 값이 내려서 다음 주엔 오늘보다 오르지만, 평소보다는 쌀 것 같아요" : "";
+  // 이번 주 평균과 2% 안쪽 차이면 '비쌀 · 쌀'이 아니라 평소 수준으로 돌아온다고 말함
+  const crossNote = w == null ? "" : v.kind === "down" && w > 0 ? (w >= 2 ? "오늘 값이 올라서 다음 주엔 오늘보다 내리지만, 평소보다는 비쌀 것 같아요"
+      : "오늘 값이 올라서 다음 주엔 오늘보다 내려 평소 수준으로 돌아올 것 같아요")
+    : v.kind === "up" && w < 0 ? (w <= -2 ? "오늘 값이 내려서 다음 주엔 오늘보다 오르지만, 평소보다는 쌀 것 같아요"
+      : "오늘 값이 내려서 다음 주엔 오늘보다 올라 평소 수준으로 돌아올 것 같아요") : "";
   $("#forecastCard").className = `card forecast-card fc-${v.kind}`;   // up · down 이름은 전체 글자색 규칙과 겹쳐서 fc- 를 붙임
   $("#forecastCard").innerHTML = `
     <div class="fc-summary">

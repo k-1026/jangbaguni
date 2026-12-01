@@ -4030,9 +4030,9 @@ function findAll(word) {
   const key = squash(word);
   const items = [
     ...overview.filter((r) => searchMatch(r.item, word))
-      .map((r) => ({ name: r.item, note: r.wholesale_kg ? `${kindOf(r)}, 도매 kg당 ${won(r.wholesale_kg)}` : kindOf(r) })),
+      .map((r) => ({ name: r.item, note: r.wholesale_kg ? `${won(r.wholesale_kg)}/kg (${kindOf(r)} 도매)` : kindOf(r) })),   // 가격 먼저, 어떤 값인지는 괄호로 (가격 안의 쉼표와 헷갈리지 않게)
     ...extraList().filter((r) => r.price && (searchMatch(r.item, word) || otherNameMatch(SEARCH_WORDS[r.item], word)))
-      .map((r) => ({ name: r.item, note: `${r.group}, ${basisName(r)} ${won(r.price)}/${r.unit}` })),
+      .map((r) => ({ name: r.item, note: `${won(r.price)}/${r.unit} (${r.group} ${r.price_basis === "중도매" ? "도매" : "소매"})` })),   // 검색 목록은 도매 · 소매 한 단어만 (정확한 출처는 재료 페이지에)
   ].sort(startsFirst(word));
   const marts = martItems().filter((x) => searchMatch(x.name, word)).sort(startsFirst(word));
   const seen = new Set();
@@ -4073,12 +4073,12 @@ function setupSearch(searchInput, searchList, idp) {
       const m = x.name.match(/^(.+?)\s*(\(.*\))$/);
       return `<a class="search-hit mart-hit" id="${idp}${i}" role="option" aria-selected="false" href="#" data-mart="${esc(x.name)}">
         <span class="nm">${markHit(m ? m[1] : x.name, word)}${m ? `<em>${esc(m[2])}</em>` : ""}</span>
-        <span class="pr"><b>${won(x.low)}</b>${x.low_chain ? `<small>최저 ${esc(x.low_chain)}</small>` : ""}</span></a>`;
+        <span class="pr"><b>${won(x.low)}</b>${x.low_chain ? `<small>${esc(x.low_chain)}</small>` : ""}</span></a>`;
     };
-    const more = marts.length > MART_IN_SEARCH ? `<a class="search-more" href="/#mart" data-mart-more="${esc(word)}">대형마트 판매가에서 더 보기 ›</a>` : "";
+    const more = marts.length > MART_IN_SEARCH ? `<a class="search-more" href="/#mart" data-mart-more="${esc(word)}" aria-label="대형마트 판매가에서 더 보기">더 보기 ›</a>` : "";
     searchList.innerHTML = searchHits.length
       ? (items.length ? `<p class="search-group">재료 시세 ${items.length}개</p>${items.map((h, i) => hit(h, i)).join("")}` : "")
-        + (martShown.length ? `<p class="search-group g-mart"><span>대형마트 판매가 ${marts.length}개</span>${more}</p>${martShown.map((x, i) => martHit(x, items.length + i)).join("")}` : "")
+        + (martShown.length ? `<p class="search-group g-mart"><span>대형마트 최저가 ${marts.length}개</span>${more}</p>${martShown.map((x, i) => martHit(x, items.length + i)).join("")}` : "")
         + (goods.length ? `<p class="search-group">식봄 상품 ${goods.length}개</p>${goods.map((h, i) => hit(h, items.length + martShown.length + i)).join("")}` : "")
       : `<p class="search-empty">${overview.length ? `'${esc(word)}'이(가) 들어간 재료나 대형마트 품목이 없어요` : "시세를 불러오는 중이에요"}</p>`;
     searchList.hidden = false;

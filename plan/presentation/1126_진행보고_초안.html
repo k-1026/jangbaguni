@@ -207,7 +207,7 @@ td.big{font-weight:900;color:var(--orange);font-size:22px;white-space:nowrap}
     </div>
     <div class="card">
       <h3>학습 자료 10년으로</h3>
-      <div class="before">정반대 예측 25.3%</div>
+      <div class="before">오답률(정반대) 예측 25.3%</div>
       <div class="kpi">24.3%</div>
       <p>대구 모델 + 서울 10년 자료. 시험한 세 해 모두 나아져 매일 학습에 반영</p>
     </div>
@@ -228,12 +228,12 @@ td.big{font-weight:900;color:var(--orange);font-size:22px;white-space:nowrap}
   <table class="dense">
     <tr><th style="width:17%">지표</th><th style="width:25%">무엇을 보나</th><th style="width:15%">목표</th><th style="width:27%">지금 (야채 / 과일)</th><th>결과</th></tr>
     <tr><td><b>방향 정답률</b></td><td>"오를 · 내릴" 하고 말한 게 맞았나</td><td>70%</td><td><b>71.4% / 69.9%</b><br><span style="color:var(--sub)">방향을 말한 예측만 셈</span></td><td><span class="pill p-ok">야채 달성</span> <span class="pill p-part">과일 거의</span></td></tr>
-    <tr><td><b>정반대 비율</b></td><td>오른다 했는데 내린 경우 (사장님이 가장 손해 보는 경우)</td><td>10% 이하</td><td><b>17.5% / 13.5%</b><br><span style="color:var(--sub)">처음 28.2% / 21.8%에서 줄임</span></td><td><span class="pill p-part">아직 못 미침</span></td></tr>
+    <tr><td><b>오답률(정반대)</b></td><td>오른다 했는데 내린 경우 (사장님이 가장 손해 보는 경우)</td><td>10% 이하</td><td><b>17.5% / 13.5%</b><br><span style="color:var(--sub)">처음 28.2% / 21.8%에서 줄임</span></td><td><span class="pill p-part">아직 못 미침</span></td></tr>
     <tr><td><b>평균 오차</b></td><td>예측한 값이 실제와 평균 몇 %p 차이 나나</td><td>고정 공식보다 작게</td><td><b>12.08 / 8.24%p</b><br><span style="color:var(--sub)">고정 공식 16.45 / 10.59%p</span></td><td><span class="pill p-ok">달성</span></td></tr>
     <tr><td><b>범위 적중률</b></td><td>실제 값이 "○원 ~ ○원" 범위 안에 들었나</td><td>70% → 80%</td><td><b>72.1% / 71.9%</b><br><span style="color:var(--sub)">범위 폭 30.1 / 20.0%p (공식 38.8 / 25.1%p)</span></td><td><span class="pill p-part">70% 달성 · 80% 아직</span></td></tr>
     <tr><td><b>실전 채점</b></td><td>화면에 나간 예측을 7일 뒤 실제 값으로 채점</td><td>고정 공식보다 정확하게</td><td>평균 오차 AI <b>12.98</b> vs 공식 13.45%p (50건)</td><td><span class="pill p-part">비슷 · 표본 부족</span></td></tr>
   </table>
-  <p style="margin-top:14px;font-size:15px;color:var(--sub)">※ 고기 · 수산물은 값이 거의 안 움직여 정반대가 0 ~ 1%라 목표를 이미 넘음. 그래서 AI 대신 고정 공식을 그대로 씀</p>
+  <p style="margin-top:14px;font-size:15px;color:var(--sub)">※ 고기 · 수산물은 값이 거의 안 움직여 오답률(정반대)가 0 ~ 1%라 목표를 이미 넘음. 그래서 AI 대신 고정 공식을 그대로 씀</p>
   <div class="src">11/26 매일 학습 시험 실행(price.learner --dry-run, 시험 2025-11-18 ~ 2026-11-17) · 1118_learning_results_pitch.md · 1125_validation_numbers.md · 1125_meat_eval.md</div>
   <div class="no">6</div>
 </section></div>
@@ -245,10 +245,10 @@ td.big{font-weight:900;color:var(--orange);font-size:22px;white-space:nowrap}
   <p class="lead" style="margin-bottom:18px">야채 · 과일 값은 일주일에 평균 15 ~ 20%씩 오르내려, 자료만으로 맞히기에는 한계가 있습니다</p>
   <table class="dense">
     <tr><th style="width:15%">지표</th><th style="width:27%">왜 못 미쳤나</th><th style="width:31%">지금까지 한 일</th><th>앞으로 할 일</th></tr>
-    <tr><td><b>정반대<br>10% 이하</b></td><td>값을 움직이는 산지 출하량 · 수입량 자료가 없음. 조용할 것 같던 날에 많이 틀림</td><td>고정 공식 → AI 모델 (28.2 → 22.8%)<br>다음 주 평균으로 맞히기 (→ 17.5%)<br>확신 있을 때만 방향 말하기</td><td>방향 기준을 8%로 올리면 13.6% / 12.6%까지 내려감 → 말하는 횟수가 줄어 팀 결정 필요</td></tr>
-    <tr><td><b>범위 적중<br>80%</b></td><td>80%를 맞히려면 범위를 더 넓혀야 하는데, 범위가 넓을수록 사장님께 쓸모가 없음</td><td>새 모델은 범위를 공식보다 좁히고도 더 많이 맞힘 (야채 폭 38.8 → 30.1%p)<br>화면에는 "○원 안팎"으로 표시</td><td>80%까지 넓힐지, 70%에서 폭을 좁게 유지할지 팀 결정</td></tr>
+    <tr><td><b>오답률(정반대)<br>10% 이하</b></td><td>값을 움직이는 산지 출하량 · 수입량 자료가 없음. 조용할 것 같던 날에 많이 틀림</td><td>고정 공식 → AI 모델 (28.2 → 22.8%)<br>다음 주 평균으로 맞히기 (→ 17.5%)<br>확신 있을 때만 방향 말하기</td><td>방향 기준을 8%로 올리면 13.6% / 12.6%까지 내려감 → 말하는 횟수가 줄어 팀 결정 필요</td></tr>
+    <tr><td><b>범위 적중률<br>80%</b></td><td>80%를 맞히려면 범위를 더 넓혀야 하는데, 범위가 넓을수록 사장님께 쓸모가 없음</td><td>새 모델은 범위를 공식보다 좁히고도 더 많이 맞힘 (야채 폭 38.8 → 30.1%p)<br>화면에는 "○원 안팎"으로 표시</td><td>80%까지 넓힐지, 70%에서 폭을 좁게 유지할지 팀 결정</td></tr>
     <tr><td><b>실전 채점</b></td><td>새 모델이 화면에 나간 지 이틀밖에 안 돼 50건뿐</td><td>매일 새벽 6시 자동 학습 · 7일 뒤 자동 채점 장치 마련</td><td>12/1에 2주 치로 다시 채점</td></tr>
-    <tr><td><b>고기 · 수산물</b></td><td>값이 거의 안 움직여 AI가 "그대로"보다 낫지 않음</td><td>학습해 봤지만 정반대가 늘어 팀 규칙대로 교체 안 함</td><td>고정 공식 유지</td></tr>
+    <tr><td><b>고기 · 수산물</b></td><td>값이 거의 안 움직여 AI가 "그대로"보다 낫지 않음</td><td>학습해 봤지만 오답률(정반대)가 늘어 팀 규칙대로 교체 안 함</td><td>고정 공식 유지</td></tr>
   </table>
   <div class="src">plan/forecast/1113_forecast_accuracy_goals.md · 1125_direction_accuracy.md · 1124_ai_live_score_first.md · 1125_meat_eval.md</div>
   <div class="no">7</div>
@@ -263,10 +263,10 @@ td.big{font-weight:900;color:var(--orange);font-size:22px;white-space:nowrap}
     <tr><th style="width:27%">방법</th><th style="width:21%">결과</th><th style="width:34%">문제점</th><th>판정</th></tr>
     <tr><td>방향을 말하는 기준 4% → 8%</td><td>야채 <b>80.0%</b> · 과일 <b>81.2%</b></td><td>방향을 말하는 비율이 36% · 16%로 줄어 대부분 "잘 모르겠어요"가 됨</td><td><span class="mid">가능하지만 쓸모가 줄어듦</span></td></tr>
     <tr><td>늘 오를 · 내릴 중 하나만 말하기</td><td>54 → 60%</td><td>정반대 예측이 23 → 31%로 늘어남</td><td><span class="ng">✕</span></td></tr>
-    <tr><td>오답노트로 방향 직접 고르기</td><td>야채 58.5%</td><td>정반대가 22 → 33%로 늘어남</td><td><span class="ng">✕</span></td></tr>
-    <tr><td>다른 모델로 바꾸기 (Chronos · LightGBM · CatBoost · 신경망 등 10종)</td><td>모두 우리 모델보다 낮거나 비슷</td><td>오를 · 내릴을 바로 고르는 모델은 정반대가 32 ~ 35%로 늘어남</td><td><span class="ng">✕ 지금 모델이 1등</span></td></tr>
+    <tr><td>오답노트로 방향 직접 고르기</td><td>야채 58.5%</td><td>오답률(정반대)가 22 → 33%로 늘어남</td><td><span class="ng">✕</span></td></tr>
+    <tr><td>다른 모델로 바꾸기 (Chronos · LightGBM · CatBoost · 신경망 등 10종)</td><td>모두 우리 모델보다 낮거나 비슷</td><td>오를 · 내릴을 바로 고르는 모델은 오답률(정반대)가 32 ~ 35%로 늘어남</td><td><span class="ng">✕ 지금 모델이 1등</span></td></tr>
     <tr><td>가락시장 시세 · 산지 날씨 · 날씨 예보 넣기</td><td>큰 차이 없음</td><td>—</td><td><span class="ng">✕ 이미 해 봄</span></td></tr>
-    <tr><td>학습 자료 10년으로 늘리기</td><td>정반대 25.3 → 24.3%</td><td>효과가 작음</td><td><span class="ok">✓ 이미 반영</span></td></tr>
+    <tr><td>학습 자료 10년으로 늘리기</td><td>오답률(정반대) 25.3 → 24.3%</td><td>효과가 작음</td><td><span class="ok">✓ 이미 반영</span></td></tr>
     <tr><td><b>새 자료: 산지 출하량 · 수입량</b></td><td>아직 안 해 봄</td><td>자료를 구하기 어렵고 모으는 데 시간이 걸림</td><td><span class="mid">12/4 전에는 어려움</span></td></tr>
     <tr><td>실전 채점 표본 늘리기 (12/1)</td><td>정답률이 오르진 않지만 숫자를 믿을 수 있게 됨</td><td>—</td><td><span class="ok">✓ 예정</span></td></tr>
   </table>

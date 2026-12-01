@@ -1556,7 +1556,21 @@ body.chat-open .fab-count { display: none; }
 .my-card { background: var(--surface); border: 0; border-radius: 16px; padding: 16px; box-shadow: var(--e1); }
 .my-card h4 { margin: 0 0 10px; font-size: 16px; }
 /* 개인 설정 › 화면 모드: 이름 왼쪽, 라이트 · 다크 · 시스템 설정 고르기 오른쪽 (좁으면 아래로) */
-.my-theme { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 2px 2px; border-top: 1px solid var(--outline-variant); font-size: 15px; font-weight: 700; }
+.my-theme { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--outline-variant); font-size: 15px; font-weight: 700; }
+/* 설정 줄(알림 · 시세보드 · 화면 모드 · 로그아웃 등)은 모두 같은 높이, 글자는 줄 가운데 */
+.my-link, .my-theme { min-height: 48px; padding: 0 2px; }
+/* 화면 모드: 회색 판 위 세 칸, 고른 칸만 흰색으로 떠 보임 */
+.theme-seg { display: inline-flex; flex: none; padding: 3px; border-radius: 10px; background: var(--surface-variant); }
+.theme-seg button { height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.theme-seg button:hover { color: var(--ink); }
+.theme-seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+.theme-seg button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+/* 개인 설정 카드: 제목만 크고 굵게, 줄 이름은 보통 굵기 + 옆에 작은 회색 설명 (모두 한 줄) */
+.my-settings h4 { margin: 2px 0 6px; font-size: 19px; font-weight: 800; }
+.my-settings .my-link, .my-settings .my-theme { font-weight: 500; }
+.my-settings .my-link span { min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.my-settings .my-link small { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--muted); }
+html[data-theme="dark"] .theme-seg button[aria-pressed="true"] { background: var(--outline-variant); color: var(--ink); box-shadow: none; }
 .my-card h4 + .muted { margin: -4px 0 12px; }   /* 제목 바로 밑 설명: 제목에 붙이고 아래 구분선과는 띄움 */
 .my-card.profile { display: flex; align-items: center; gap: 12px; }
 /* 구독 칸: 왼쪽 상태 한 줄 "제목 (설명)" (넘치면 … ) | 오른쪽 버튼 (구독하기는 노랑, 해지 · 해지 취소는 작은 글씨) */
@@ -1635,11 +1649,11 @@ body.chat-open .fab-count { display: none; }
 .my-card dl { display: grid; grid-template-columns: 56px 1fr; gap: 6px 10px; margin: 0 0 12px; font-size: 14px; }
 .my-card dt { color: var(--muted); } .my-card dd { margin: 0; }
 .my-link { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; border-top: 1px solid var(--outline-variant); background: none;
-  padding: 12px 2px 2px; font-size: 15px; font-weight: 700; color: var(--ink); }
+  font-size: 15px; font-weight: 700; color: var(--ink); }
 a.my-link { color: inherit; text-decoration: none; }
 .my-link small { font-size: 14px; }   /* '알림 설정 · 권한' 처럼 옆에 붙는 작은 글자: 제목과 같은 검은색 */
 .my-link:hover { color: var(--primary); }
-.my-card > .my-link:first-child { border-top: 0; padding-top: 0; }   /* 카드 맨 위 줄은 구분선 없이 (설정 · 계정) */
+.my-card > .my-link:first-child { border-top: 0; }   /* 카드 맨 위 줄은 구분선 없이 (설정 · 계정) */
 .my-link.danger { color: var(--up); }
 .my-account #accountNote { margin: 8px 0 0; }
 .my-link i, .my-receipts i { font-style: normal; color: var(--muted); font-size: 20px; }

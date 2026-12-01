@@ -4642,12 +4642,12 @@ function myHome(me, offline) {
     <section class="my-card my-plan" id="myPlan">${planCard()}</section>
     ${offline ? `<p class="muted small my-offline">서버에 연결하지 못해 기억해 둔 정보만 보여 드려요.</p>` : ""}
     <section class="my-card mc" id="myCost">${costCard()}</section>
-    <section class="my-card">
+    <section class="my-card my-settings">
       <h4>개인 설정</h4>
-      <button class="my-link" type="button" data-view="settings"><span>알림 설정 <small>(권한)</small></span><i>›</i></button>
-      <button class="my-link" type="button" data-view="board"><span>시세보드 설정 <small>(보고 싶은 재료)</small></span><i>›</i></button>
-      <div class="my-theme"><span>화면 모드</span><div class="mc-pick" role="group" aria-label="화면 모드">${[["light", "라이트 모드"], ["dark", "다크 모드"], ["system", "시스템 설정"]]
-        .map(([k, n]) => `<button type="button" data-theme-pick="${k}" aria-pressed="${themePref() === k}">${n}</button>`).join("")}</div></div>
+      <button class="my-link" type="button" data-view="settings"><span>알림 <small>받을 알림, 권한</small></span><i>›</i></button>
+      <button class="my-link" type="button" data-view="board"><span>시세보드 재료 <small>첫 화면에 보일 재료</small></span><i>›</i></button>
+      <div class="my-theme"><span>화면 밝기</span><div class="theme-seg" role="group" aria-label="화면 밝기">${[["light", "라이트"], ["dark", "다크"], ["system", "자동"]]
+        .map(([k, n]) => `<button type="button" data-theme-pick="${k}" aria-pressed="${themePref() === k}"${k === "system" ? ' title="휴대폰이나 컴퓨터의 밝기 설정을 따라가요"' : ""}>${n}</button>`).join("")}</div></div>
     </section>
     <section class="my-card my-account">
       <button class="my-link" type="button" data-account="logout"><span>로그아웃</span><i>›</i></button>

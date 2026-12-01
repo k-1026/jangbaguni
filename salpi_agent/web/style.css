@@ -1330,6 +1330,8 @@ button.item-shop { border: 0; font: inherit; font-weight: 700; cursor: pointer; 
 .receipt-link i.receipt-go { width: auto; padding: 0 14px; border-radius: 22px; font-size: 15px; font-weight: 800; white-space: nowrap; }
 .receipt-link:active i { box-shadow: inset 3px 3px 6px #D8D3BC, inset -3px -3px 6px #FFFFFF; }
 .receipt-link:hover { background: #F7FAF3; }
+/* 구독한 사장님: 화살표만 남음 → 노랑은 그대로, 동그라미 · 화살표 크기만 식자재 구매와 같게 */
+.receipt-link.paid i.receipt-go { width: 44px; padding: 0; border-radius: 50%; font-size: 22px; font-weight: 700; }
 /* 무료 5회를 다 쓴 뒤: 카드는 회색, 오른쪽 '구독하기 →' 버튼만 노랑 그대로 */
 .receipt-link.used-up { background: #F1F2EF; border-color: #DADDD6; }
 .receipt-link.used-up:hover { background: #ECEEEA; }

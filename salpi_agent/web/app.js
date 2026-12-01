@@ -1132,11 +1132,11 @@ function renderItemPage() {
 }
 
 // 재료 페이지 왼쪽 목차 (인덱스 탭): 누르면 그 칸으로 부드럽게 이동, 스크롤하면 지금 보는 칸을 표시
-const ITEM_TOC = [["itemHead", "한눈에 보기"], ["forecastCard", "가격 변동 요인"], ["itemDash", "시세"], ["boardWon", "등락액 (원)"], ["boardPct", "등락률 (%)"]];
+const ITEM_TOC = [["itemHead", "한눈에 보기"], ["itemDash", "시세"], ["boardCard", "등락액, 등락률"], ["forecastCard", "가격 변동 요인"]];
 function renderItemToc() {
   const nav = $("#itemToc");
   nav.innerHTML = ITEM_TOC.filter(([id]) => document.getElementById(id)?.innerHTML.trim())   // 내용이 없는 칸(예측 못 한 재료)은 뺌
-    .map(([id, name]) => `<a href="#${id}">${name}</a>`).join("");   // 화면 순서 그대로: 한눈에 보기(맨 위 칸) → 요인 → 시세 → 등락액 → 등락률
+    .map(([id, name]) => `<a href="#${id}">${name}</a>`).join("");   // 화면 순서 그대로: 한눈에 보기(맨 위 칸) → 시세 → 등락(원 / %) → 요인
   nav.hidden = !nav.children.length;
   itemTocSpy();
 }
@@ -1280,7 +1280,7 @@ function renderItemSummary(d, f, unit = "kg") {
   </div>`);
 }
 
-// 시세판: 최근 10거래일의 직전 거래일 대비 증감 — 등락액(원) 카드 · 등락률(%) 카드 두 장을 차례로
+// 시세판: 최근 10거래일의 직전 거래일 대비 증감 — 카드 한 장에서 등락액(원) ↔ 등락률(%) 바꿔 보기
 const BOARD_DAYS = 10;
 let boardItem = null, boardMode = "won";
 
@@ -1304,9 +1304,17 @@ function renderBoard() {
   const rows = (d.history || []).slice(-BOARD_DAYS);
   const last = rows.at(-1);
   if (!last) { $("#priceBoard").innerHTML = `<div class="card board"><p class="muted">최근 거래 기록이 없어요</p></div>`; return; }
-  $("#priceBoard").innerHTML = ["won", "pct"].map((m) => { boardMode = m; return boardCard(d, rows, last); }).join("");   // boardValue · boardText 가 boardMode 를 봄
-  document.querySelectorAll("#priceBoard .board-scroll").forEach((el) => { el.scrollLeft = el.scrollWidth; });   // 좁은 화면은 최근 날짜부터 보이게
+  $("#priceBoard").innerHTML = boardCard(d, rows, last);
+  const scroll = $("#priceBoard .board-scroll");
+  scroll.scrollLeft = scroll.scrollWidth;   // 좁은 화면은 최근 날짜부터 보이게
 }
+// 바꾸기 버튼 아무 곳이나 누르면 원 ↔ % 전환
+$("#priceBoard").addEventListener("click", (e) => {
+  if (!e.target.closest(".board-toggle")) return;
+  boardMode = boardMode === "won" ? "pct" : "won";
+  renderBoard();
+  $("#priceBoard .board-toggle").focus();   // 다시 그려도 키보드 초점이 버튼에 남게
+});
 function boardCard(d, rows, last) {
   const wonMode = boardMode === "won";
   const prev = (d.history || []).at(-2);
@@ -1334,16 +1342,17 @@ function boardCard(d, rows, last) {
 
   const days = rows.map((r) => `<div class="board-day ${r === last ? "today" : ""}"><span>${mmdd(r.date)}</span><b>${won(r.kg_price)}</b></div>`).join("");
 
-  const since = `직전 거래일${prev ? `(${mmdd(prev.date)})` : ""} 대비`;
-  return `<div class="card board" id="${wonMode ? "boardWon" : "boardPct"}">
+  return `<div class="card board" id="boardCard">
     <div class="board-head">
       <div>
         <p class="board-label">${esc(d.item)} ${esc(d.label || "도매 kg당")} (${mmdd(last.date)} 기준)</p>
-        <p class="board-now">${wonMode
-          ? `<b>${number(last.kg_price)}<small>원</small></b>${change == null ? "" : `<span><strong class="${cls(change)}">${arrow(change)} ${boardSigned(change)}</strong> ${since}</span>`}`
-          : change == null ? "" : `<b class="${cls(change)}">${boardSigned(change)}</b><span>${since}</span>`}</p>
+        <p class="board-now"><b>${number(last.kg_price)}<small>원</small></b>
+          ${change == null ? "" : `<span><strong class="${cls(change)}">${arrow(change)} ${boardSigned(change)}</strong> 직전 거래일${prev ? `(${mmdd(prev.date)})` : ""} 대비</span>`}</p>
       </div>
-      <span class="board-tag">${wonMode ? "등락액 (원)" : "등락률 (%)"}</span>
+      <button class="board-toggle" type="button" aria-label="증감 표시 단위 바꾸기 (지금 ${wonMode ? "등락액 원" : "등락률 %"})">
+        <span class="${wonMode ? "on" : ""}">등락액 원</span>
+        <span class="${wonMode ? "" : "on"}">등락률 %</span>
+      </button>
     </div>
     <div class="board-stats">
       <div class="board-stat"><small>상승한 날</small><b>${ups.length}일</b><span>${totalName} ${ups.length ? boardSigned(total(ups)) : "-"}</span></div>

@@ -371,8 +371,13 @@ body.store-view .store-btn { color: #fff; background: var(--primary); }
 .board-now b small { margin-left: 4px; color: var(--muted); font-size: 16px; font-weight: 500; }
 .board-now span { font-size: 17px; color: var(--muted); }
 .board-now span strong { font-weight: 700; }
-/* 카드 오른쪽 위 이름표: 등락액 (원) · 등락률 (%) */
-.board-tag { flex: none; padding: 8px 18px; border-radius: 999px; background: var(--primary-container); color: var(--on-primary-container); font-size: 14px; font-weight: 700; }
+/* 원 · % 바꾸기: 테두리 있는 구분 버튼 */
+.board-toggle { display: flex; flex: none; gap: 0; padding: 0; border: 1px solid var(--outline); border-radius: 999px; overflow: hidden; background: var(--surface); font: inherit; cursor: pointer; }
+.board-toggle span { padding: 8px 18px; color: var(--muted); font-size: 14px; transition: background .2s, color .2s; }
+.board-toggle span + span { border-left: 1px solid var(--outline); }
+.board-toggle span.on { background: var(--primary-container); color: var(--on-primary-container); font-weight: 700; }
+.board-toggle:hover span:not(.on) { color: var(--ink); background: var(--surface-variant); }
+.board-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .board-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0 8px; }
 .board-stat { padding: 14px 20px; border-radius: 12px; background: var(--surface-variant); }
 .board-stat small { display: block; color: var(--muted); font-size: 13px; }

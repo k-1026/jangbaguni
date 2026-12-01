@@ -347,8 +347,6 @@ body.store-view .store-btn { color: #fff; background: var(--primary); }
   .item-toc a { flex: none; padding: 8px 14px; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface); white-space: nowrap; }
   .item-toc a.on { border-color: var(--primary-container); background: var(--primary-container); }
 }
-.item-back { display: inline-block; margin-bottom: 14px; color: var(--muted); font-size: 14px; text-decoration: none; }
-.item-back:hover { color: var(--primary); }
 .item-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; padding: 24px 28px; border-radius: 20px;
   background: var(--surface); box-shadow: var(--e1); }
 .item-head h1 { margin: 0; font-size: 30px; line-height: 1.25; }

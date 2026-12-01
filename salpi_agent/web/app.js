@@ -1366,7 +1366,7 @@ function boardCard(d, rows, last) {
 function renderForecast(f, history = [], unit = "kg") {
   if (!f || f.error) { $("#forecastCard").innerHTML = ""; return; }
   const v = verdict(f);
-  const big = (x) => Math.abs(x.effect_pct) >= 0.1;
+  const big = (x) => Math.abs(x.effect_pct) >= 0.5;   // 0.5% 이상 움직이는 요인만 카드로 (−0.1% 가 −2.3% 와 같은 크기 카드로 보이지 않게)
   const reasons = f.factors.filter(isReason);
   // 결론과 같은 쪽 이유를 먼저 (오를 → ▲ 먼저, 떨어질 → ▼ 먼저, 유지 → 합이 큰 쪽 먼저), 같은 쪽 안에서는 큰 것부터
   const lead = { up: 1, down: -1 }[v.kind] ?? (reasons.reduce((s, x) => s + x.effect_pct, 0) >= 0 ? 1 : -1);
@@ -1387,7 +1387,7 @@ function renderForecast(f, history = [], unit = "kg") {
     <div class="fc-summary">
       <p class="dir">${esc(v.text)}</p>
       <p class="tip">${esc(say)}</p>
-      ${fcSpark(history, lo, hi)}
+      ${fcSpark(history, lo, hi, f.week_change_pct != null ? "다음 주" : "7일 뒤")}
       <div class="fc-range">
         <div><small>지금 (${esc(unit)}당)</small><b>${won(f.base_kg_price)}</b></div>
         <i aria-hidden="true">→</i>
@@ -1396,6 +1396,7 @@ function renderForecast(f, history = [], unit = "kg") {
     </div>
     <div class="fc-reasons">
       <h4>가격 변동 요인</h4>
+      <p class="fc-cap">숫자는 그 요인이 다음 주 값을 올리거나 내리는 정도예요</p>
       ${crossNote ? `<p class="fc-note">${crossNote}</p>` : ""}
       <div class="reason-grid">${moved.map((x) => `<div class="reason ${x.effect_pct > 0 ? "r-up" : "r-down"}">
         <span class="reason-icon" aria-hidden="true">${x.effect_pct > 0 ? "▲" : "▼"}</span>
@@ -1406,8 +1407,8 @@ function renderForecast(f, history = [], unit = "kg") {
     </div>`;
 }
 
-// 최근 2주(거래일) 시세 선 + 오늘에서 7일 뒤 예상 범위(부채꼴)
-function fcSpark(history, lo, hi) {
+// 최근 2주(거래일) 시세 선 + 오늘에서 7일 뒤(주 평균 모델은 다음 주) 예상 범위(부채꼴)
+function fcSpark(history, lo, hi, when = "7일 뒤") {
   const rows = history.slice(-14).filter((r) => r.kg_price > 0);
   if (rows.length < 4 || lo == null || hi == null) return "";
   const vals = [...rows.map((r) => r.kg_price), lo, hi];
@@ -1418,13 +1419,13 @@ function fcSpark(history, lo, hi) {
   const line = rows.map((r, i) => `${x(i)},${y(r.kg_price)}`).join(" ");
   const last = rows.at(-1).kg_price, mid = (lo + hi) / 2;
   return `<div class="fc-spark">
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="최근 2주 ${won(rows[0].kg_price)}에서 오늘 ${won(last)}, 7일 뒤 ${won(Math.round((lo + hi) / 20) * 10)} 안팎 예상">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="최근 2주 ${won(rows[0].kg_price)}에서 오늘 ${won(last)}, ${when} ${won(Math.round((lo + hi) / 20) * 10)} 안팎 예상">
         <polygon class="band" points="${PAST},${y(last)} ${W},${y(hi)} ${W},${y(lo)}"/>
         <line class="today" x1="${PAST}" x2="${PAST}" y1="0" y2="${H}"/>
         <polyline class="past" points="${line}"/>
         <line class="next" x1="${PAST}" y1="${y(last)}" x2="${W}" y2="${y(mid)}"/>
       </svg>
-      <p class="fc-spark-axis"><span>${mmdd(rows[0].date)}</span><span class="t">오늘</span><span>7일 뒤</span></p>
+      <p class="fc-spark-axis"><span>${mmdd(rows[0].date)}</span><span class="t">오늘</span><span>${when}</span></p>
     </div>`;
 }
 

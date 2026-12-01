@@ -1132,11 +1132,11 @@ function renderItemPage() {
 }
 
 // 재료 페이지 왼쪽 목차 (인덱스 탭): 누르면 그 칸으로 부드럽게 이동, 스크롤하면 지금 보는 칸을 표시
-const ITEM_TOC = [["itemHead", "한눈에 보기"], ["itemDash", "상세 시세"], ["boardCard", "등락액 / 등락률"], ["forecastCard", "가격 변동 요인"]];
+const ITEM_TOC = [["itemHead", "한눈에 보기"], ["itemDash", "상세 시세"], ["gradeTable", "등급별 경락가"], ["boardCard", "등락액 / 등락률"], ["forecastCard", "가격 변동 요인"]];
 function renderItemToc() {
   const nav = $("#itemToc");
   nav.innerHTML = ITEM_TOC.filter(([id]) => document.getElementById(id)?.innerHTML.trim())   // 내용이 없는 칸(예측 못 한 재료)은 뺌
-    .map(([id, name]) => `<a href="#${id}">${name}</a>`).join("");   // 화면 순서 그대로: 한눈에 보기(맨 위 칸) → 시세 → 등락(원 / %) → 요인
+    .map(([id, name]) => `<a href="#${id}">${name}</a>`).join("");   // 화면 순서 그대로: 한눈에 보기(맨 위 칸) → 시세 → (한우 · 돼지만) 등급별 경락가 → 등락(원 / %) → 요인
   nav.hidden = !nav.children.length;
   itemTocSpy();
 }
@@ -1371,6 +1371,15 @@ function boardCard(d, rows, last) {
     </p></div>`;
 }
 
+// 요인 카드 설명 글. 계절 요인은 서버 글(예년 이맘때 ○% 올랐 · 내렸어요)이 화살표와 반대일 수 있음
+// (숫자는 '작년 이맘때 움직임' + '이 달의 평소 움직임'을 합친 값인데 글은 앞의 것만 적음) → 그때는 숫자 없이 풀어 씀
+// 서버 forecast_model._detail 을 고치면 이 함수는 지워도 됨
+function reasonText(x) {
+  const t = noDot(x.detail);
+  if (!x.factor.startsWith("계절")) return t;
+  const said = t.includes("올랐") ? 1 : t.includes("내렸") ? -1 : 0;
+  return said * x.effect_pct < 0 ? "해마다 이맘때의 움직임을 반영했어요" : t;
+}
 function renderForecast(f, history = [], unit = "kg") {
   if (!f || f.error) { $("#forecastCard").innerHTML = ""; return; }
   const v = verdict(f);
@@ -1385,11 +1394,11 @@ function renderForecast(f, history = [], unit = "kg") {
   const say = salpiSays(history.map((h) => h.kg_price), f).say;   // 조언은 살피 말풍선과 같은 말 (서버 suggestion 은 이번 주 평균 기준이라 안 씀)
   // 이유 카드는 '이번 주 평균 대비'라 오늘 값이 튄 날엔 한마디(오늘 대비)와 반대 → 그날만 한 줄로 설명
   const w = f.week_change_pct;
-  // 참고 상자: 굵은 말(오늘 값이 이번 주 평균보다 높아요 · 낮아요) + 한 문장. 2% 안쪽 차이면 '비싸요 · 싸요'가 아니라 평균 수준으로 돌아온다고 말함
+  // 참고 상자: 굵은 말(오늘 값이 이번 주 평균보다 비싸요 · 싸요 — 맨 위 요약 · 예측 띠와 같은 말) + 한 문장. 2% 안쪽 차이면 '비싸요 · 싸요'가 아니라 평균 수준으로 돌아온다고 말함
   // '평소'라고 쓰면 아래 '한 달 평균보다 −15%' 와 부딪혀 보여서 무엇과 견주는지 그대로 적음
   const crossNote = w == null ? null
-    : v.kind === "down" && w > 0 ? ["오늘 값이 이번 주 평균보다 높아요", w >= 2 ? "다음 주엔 오늘보다 내리지만 이번 주 평균보다는 비싸요" : "다음 주엔 오늘보다 내려 이번 주 평균 수준으로 돌아와요"]
-    : v.kind === "up" && w < 0 ? ["오늘 값이 이번 주 평균보다 낮아요", w <= -2 ? "다음 주엔 오늘보다 오르지만 이번 주 평균보다는 싸요" : "다음 주엔 오늘보다 올라 이번 주 평균 수준으로 돌아와요"] : null;
+    : v.kind === "down" && w > 0 ? ["오늘 값이 이번 주 평균보다 비싸요", w >= 2 ? "다음 주엔 오늘보다 내리지만 이번 주 평균보다는 비싸요" : "다음 주엔 오늘보다 내려 이번 주 평균 수준으로 돌아와요"]
+    : v.kind === "up" && w < 0 ? ["오늘 값이 이번 주 평균보다 싸요", w <= -2 ? "다음 주엔 오늘보다 오르지만 이번 주 평균보다는 싸요" : "다음 주엔 오늘보다 올라 이번 주 평균 수준으로 돌아와요"] : null;
   $("#forecastCard").className = `card forecast-card fc-${v.kind}`;   // up · down 이름은 전체 글자색 규칙과 겹쳐서 fc- 를 붙임
   $("#forecastCard").innerHTML = `
     <div class="fc-summary">
@@ -1407,7 +1416,7 @@ function renderForecast(f, history = [], unit = "kg") {
       ${crossNote ? `<p class="fc-note n-${v.kind}"><b>${crossNote[0]}</b><span>${crossNote[1]}</span></p>` : ""}
       <div class="reason-grid">${moved.map((x) => `<div class="reason ${x.effect_pct > 0 ? "r-up" : "r-down"}">
         <span class="reason-icon" aria-hidden="true">${x.effect_pct > 0 ? "▲" : "▼"}</span>
-        <div><b>${esc(factorName(x.factor))}</b><small>${esc(noDot(x.detail))}</small></div>
+        <div><b>${esc(factorName(x.factor))}</b><small>${esc(reasonText(x))}</small></div>
         <strong>${pct(x.effect_pct)}</strong>
       </div>`).join("") || `<p class="muted">뚜렷하게 오르거나 내릴 이유가 없어요</p>`}</div>
       ${monthRange(history, f.base_kg_price)}

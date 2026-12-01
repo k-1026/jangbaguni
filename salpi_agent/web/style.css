@@ -342,7 +342,7 @@ body.store-view .store-btn { color: #fff; background: var(--primary); }
 .item-toc a:hover { background: var(--surface-variant); }
 .item-toc a.on { background: var(--primary-container); color: var(--on-primary-container); font-weight: 700; }
 .item-toc a:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-.item-page .item-head, .item-page .forecast-card, .item-page .item-dash, .item-page .board { scroll-margin-top: 84px; }   /* 위 메뉴줄(64px)에 가리지 않게 */
+.item-page .item-head, .item-page .forecast-card, .item-page .item-dash, .item-page .board, .item-page .grade-table { scroll-margin-top: 84px; }   /* 위 메뉴줄(64px)에 가리지 않게 */
 @media (min-width: 1540px) { .item-layout:not(:has(.item-toc[hidden])) { margin-left: -168px; } }   /* 넓은 화면: 목차를 바깥 여백에 두고 내용은 원래 너비 */
 @media (max-width: 900px) {   /* 좁은 화면: 왼쪽 자리가 없어 위쪽 가로 한 줄로 */
   .item-layout { grid-template-columns: minmax(0, 1fr); }

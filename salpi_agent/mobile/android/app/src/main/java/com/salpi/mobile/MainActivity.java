@@ -15,6 +15,14 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
+import com.kakao.sdk.auth.model.OAuthToken;
+import com.kakao.sdk.common.KakaoSdk;
+import com.kakao.sdk.common.model.ClientError;
+import com.kakao.sdk.common.model.ClientErrorCause;
+import com.kakao.sdk.user.UserApiClient;
+import kotlin.Unit;
+import kotlin.jvm.functions.Function2;
+import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private static final long MAX_AWAKE_MS = 3 * 60 * 1000;   // 웹이 꺼 주지 못해도 3분 뒤엔 화면 켜짐을 풀어 줌 (배터리)
@@ -27,6 +35,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        kakaoReady = !getString(R.string.kakao_native_app_key).isEmpty();
+        if (kakaoReady) KakaoSdk.init(this, getString(R.string.kakao_native_app_key));
         // 스플래시: 웹 첫 화면(시세 보드)이 준비될 때까지 사진이 화면 전체를 덮고 있다가 사라짐 (웹이 SalpiNative.splashDone() 을 부름, 안 불러도 6초 뒤 자동)
         // 사진 맨 아래 로고가 시스템 하단 버튼 줄과 겹치지 않게: 사진은 하단 바 위까지만, 그 아래는 사진 바탕색(연두)으로 채움
         splash = new FrameLayout(this);
@@ -72,6 +82,12 @@ public class MainActivity extends BridgeActivity {
             }
 
             @JavascriptInterface
+            public void kakaoLogin() {
+                // 웹 화면의 카카오 버튼이 부름: 카카오톡 앱이 있으면 앱으로 바로, 없으면 카카오 계정 화면 → 결과는 웹의 salpiKakaoDone(카카오 표, 접근 표, 오류)
+                runOnUiThread(MainActivity.this::startKakaoLogin);
+            }
+
+            @JavascriptInterface
             public void keepAwake(boolean on) {
                 runOnUiThread(() -> {
                     setAwake(on);
@@ -80,6 +96,34 @@ public class MainActivity extends BridgeActivity {
                 });
             }
         }, "SalpiNative");
+    }
+
+    private boolean kakaoReady;
+
+    private void startKakaoLogin() {
+        if (!kakaoReady) { kakaoDone(null, "web"); return; }   // 앱을 만들 때 카카오 키가 없었음 → 웹 로그인으로
+        UserApiClient api = UserApiClient.getInstance();
+        Function2<OAuthToken, Throwable, Unit> byAccount = (token, error) -> { kakaoDone(token, error == null ? null : kakaoError(error)); return Unit.INSTANCE; };
+        if (!api.isKakaoTalkLoginAvailable(this)) { api.loginWithKakaoAccount(this, byAccount); return; }
+        api.loginWithKakaoTalk(this, (token, error) -> {
+            if (error == null) kakaoDone(token, null);
+            else if (error instanceof ClientError && ((ClientError) error).getReason() == ClientErrorCause.Cancelled) kakaoDone(null, "cancel");
+            else api.loginWithKakaoAccount(this, byAccount);   // 카카오톡에 로그인이 안 돼 있음 등 → 카카오 계정 화면으로
+            return Unit.INSTANCE;
+        });
+    }
+
+    private String kakaoError(Throwable e) {
+        if (e instanceof ClientError && ((ClientError) e).getReason() == ClientErrorCause.Cancelled) return "cancel";
+        return "카카오 로그인을 하지 못했어요. " + (e.getMessage() == null ? "" : e.getMessage());
+    }
+
+    private void kakaoDone(OAuthToken token, String error) {
+        String id = token == null ? null : token.getIdToken();
+        if (error == null && id == null) error = "카카오가 로그인 표를 주지 않았어요 (카카오 콘솔의 OpenID Connect 설정을 확인해 주세요)";
+        String js = "window.salpiKakaoDone && window.salpiKakaoDone(" + (id == null ? "null" : JSONObject.quote(id)) + ","
+                + (token == null ? "null" : JSONObject.quote(token.getAccessToken())) + "," + (error == null ? "null" : JSONObject.quote(error)) + ")";
+        runOnUiThread(() -> getBridge().getWebView().evaluateJavascript(js, null));
     }
 
     private void hideSplash() {

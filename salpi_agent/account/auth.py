@@ -229,6 +229,22 @@ def kakao_url(site, next_path="/", talk=False, app=False):
     return f"{url}/auth/v1/authorize?provider=kakao{scopes}&redirect_to={quote(back, safe='')}"
 
 
+def kakao_native(id_token, access_token=""):
+    """안드로이드 앱의 카카오 SDK(카카오톡 앱으로 바로 로그인)가 준 카카오 표(id_token) → 살피 로그인 표 (12/1).
+    Supabase 가 카카오 표를 직접 확인함 (grant_type=id_token). 필요한 설정: 카카오 콘솔 OpenID Connect 켜기 ·
+    Supabase Kakao 의 REST API Key 칸 뒤에 ',네이티브 앱 키' (표의 받는 곳이 네이티브 앱 키라서)."""
+    if not id_token:
+        raise AuthError("카카오가 로그인 표를 주지 않았어요. 카카오 콘솔에서 OpenID Connect 를 켰는지 확인해 주세요.", 400)
+    body = {"provider": "kakao", "id_token": id_token}
+    if access_token:
+        body["access_token"] = access_token
+    r = _call("POST", "token", params={"grant_type": "id_token"}, json=body)
+    if not r.ok:
+        print(f"[카카오 앱 로그인] Supabase 거절 {r.status_code}: {r.text[:200]}", flush=True)
+        raise AuthError("카카오 로그인을 하지 못했어요. 다시 해 주세요.", 401)
+    return _session(r.json())
+
+
 def setup_store(token, d):
     """카카오로 처음 온 사장님: 가게(이름 · 구) · 약관 · 알림 동의를 한 번 받음. 이미 가게가 있으면 그대로."""
     user = user_of(token)

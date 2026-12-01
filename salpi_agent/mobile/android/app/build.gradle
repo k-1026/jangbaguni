@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+// 카카오 네이티브 앱 키: 저장소 맨 위 .env 의 KAKAO_NATIVE_APP_KEY (없으면 빈 값 → 앱은 예전처럼 웹 카카오 로그인)
+def kakaoKey = ""
+def envFile = rootProject.file("../../../.env")
+if (envFile.exists()) envFile.eachLine { l -> if (l.startsWith("KAKAO_NATIVE_APP_KEY=")) kakaoKey = l.substring(21).trim() }
+
 android {
     namespace "com.salpi.mobile"
     compileSdk rootProject.ext.compileSdkVersion
@@ -10,6 +15,8 @@ android {
         versionCode 1
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        resValue "string", "kakao_native_app_key", kakaoKey
+        manifestPlaceholders = [kakaoScheme: "kakao" + (kakaoKey ?: "none")]
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -36,6 +43,7 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    implementation "com.kakao.sdk:v2-user:2.20.6"   // 카카오 로그인 (카카오톡 앱으로 바로)
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

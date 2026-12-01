@@ -107,17 +107,17 @@
 ## 7. 유료 잠금 — 잠긴 기능이 HTTP **402** 로 답함
 
 ```json
-{"locked": true, "message": "이 기능은 유료 플랜 사장님만 사용 가능해요", "receipt_free_left": 0, "plan_price": 19900}
+{"locked": true, "message": "이 기능은 유료 플랜 사장님만 사용 가능해요", "receipt_free_left": 0, "plan_price": 9900}
 ```
 
 ✅ 서버 있음 (11/24, `account/trial.py` · `account/subscription.py`). 모두 `Authorization: Bearer <로그인 표>` 필요
 
 | 주소 | 하는 일 | 답 |
 |---|---|---|
-| `GET /api/receipt/trial` | 영수증 분석 무료 횟수 | `{limit: 5, used, left, paid, plan_until, locked, found}` |
-| `POST /api/receipt/read` | 영수증 읽기 — 5회 다 쓰면 **402** `{"detail": "이 기능은 유료 플랜 사장님만 사용 가능해요"}` | 성공하면 `trial` 이 같이 옴 |
-| `GET /api/subscribe` | 구독 상태 | `{plan: "free"·"plus", paid, until, cancel_at_end, price: 19900, payments[], mode: "toss"·"mock"}` |
-| `POST /api/subscribe/checkout` | 결제창 열기 전 주문 만들기 | `{order_id, amount: 19900, order_name, client_key, customer_key, customer_name, mode}` |
+| `GET /api/receipt/trial` | 영수증 분석 무료 상태 (한 달 무료, `left` = 남은 날 수) | `{limit: 5, used, left, paid, plan_until, locked, found}` |
+| `POST /api/receipt/read` | 영수증 읽기 — 한 달 무료가 끝나면 **402** `{"detail": "이 기능은 유료 플랜 사장님만 사용 가능해요"}` | 성공하면 `trial` 이 같이 옴 |
+| `GET /api/subscribe` | 구독 상태 | `{plan: "free"·"plus", paid, until, cancel_at_end, price: 9900, payments[], mode: "toss"·"mock"}` |
+| `POST /api/subscribe/checkout` | 결제창 열기 전 주문 만들기 | `{order_id, amount: 9900, order_name, client_key, customer_key, customer_name, mode}` |
 | `POST /api/subscribe/confirm` | 결제창에서 돌아온 값으로 승인 → 30일 플러스 | body `{payment_key, order_id, amount}` → 구독 상태 + `approved` |
 | `POST /api/subscribe/cancel` | 해지 예약 (기간 끝까지 플러스) · `{"undo": true}` 면 취소 | 구독 상태 |
 
@@ -182,7 +182,7 @@ PUT /api/sales   (Authorization: Bearer <로그인 표> 같이 보내기)
 - `hall` · `delivery` = 홀 · 배달 그릇 수 (0 이상 정수). `null` · 빠진 칸은 **안 바꿈**, `0` 은 안 팔림
 - 날짜: 오늘 ~ 60일 전까지 (뒤 날짜 · 너무 오래된 날짜는 400 `detail`)
 - 판매 중인 메뉴만 (`menus[].menu_id`). 틀린 값은 400 `detail` 에 메뉴 이름과 함께 안내 문구
-- **판매율 분석 무료 5회** = 새 날짜를 올린 횟수 (같은 날짜를 고치면 안 셈). 5회를 다 쓰면 새 날짜는 **402** → 영수증 잠금처럼 "구독하러 가기"
+- **판매율 분석 한 달 무료** = 영수증 · 판매율 분석 중 먼저 쓴 날부터 30일 (같은 날짜를 고치면 안 셈). 한 달이 지나면 새 날짜는 **402** → 영수증 잠금처럼 "구독하러 가기"
   - 5번째로 올린 날은 그날 끝까지 분석이 보이고, 다음 날부터 `GET /api/demand` 가 402 · `GET /api/costs` 가 `{locked: true, receipts}` (나의 가게 칸 잠금은 이미 화면에 있음)
   - 남은 횟수: `GET /api/receipt/trial?feature=sales` → `{used, left, locked, paid}`
 - 지금은 시연 가게 한 곳 (영수증 · 메뉴와 같음). 가상 판매 기록은 11/17까지 들어 있음

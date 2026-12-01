@@ -429,7 +429,7 @@ function showSalesLock() {
   if ($("#menuAddBtn")) $("#menuAddBtn").hidden = true;
 }
 const byItem = (name) => overview.find((r) => r.item === name);
-const expOf = (r) => fcPct(r.forecast) ?? 0;   // 오를 · 떨어질 개수 · 표시 · 알림도 문구와 같은 기준 (fcPct)
+const expOf = (r) => r.forecast?.expected_change_pct ?? 0;
 // '이렇게 본 이유' 카드 이름: 괄호 설명은 빼고, 어려운 이름은 쉬운 말로 (서버 이름은 그대로 — plainReason · 챗봇이 씀)
 const FACTOR_EASY = { "4주 평균과의 차이": "지금 값 수준", "한 달 평균과의 차이": "지금 값 수준" };
 const factorName = (name) => { const n = name.replace(/\s*\(.*\)/, ""); return FACTOR_EASY[n] || n; };
@@ -439,16 +439,14 @@ const isReason = (x) => !x.factor.startsWith("품목 특성");
 const midPrice = (base, exp) => (base ? Math.round((base * (1 + (exp || 0) / 100)) / 10) * 10 : null);
 // 예측이 무엇을 맞히나: 주 평균 모델(11/25~)은 '다음 주 평균', 예전 · 고정 공식은 '7일 뒤'
 const fcWhen = (f) => (f?.week_change_pct != null ? "다음 주 평균" : "7일 뒤");
-// 예측 한마디: 오를 / 떨어질 / 유지될 — 주 평균 모델은 4% 넘게 움직일 때만 방향을 말함 (direction_code: up · down · unsure)
-// 예측 % 는 문구와 같은 기준으로: 주 평균 모델은 '이번 주 평균 대비'(week_change_pct), 예전 공식은 '오늘 대비'
-// (오늘 값 대비로 보여 주면 오늘 값이 튄 주에 '내릴 것 같아요' 옆에 ↑ 가 뜸)
-const fcPct = (f) => f?.week_change_pct ?? f?.expected_change_pct;
+// 예측 한마디: 그래프 예측선과 같은 '오늘 값 → 다음 주' 기준으로 오를 / 내릴 / 비슷 (2% 기준)
+// 서버 direction(이번 주 평균 → 다음 주 평균, 채점 기준)을 그대로 쓰면 오늘 값이 튄 날 선은 내려가는데 '오를'이라 말함
+// 채점 기준과 다른 점은 재료 페이지 '주간 평균 정답률' 이름 · '평소보다 오르거나 내릴 이유' 한 줄로 밝힘
 function verdict(f) {
-  if (f?.direction_code) return { kind: { up: "up", down: "down" }[f.direction_code] || "flat", text: f.direction };
   const e = f?.expected_change_pct ?? 0;
-  if (e >= 2) return { kind: "up", text: "다음 주 오를 가능성이 있어요" };
-  if (e <= -2) return { kind: "down", text: "다음 주 떨어질 가능성이 있어요" };
-  return { kind: "flat", text: "다음 주 유지될 가능성이 커요" };
+  if (e >= 2) return { kind: "up", text: "다음 주 시세가 오를 것 같아요" };
+  if (e <= -2) return { kind: "down", text: "다음 주 시세가 내릴 것 같아요" };
+  return { kind: "flat", text: "다음 주 시세는 비슷할 것 같아요" };
 }
 
 // ---------------------------------------------------------------
@@ -614,7 +612,7 @@ function salpiSays(prices, f, idx = 0) {
   const crossed = (m === "up" && v.kind === "down") || (m === "down" && v.kind === "up");
   if (crossed) {
     return { kind: v.kind, crossed,
-      text: `최근 ${m === "up" ? "올랐지만" : "내렸지만"} 다음 주엔 ${v.kind === "up" ? "오를" : "떨어질"} 가능성이 있어요`,
+      text: `최근 ${m === "up" ? "올랐지만" : "내렸지만"} 다음 주엔 ${v.kind === "up" ? "오를" : "내릴"} 것 같아요`,
       say: v.kind === "down" ? "오른 값에 급히 사지 말고 며칠 기다려 보세요" : "내린 지금 필요한 만큼 사 두세요",
       pose: `alert_flat${(idx % 2) + 1}` };
   }
@@ -653,7 +651,7 @@ function itemSlide(r, idx) {
   <div class="fc-strip ${v.kind}">
     <div class="fc-text">
       <span class="verdict">${v.text}</span>
-      <span class="range">${fcRange(midPrice(f.base_kg_price, f.expected_change_pct), "kg", fcPct(f), why, `${fcWhen(f) === "다음 주 평균" ? "다음 주 평균" : "다음 주"} 약`)}</span>
+      <span class="range">${fcRange(midPrice(f.base_kg_price, f.expected_change_pct), "kg", f.expected_change_pct, why, `${fcWhen(f) === "다음 주 평균" ? "다음 주 평균" : "다음 주"} 약`)}</span>
     </div>
     <div class="advice" style="${poseVars(pose)}"><span class="say">${say}</span><img class="pose" src="/static/img/${pose}.png" alt=""></div>
   </div>
@@ -1012,8 +1010,8 @@ async function itemScoreLine(name) {
   if (!s || !box) return;
   const p = s.up_down_hit_pct, few = !(s.up_down_n >= SCORE_MIN);
   const text = few ? "정확한 예측을 위한 횟수가 부족해요"
-    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}방향 정답률 ${p}%`
-    : `<b>방향 정답률 ${p}%</b>${SEP}오를지 내릴지 ${s.up_down_n}번 중 ${scoreHits(s)}번`;
+    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}주간 평균 정답률 ${p}%`
+    : `<b>주간 평균 정답률 ${p}%</b>${SEP}오를지 내릴지 ${s.up_down_n}번 중 ${scoreHits(s)}번`;
   box.insertAdjacentHTML("beforeend", `<p class="item-score${few || p < 50 ? " muted" : ""}">${text}</p>`);
 }
 
@@ -1203,25 +1201,26 @@ function renderForecast(f, history = [], unit = "kg") {
   const still = reasons.filter((x) => !big(x));
   const [lo, hi] = f.expected_kg_price_range || [];
   const mid = midPrice(f.base_kg_price, f.expected_change_pct);
-  // 주 평균 모델: 문구가 이번 주 평균 대비라 숫자도 이번 주 평균 → 다음 주 평균. 오늘 값이 평균과 3% 넘게 다르면 한 줄로 따로 알림
-  const wk = f.week_change_pct != null && f.base_week_avg > 0;
-  const gap = wk && f.base_kg_price ? f.base_kg_price / f.base_week_avg - 1 : 0;
-  const today = Math.abs(gap) >= 0.03 ? gap : 0;
+  const say = salpiSays(history.map((h) => h.kg_price), f).say;   // 조언은 살피 말풍선과 같은 말 (서버 suggestion 은 이번 주 평균 기준이라 안 씀)
+  // 이유 카드는 '이번 주 평균 대비'라 오늘 값이 튄 날엔 한마디(오늘 대비)와 반대 → 그날만 한 줄로 설명
+  const w = f.week_change_pct;
+  const crossNote = w == null ? "" : v.kind === "down" && w > 0 ? "오늘 값이 올라서 다음 주엔 오늘보다 내리지만, 평소보다는 비쌀 것 같아요"
+    : v.kind === "up" && w < 0 ? "오늘 값이 내려서 다음 주엔 오늘보다 오르지만, 평소보다는 쌀 것 같아요" : "";
   $("#forecastCard").className = `card forecast-card fc-${v.kind}`;   // up · down 이름은 전체 글자색 규칙과 겹쳐서 fc- 를 붙임
   $("#forecastCard").innerHTML = `
     <div class="fc-summary">
       <p class="dir">${esc(v.text)}</p>
-      <p class="tip">${esc(f.suggestion)}</p>
+      <p class="tip">${esc(say)}</p>
       ${fcSpark(history, lo, hi)}
       <div class="fc-range">
-        <div><small>${wk ? "이번 주 평균" : "지금"} (${esc(unit)}당)</small><b>${won(wk ? f.base_week_avg : f.base_kg_price)}</b></div>
+        <div><small>지금 (${esc(unit)}당)</small><b>${won(f.base_kg_price)}</b></div>
         <i aria-hidden="true">→</i>
         <div><small>${fcWhen(f)} 예상</small><b>${won(mid)} 안팎</b></div>
       </div>
-      ${today ? `<p class="tip">오늘은 ${won(f.base_kg_price)}이라 이번 주 평균보다 ${today < 0 ? "싸요" : "비싸요"}</p>` : ""}
     </div>
     <div class="fc-reasons">
-      <h4>이렇게 본 이유</h4>
+      <h4>평소보다 오르거나 내릴 이유</h4>
+      ${crossNote ? `<p class="muted">${crossNote}</p>` : ""}
       <div class="reason-grid">${moved.map((x) => `<div class="reason ${x.effect_pct > 0 ? "r-up" : "r-down"}">
         <span class="reason-icon" aria-hidden="true">${x.effect_pct > 0 ? "▲" : "▼"}</span>
         <div><b>${esc(factorName(x.factor))}</b><small>${esc(noDot(x.detail))}</small></div>

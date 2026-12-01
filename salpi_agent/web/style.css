@@ -317,7 +317,7 @@ body.store-view .store-only { display: block; }
 /* 나의 가게 왼쪽 목차: 재료 페이지 목차와 같은 흰 카드. 화면 왼쪽에 붙어 따라오고, 내용 칸은 그만큼 오른쪽으로
    '우리 가게 내일 준비' 아래 작은 목록(예상 판매 · 재고 관리)은 가는 선 + 작은 글씨로 들여 씀 */
 .store-toc { display: none; }
-body.store-view .store-toc { position: fixed; top: 86px; left: calc(max(0px, (100vw - 1200px) / 2) + 20px); z-index: 5; width: 180px; display: grid; gap: 2px; padding: 8px;
+body.store-view .store-toc { position: fixed; top: 86px; left: calc(max(0px, (100vw - 1398px) / 2) + 20px); z-index: 5; width: 180px; display: grid; gap: 2px; padding: 8px;
   border-radius: 16px; background: var(--surface); box-shadow: var(--e1); }
 .store-toc a { padding: 10px 12px; border-radius: 10px; font-size: 14.5px; color: var(--muted); text-decoration: none; transition: background .15s; }
 .store-toc a:hover { background: var(--surface-variant); }
@@ -328,11 +328,8 @@ body.store-view .store-toc { position: fixed; top: 86px; left: calc(max(0px, (10
 .store-toc a:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 #menuForecast, #orderCard { scroll-margin-top: 84px; }
 .toc-flash { animation: flash 1.2s; }   /* 목차에서 누른 칸을 잠깐 테두리로 */
-@media (min-width: 901px) { body.store-view .store-only.wrap { padding-left: 218px; } }   /* 목차(180px) + 사이 18px 만큼 */
-@media (min-width: 1620px) {   /* 넓은 화면: 목차를 바깥 여백에 두고 내용은 원래 너비 */
-  body.store-view .store-toc { left: calc((100vw - 1200px) / 2 - 178px); }
-  body.store-view .store-only.wrap { padding-left: 20px; }
-}
+/* 목차(180px) + 사이 18px 만큼 내용을 오른쪽으로. 목차와 내용을 한 덩어리(최대 1398px)로 가운데에 두어 양옆 여백이 같게 */
+@media (min-width: 901px) { body.store-view .store-only.wrap { max-width: 1398px; padding-left: 218px; } }
 @media (max-width: 900px) {   /* 좁은 화면: 왼쪽 자리가 없어 위쪽 가로 한 줄 (큰 항목은 빼고 작은 목록 두 개가 대신 들어감) */
   body.store-view .store-toc { position: sticky; top: 64px; left: auto; width: auto; display: flex; gap: 6px; padding: 8px 16px; border-radius: 0; box-shadow: none;
     overflow-x: auto; background: var(--bg); }
@@ -370,7 +367,7 @@ body.store-view .store-btn { color: #fff; background: var(--primary); }
 .item-toc a.on { background: var(--primary-container); color: var(--on-primary-container); font-weight: 700; }
 .item-toc a:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .item-page .item-head, .item-page .forecast-card, .item-page .item-dash, .item-page .board, .item-page .grade-table { scroll-margin-top: 84px; }   /* 위 메뉴줄(64px)에 가리지 않게 */
-@media (min-width: 1540px) { .item-layout:not(:has(.item-toc[hidden])) { margin-left: -168px; } }   /* 넓은 화면: 목차를 바깥 여백에 두고 내용은 원래 너비 */
+.item-page:has(.item-toc:not([hidden])) { max-width: 1368px; }   /* 목차(150px + 18px)와 내용을 한 덩어리로 가운데에: 양옆 여백이 같고, 넓으면 내용은 원래 너비 */
 @media (max-width: 900px) {   /* 좁은 화면: 왼쪽 자리가 없어 위쪽 가로 한 줄로 */
   .item-layout { grid-template-columns: minmax(0, 1fr); }
   .item-toc { top: 64px; z-index: 5; display: flex; gap: 6px; margin: 0 -16px 10px; padding: 8px 16px; border-radius: 0; box-shadow: none; overflow-x: auto; background: var(--bg); }

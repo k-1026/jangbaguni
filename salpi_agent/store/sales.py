@@ -10,6 +10,7 @@
   PUT /api/sales/hours {open, close} 로 저장
 """
 import re
+import time as _time
 from datetime import date, datetime, time, timedelta, timezone
 
 from sources import supabase_db as db
@@ -25,14 +26,22 @@ CHANNELS = {"hall": "홀", "delivery": "배달"}
 DEFAULT_HOURS = ("11:00", "21:00")
 
 
+_hours_memo, HOURS_TTL = {}, 60   # 영업시간은 거의 안 바뀌는데 판매 저장 한 번에 4번씩 읽었음 → 1분 기억 (바꾸면 set_hours 가 지움)
+
+
 def hours(store_id):
     """가게 영업시간 ("HH:MM", "HH:MM"). DB에 칸이 아직 없거나(schema.sql 의 alter 전) 비었으면 기본값."""
+    hit = _hours_memo.get(store_id)
+    if hit and _time.time() - hit[0] < HOURS_TTL:
+        return hit[1]
     try:
         r = db.select("stores", id=f"eq.{store_id}", select="open_time,close_time")
     except ApiError:
         return DEFAULT_HOURS
     r = r[0] if r else {}
-    return (str(r.get("open_time") or DEFAULT_HOURS[0])[:5], str(r.get("close_time") or DEFAULT_HOURS[1])[:5])
+    out = (str(r.get("open_time") or DEFAULT_HOURS[0])[:5], str(r.get("close_time") or DEFAULT_HOURS[1])[:5])
+    _hours_memo[store_id] = (_time.time(), out)
+    return out
 
 
 def business_day(now, open_t, close_t):
@@ -58,6 +67,7 @@ def set_hours(store_id, open_t, close_t):
         raise ValueError("개점과 마감 시간이 같아요")
     try:
         db.update("stores", {"open_time": open_t, "close_time": close_t}, id=f"eq.{store_id}")
+        _hours_memo.pop(store_id, None)
     except ApiError:
         # DB stores 표에 open_time · close_time 칸이 없으면 여기로 옴 (supabase/schema.sql 의 영업시간 줄을 실행해야 함)
         print("[영업시간] 저장 실패: stores.open_time · close_time 칸이 없거나 DB 오류", flush=True)
@@ -91,15 +101,17 @@ def day(store_id, text=None):
     h = hours(store_id)
     today = business_day(datetime.now(KST).replace(tzinfo=None), *h)
     d = _day(text, today)
-    rows = db.select("sales_daily", store_id=f"eq.{store_id}", sale_date=f"eq.{d.isoformat()}", select="menu_id,channel,qty")
+    rows, active, last = db.together(   # 서로 상관없는 읽기 3개를 동시에
+        lambda: db.select("sales_daily", store_id=f"eq.{store_id}", sale_date=f"eq.{d.isoformat()}", select="menu_id,channel,qty"),
+        lambda: _menus(store_id), lambda: _last_day(store_id))
     got = {(r["menu_id"], r["channel"]): r["qty"] for r in rows}
     menus = [{"menu_id": m["id"], "name": m["name"], "price": m["price"],
-              "hall": got.get((m["id"], "홀")), "delivery": got.get((m["id"], "배달"))} for m in _menus(store_id)]
+              "hall": got.get((m["id"], "홀")), "delivery": got.get((m["id"], "배달"))} for m in active]
     entered = [m for m in menus if m["hall"] is not None or m["delivery"] is not None]
     return {"date": d.isoformat(), "today": today.isoformat(), "open_time": h[0], "close_time": h[1], "menus": menus, "entered": bool(entered),
             "total": sum((m["hall"] or 0) + (m["delivery"] or 0) for m in menus),
             "sales_won": sum(((m["hall"] or 0) + (m["delivery"] or 0)) * m["price"] for m in menus),
-            "last_sales_date": _last_day(store_id)}
+            "last_sales_date": last}
 
 
 def _qty(v, label):
@@ -118,8 +130,12 @@ def _qty(v, label):
 
 def save(store_id, body):
     """메뉴별 홀 · 배달 그릇 수 저장. → 저장한 뒤의 그날 판매 (day 와 같은 모양) + 이 날짜를 처음 넣었는지(new)"""
-    d = _day(body.get("date"), _today(store_id))
-    menus = {m["id"]: m for m in _menus(store_id)}
+    today = _today(store_id)
+    d = _day(body.get("date"), today)
+    active, old = db.together(
+        lambda: _menus(store_id),
+        lambda: db.select("sales_daily", store_id=f"eq.{store_id}", sale_date=f"eq.{d.isoformat()}", select="menu_id,channel,qty"))
+    menus = {m["id"]: m for m in active}
     rows = []
     for x in body.get("items") or []:
         mid = x.get("menu_id")
@@ -131,9 +147,8 @@ def save(store_id, body):
                 rows.append({"store_id": store_id, "menu_id": mid, "sale_date": d.isoformat(), "channel": channel, "qty": q})
     if not rows:
         raise ValueError("그릇 수를 하나 이상 넣어 주세요")
-    old = db.select("sales_daily", store_id=f"eq.{store_id}", sale_date=f"eq.{d.isoformat()}", select="menu_id,channel,qty")
     db.upsert("sales_daily", rows, "store_id,menu_id,sale_date,channel")
-    if d == _today(store_id):   # 오늘(영업일) 판매만 재고를 줄임. 지난 날짜는 예측용 기록만 (spec F11 · F18)
+    if d == today:   # 오늘(영업일) 판매만 재고를 줄임. 지난 날짜는 예측용 기록만 (spec F11 · F18)
         _use_stock(store_id, rows, {(r["menu_id"], r["channel"]): r["qty"] for r in old})
     return {**day(store_id, d.isoformat()), "new": not old, "saved_rows": len(rows)}
 

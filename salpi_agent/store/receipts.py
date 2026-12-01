@@ -399,9 +399,11 @@ def save(store_id, data, images=()):
     if len(images) > MAX_PHOTOS:
         raise ValueError(f"사진은 한 번에 {MAX_PHOTOS}장까지 올릴 수 있어요")
     day = _checked_day(data.get("date"))
-    if _is_duplicate(store_id, day, data.get("supplier"), rows):
+    dup, report = db.together(lambda: _is_duplicate(store_id, day, data.get("supplier"), rows),   # 동시에 (12/1 속도)
+                              lambda: cost_report(store_id))
+    if dup:
         raise ValueError("이미 업로드 완료된 영수증이에요")
-    before = {m["menu_id"]: m for m in cost_report(store_id)["menus"]}
+    before = {m["menu_id"]: m for m in report["menus"]}
 
     base = f"{store_id}/{day}_{uuid.uuid4().hex[:8]}"
     saved = []
@@ -530,10 +532,19 @@ def _swap(riser, per, cost, price, store_price, cache):
     return best
 
 
+FORECASTS = None   # 서버가 넣는 함수: 첫 화면 시세 예측 보관값 → 영수증 저장 · 고치기 · 지우기 때도 재료마다 예측을 다시 계산하지 않음 (12/1 속도)
+
+
 def cost_report(store_id=db.DEMO_STORE, forecasts=None, target=TARGET_RATIO):
     """forecasts: {재료 이름: 시세 예측(analysis.forecast_item 결과)} — 첫 화면 시세(/api/overview)에 이미 있으면 넘겨 받아
     재료마다 시세 API · AI 모델을 다시 부르지 않음 (없는 재료만 _wholesale 이 직접 계산).
     target: 원가율 기준(%) — 사장님이 마이페이지에서 고른 값 (11/27 피드백, 기본 40)."""
+    if forecasts is None and FORECASTS:
+        try:
+            forecasts = FORECASTS()
+        except Exception:
+            forecasts = None
+
     def menus_and_recipes():
         menus = db.select("v_menu_cost_ratio", store_id=f"eq.{store_id}", order="menu_id")
         return menus, db.select("recipe_items", menu_id=f"in.({','.join(str(m['menu_id']) for m in menus) or 0})",

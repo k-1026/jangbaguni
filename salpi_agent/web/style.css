@@ -1663,8 +1663,8 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
 /* 해당 재료가 없는 카드: 제목만 흐리게 */
 .score-group.empty { opacity: .55; }
 .score-group.empty .score-group-head { cursor: default; }
-.score-group-head b { font-size: 24px; font-weight: 800; line-height: 1.25; letter-spacing: -.3px; }
-.score-count { font-size: 17px; font-weight: 700; color: var(--primary); }
+.score-group-head b { font-size: 18px; font-weight: 800; line-height: 1.25; letter-spacing: -.3px; }   /* 위 큰 숫자(32px)가 먼저 보이게 한 단계 작게 */
+.score-count { font-size: 15px; font-weight: 700; color: var(--primary); }
 .score-group.mid .score-count { color: var(--warn); } .score-group.low .score-count { color: var(--muted); }
 .score-group-head small { grid-column: 1 / -1; grid-row: 2; margin-top: 2px; font-size: 13px; color: var(--muted); }
 .score-group-head svg { grid-column: 3; grid-row: 1; align-self: center; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 2;

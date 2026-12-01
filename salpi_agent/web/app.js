@@ -3379,8 +3379,8 @@ const NO_DIR = "수산물";   // 12/1: 수산물 공식은 오를지 · 내릴�
 let score = null, scoreKind = "전체";   // 12/1: 접기 버튼 없앰 → 품목 묶음은 늘 보임
 const scoreHits = (s) => Math.round((s.up_down_n * s.up_down_hit_pct) / 100);
 const scoreTier = (p) => (p >= 70 ? "good" : p >= 50 ? "mid" : "low");   // 사장님이 이 품목 예측을 얼마나 믿어도 되는지
-// 묶는 선 옆에 (기준): 계산된 예측률과 헷갈리지 않게 (11/30 피드백)
-const SCORE_GROUPS = [["good", "예측 정확", "70% 이상 (기준)"], ["mid", "예측 안정", "50~70% (기준)"], ["low", "예측 성장 중", "50% 아래 (기준)"]];
+// 카드 아래 작은 줄: "(기준)" 대신 말로 풀어 계산된 예측률과 헷갈리지 않게 (12/1)
+const SCORE_GROUPS = [["good", "예측 정확", "70% 이상 맞힌 재료"], ["mid", "예측 안정", "50~70% 맞힌 재료"], ["low", "예측 성장 중", "50% 못 미친 재료"]];
 const scoreKinds = () => [...SCORE_KINDS, ...Object.keys(score.kinds).filter((k) => !SCORE_KINDS.includes(k))].filter((k) => score.kinds[k]?.n);
 const scoreFold = new Set(["good", "mid", "low"]);   // 재료 목록을 접은 묶음 — 처음엔 카드만 보이고 누르면 재료 이름
 // 펼치면: 묶음 카드 3개 나란히 (위 = 큰 묶음 이름 · 개수 · 기준, 누르면 그 아래 재료 목록 접기 · 펼치기)

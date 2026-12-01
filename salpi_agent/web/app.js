@@ -2535,6 +2535,11 @@ const rcMini = (p) => `<span class="rc-mini" aria-hidden="true">
   <b>${esc(supplierName(p.supplier))}</b><small>${mmdd(p.purchased_on)}</small>
   ${(p.names || []).slice(0, 3).map((n) => `<i>${esc(n)}</i>`).join("")}${p.items > 3 ? `<i class="more">외 ${p.items - 3}줄</i>` : ""}
   <em>합계 ${won(p.total_amount)}</em></span>`;
+// 제목 줄 도구는 아이콘만 (마우스를 올리면 이름): 정렬(최신순 = 화살표 · 날짜순 = 달력) · 전체 보기(네 칸) / 접기(한 줄) · 지우기
+const RC_SORT_NEW = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M14 6h7M14 12h5M14 18h3"/></svg>`;
+const RC_SORT_DATE = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>`;
+const RC_GRID = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>`;
+const RC_FOLD = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="5" height="8" rx="1.2"/><rect x="9.5" y="8" width="5" height="8" rx="1.2"/><rect x="16" y="8" width="5" height="8" rx="1.2"/></svg>`;
 const RC_TRASH = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`;
 // 정렬: 최신순 = 방금 올린 영수증부터 (서버가 올린 순서로 줌) · 날짜순 = 산 날짜가 최근인 것부터
 let rcSort = "new";
@@ -2550,8 +2555,9 @@ function receiptList(list, all = false) {
       <b title="${esc(supplierName(p.supplier))}">${esc(supplierName(p.supplier))}</b><span class="rc-price">${won(p.total_amount)}</span></div></li>`).join("");
   return `<div class="rc-head"><h3 class="sub-h">최근 영수증</h3>
       ${list.length ? `<span class="rc-tools">
-        <button class="rc-sort" type="button" data-sort="${rcSort === "new" ? "date" : "new"}" title="누르면 ${rcSort === "new" ? "날짜순" : "최신순"}으로 바꿔요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M14 6h7M14 12h5M14 18h3"/></svg>${rcSort === "new" ? "최신순" : "날짜순"}</button>
-        <button class="rc-all" type="button" aria-expanded="${all}">${all ? "접기" : "전체 보기"}</button>
+        <button class="rc-ic rc-sort" type="button" data-sort="${rcSort === "new" ? "date" : "new"}"
+          title="${rcSort === "new" ? "최신순" : "날짜순"} (누르면 ${rcSort === "new" ? "날짜순" : "최신순"})" aria-label="정렬: ${rcSort === "new" ? "최신순" : "날짜순"}">${rcSort === "new" ? RC_SORT_NEW : RC_SORT_DATE}${rcSort === "new" ? "최신순" : "날짜순"}</button>
+        <button class="rc-ic rc-all" type="button" aria-expanded="${all}" title="${all ? "접기" : "전체 보기"}" aria-label="${all ? "접기" : "전체 보기"}">${all ? RC_FOLD : RC_GRID}</button>
         <button class="rc-trash" type="button" title="여러 장 골라서 지우기" aria-label="여러 장 골라서 지우기">${RC_TRASH}</button>
         <span class="rc-sel-bar"><span class="rc-sel-count">지울 영수증을 골라 주세요</span>
           <button class="rc-remove rc-sel-del" type="button" disabled>지우기</button><button class="rc-sel-cancel" type="button">취소</button></span>

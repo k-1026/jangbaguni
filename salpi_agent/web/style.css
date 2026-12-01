@@ -1175,13 +1175,13 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .rc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 0 6px; }
 .rc-head .sub-h { margin: 0; }
 .rc-tools { display: flex; align-items: center; margin-right: calc(32px + 8px + 4px); }   /* 오른쪽 화살표 칸 + 사이 + 줄 안쪽 여백 → 사진 줄 오른쪽 끝에 맞춤 */
-.rc-all { border: 0; background: none; padding: 4px 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
-.rc-all:hover { color: var(--ink); text-decoration: underline; }
+/* 정렬 · 전체 보기: 휴지통과 같은 크기의 아이콘 버튼 */
+.rc-ic { display: grid; place-items: center; width: 28px; height: 28px; margin-right: 6px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.rc-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.rc-ic:hover { color: var(--ink); }
+.rc-ic.rc-sort { display: flex; gap: 4px; width: auto; padding: 0 6px; font: inherit; font-size: 13px; white-space: nowrap; }   /* 정렬은 지금 순서를 글로 같이 */
+.rc-ic.rc-sort svg { width: 17px; height: 17px; }
 .selecting .rc-all { display: none; }
-/* 정렬: 아이콘 + 지금 순서, 누를 때마다 최신순 ↔ 날짜순 */
-.rc-sort { display: flex; align-items: center; gap: 4px; border: 0; background: none; padding: 4px 8px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
-.rc-sort svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.rc-sort:hover { color: var(--ink); }
 /* 방금 올린 영수증: 맨 앞 카드가 한 번 살짝 커지며 초록빛 → 원래대로 */
 .rc-flash .rc-thumb { animation: rcFlash 1.6s ease-out 0.3s both; }
 @keyframes rcFlash {

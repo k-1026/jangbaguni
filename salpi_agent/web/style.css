@@ -330,22 +330,22 @@ body.store-view .store-btn { color: #fff; background: var(--primary); }
 .item-page { --down: #1F66D1; }
 .item-page .fc-strip.down { background: #E8F0FD; }
 .item-dash .slide.card { height: clamp(460px, calc(100vh - 150px), 640px); }
-/* 재료 페이지 왼쪽 목차: 내용 왼쪽에 붙는 인덱스 탭 (살피 예측률 탭과 같은 색). 화면에 붙어 따라오고, 지금 보는 칸은 흰 탭으로 튀어나옴 */
-.item-layout { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: start; }
+/* 재료 페이지 왼쪽 목차: 내용과 띄워서 따로 선 흰 카드 (내용이 카드 여러 장이라 붙이면 카드 사이 빈칸에서 어색함). 화면에 붙어 따라오고, 지금 보는 칸은 연한 초록 */
+.item-layout { display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 18px; align-items: start; }
 .item-layout:has(.item-toc[hidden]) { grid-template-columns: minmax(0, 1fr); }
-.item-toc { position: sticky; top: 86px; display: grid; gap: 4px; padding-top: 22px; }
+.item-toc { position: sticky; top: 86px; display: grid; gap: 2px; padding: 8px; border-radius: 16px; background: var(--surface); box-shadow: var(--e1); }
 .item-toc[hidden] { display: none; }
-.item-toc a { margin-left: 14px; padding: 12px 14px; border: 1.5px solid #C9DFB3; border-right: 0; border-radius: 12px 0 0 12px; background: #E3ECDA;
-  font-size: 14.5px; color: var(--muted); text-decoration: none; transition: margin .15s, background .15s; }
-.item-toc a:hover { background: #EAF1E3; }
-.item-toc a.on { margin-left: 0; background: var(--surface); color: var(--ink); font-weight: 700; }
+.item-toc a { padding: 10px 12px; border-radius: 10px; font-size: 14.5px; color: var(--muted); text-decoration: none; transition: background .15s; }
+.item-toc a:hover { background: var(--surface-variant); }
+.item-toc a.on { background: var(--primary-container); color: var(--on-primary-container); font-weight: 700; }
 .item-toc a:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .item-page .item-head, .item-page .forecast-card, .item-page .item-dash, .item-page .board { scroll-margin-top: 84px; }   /* 위 메뉴줄(64px)에 가리지 않게 */
-@media (min-width: 1540px) { .item-layout:not(:has(.item-toc[hidden])) { margin-left: -150px; } }   /* 넓은 화면: 목차를 바깥 여백에 두고 내용은 원래 너비 */
+@media (min-width: 1540px) { .item-layout:not(:has(.item-toc[hidden])) { margin-left: -168px; } }   /* 넓은 화면: 목차를 바깥 여백에 두고 내용은 원래 너비 */
 @media (max-width: 900px) {   /* 좁은 화면: 왼쪽 자리가 없어 위쪽 가로 한 줄로 */
   .item-layout { grid-template-columns: minmax(0, 1fr); }
-  .item-toc { top: 64px; z-index: 5; display: flex; gap: 6px; margin: 0 -16px 10px; padding: 8px 16px; overflow-x: auto; background: var(--bg); }
-  .item-toc a, .item-toc a.on { flex: none; margin: 0; padding: 8px 14px; border: 1.5px solid #C9DFB3; border-radius: 999px; white-space: nowrap; }
+  .item-toc { top: 64px; z-index: 5; display: flex; gap: 6px; margin: 0 -16px 10px; padding: 8px 16px; border-radius: 0; box-shadow: none; overflow-x: auto; background: var(--bg); }
+  .item-toc a { flex: none; padding: 8px 14px; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface); white-space: nowrap; }
+  .item-toc a.on { border-color: var(--primary-container); background: var(--primary-container); }
 }
 .item-back { display: inline-block; margin-bottom: 14px; color: var(--muted); font-size: 14px; text-decoration: none; }
 .item-back:hover { color: var(--primary); }
@@ -415,7 +415,7 @@ body.store-view .store-btn { color: #fff; background: var(--primary); }
 .forecast-card { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.6fr); gap: 22px; align-items: stretch; }
 .fc-summary { display: flex; flex-direction: column; border-radius: 12px; padding: 20px; background: var(--surface-variant); }
 .fc-label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.forecast-card .dir { font-size: 22px; font-weight: 800; line-height: 1.35; margin: 4px 0 2px; }
+.forecast-card .dir { font-size: 22px; font-weight: 800; line-height: 1.35; margin: 4px 0 2px; word-break: keep-all; text-wrap: balance; }   /* 좁아져 두 줄이 되면 낱말 단위로 고르게 끊음 */
 .forecast-card.fc-up .dir { color: var(--up); } .forecast-card.fc-down .dir { color: var(--down); } .forecast-card.fc-flat .dir { color: var(--muted); }
 .forecast-card .tip { margin: 0 0 18px; font-size: 15px; font-weight: 500; color: var(--ink); }
 .fc-spark { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; margin: 0 0 14px; }

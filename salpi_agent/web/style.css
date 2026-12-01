@@ -1684,8 +1684,8 @@ a.my-link { color: inherit; text-decoration: none; }
    - 왼쪽 이름은 회색 · 한 줄, 오른쪽 값은 진한 글자 (굵게 하지 않아 깔끔하게)
    - 칸마다 꺾쇠로 접고 펼치기, 오른쪽 위 '수정'을 누르면 모든 금액이 입력칸으로 */
 .my-card.mc { padding: 22px 20px; }
-.mc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.mc-head h4 { margin: 0; font-size: 19px; font-weight: 700; }
+.mc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--outline-variant); }   /* 제목 아래 구분선 (개인 설정 카드와 같게) */
+.mc-head h4 { margin: 0; font-size: 19px; font-weight: 800; }
 .mc-edit, .mc-done { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: none;
   color: var(--muted); font-size: 15px; transition: background .15s, color .15s; }
 .mc-edit:hover { background: var(--surface-variant); color: var(--ink); }

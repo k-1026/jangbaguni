@@ -652,7 +652,7 @@ function itemSlide(r, idx) {
   <div class="chart-box"><canvas></canvas></div>
   <div class="fc-strip ${v.kind}">
     <div class="fc-text">
-      <span class="verdict">${v.text}</span>
+      <span class="verdict">${v.text.replace(" (", '<br class="m-br">(')}</span>   <!-- 폰에서는 괄호 부분을 다음 줄로 (style.css .m-br) -->
       <span class="range">${f.week_change_pct != null
         ? `다음 주 평균 약 ${won(midPrice(f.base_kg_price, f.expected_change_pct))}/kg (이번 주 평균보다 ${arrowPct(f.week_change_pct)})${why ? `${SEP}${why}` : ""}`
         : fcRange(midPrice(f.base_kg_price, f.expected_change_pct), "kg", f.expected_change_pct, why)}</span>
@@ -730,6 +730,35 @@ function drawSlideChart(i) {
   else charts[i] = item ? drawExtraItemChart(canvas, extraByItem(item)) : drawOverviewChart(canvas, extraBars());
 }
 
+// 폰: 보드(슬라이더) 높이 = 지금 보이는 장의 높이 (늘어난 '전체 시세' 장이 다른 장 아래 빈칸을 만들지 않게)
+function fitSliderHeight() {
+  if (!IS_PHONE()) { if (slider.style.height) slider.style.height = ""; return; }
+  const s = slides();
+  if (!s.length) return;
+  const step = s[1] ? s[1].offsetLeft - s[0].offsetLeft : slider.clientWidth;
+  const h = s[Math.min(Math.round(slider.scrollLeft / step), s.length - 1)].offsetHeight + 64;   // + 위아래 여백 32px 씩 (style.css .slider)
+  if (h > 64 && slider.style.height !== `${h}px`) slider.style.height = `${h}px`;
+}
+setInterval(fitSliderHeight, 200);   // shortcut: 주기적으로 재는 방식, 매우 무거워지면 ResizeObserver 로 바꾸기
+
+// 폰: 대형마트 카드를 누르면 그 카드 하나가 판매처별 가격까지 넣어 창으로 뜀 (X 버튼 · 바깥 누르기 · Esc 로 닫음). 최저가 바로가기 버튼은 그대로 링크로 열림
+// 안드로이드 앱은 자기 쪽(appnav.js)이 띄우므로 여기서는 빠짐 (창이 두 번 뜨지 않게)
+function closeMartModal() { document.querySelector(".mart-modal")?.remove(); document.removeEventListener("keydown", martModalKey); }
+function martModalKey(e) { if (e.key === "Escape") closeMartModal(); }
+document.addEventListener("click", (e) => {
+  const card = e.target.closest("#martGrid .mart-item");
+  if (!card || !IS_PHONE() || navigator.userAgent.includes("SalpiApp") || document.getElementById("appNav") || e.target.closest(".mart-shop")) return;
+  closeMartModal();
+  const rows = card.querySelector(".mart-chains ul")?.outerHTML || "";
+  const m = document.createElement("div");
+  m.className = "mart-modal";
+  m.innerHTML = `<div class="box" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h3>${card.querySelector("h3").innerHTML}</h3>${card.querySelector(".mart-low").outerHTML}${card.querySelector(".mart-shop-row")?.outerHTML || ""}${rows ? `<h4>판매처별 가격</h4>${rows}` : ""}</div>`;
+  m.addEventListener("click", (ev) => { if (ev.target === m || ev.target.closest(".x")) closeMartModal(); });
+  document.addEventListener("keydown", martModalKey);
+  document.body.appendChild(m);
+});
+
 // ---------------------------------------------------------------
 // 시세 종류 탭: 농산물 · 수산물 · 육류. 셋 다 같은 슬라이드(1장 전체 비교 막대 → 품목별)
 // 수산물 · 육류는 경매 자료(반입량)가 없어 한 달 평균과의 차이 · 명절 · 행사(+ 한우 · 돼지는 경락가)로 7일 예측 (/api/meat-seafood)
@@ -805,7 +834,7 @@ function extraSlide(r, idx) {
   <div class="chart-box"><canvas></canvas></div>
   <div class="fc-strip ${v.kind}">
     <div class="fc-text">
-      <span class="verdict">${v.text}</span>
+      <span class="verdict">${v.text.replace(" (", '<br class="m-br">(')}</span>
       <span class="range">${range}</span>
     </div>
     <div class="advice" style="${poseVars(pose)}"><span class="say">${say}</span><img class="pose" src="/static/img/${pose}.png" alt=""></div>
@@ -856,8 +885,45 @@ const extraBars = () => extraRows().map((r) => ({
   name: r.item, value: r.week_change_pct ?? 0,
   tip: ` 1주 ${pct(r.week_change_pct)}, ${won(r.price)}/${r.unit}, ${basisName(r)}` }));
 
+// 폰(폭 700px 이하): '전체 시세' 막대를 90도 눕힘 — 이름은 왼쪽에 쫑 나열, 0% 는 가운데(오른 것은 오른쪽 · 내린 것은 왼쪽). 품목 수만큼 세로로 늘어 스크롤 없이 다 보임
+const IS_PHONE = () => matchMedia("(max-width: 700px)").matches;
+function drawOverviewChartH(canvas, rows) {
+  const labels = rows.map((r) => r.name), vals = rows.map((r) => r.value);
+  const wrap = document.createElement("div");
+  wrap.style.cssText = `position:relative;height:${labels.length * 24 + 30}px`;
+  canvas.parentNode.appendChild(wrap);
+  wrap.appendChild(canvas);
+  const lim = Math.max(10, Math.ceil((Math.max(...vals.map(Math.abs)) * 1.4) / 10) * 10);   // 막대 끝 숫자 자리를 남김
+  const c = new Chart(canvas.getContext("2d"), {
+    type: "bar",
+    data: { labels, datasets: [{ data: vals, backgroundColor: vals.map((v) => (v >= 0 ? "#E2453C" : "#1E9E7A")), borderRadius: 4, barThickness: 15 }] },
+    options: {
+      indexAxis: "y", maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (x) => rows[x.dataIndex].tip } } },
+      scales: {
+        x: { min: -lim, max: lim, position: "top", grid: { color: (g) => (g.tick.value === 0 ? "#1F2622" : "#F0EDE6") },
+          ticks: { color: "#8A918C", font: { size: 11 }, stepSize: lim / 2, callback: (v) => `${v}%` } },
+        y: { grid: { display: false }, ticks: { color: "#1F2622", font: { size: 12, weight: "700" }, autoSkip: false } },
+      },
+      onClick: (_e, els) => { if (els.length) showItem(rows[els[0].index].name); },
+    },
+    plugins: [{ id: "vals", afterDatasetsDraw(ch) {   // 막대 끝에 수치
+      const { ctx } = ch;
+      ch.getDatasetMeta(0).data.forEach((b, i) => {
+        ctx.save();
+        ctx.fillStyle = "#1F2622"; ctx.font = "700 11px Noto Sans KR"; ctx.textBaseline = "middle"; ctx.textAlign = vals[i] >= 0 ? "left" : "right";
+        ctx.fillText(`${vals[i] > 0 ? "+" : ""}${vals[i].toFixed(1)}%`, b.x + (vals[i] >= 0 ? 4 : -4), b.y);
+        ctx.restore();
+      });
+    } }],
+  });
+  c.$flipped = true;   // 안드로이드 앱(appnav.js)이 이미 눕힌 줄 알고 다시 만들지 않게
+  return c;
+}
+
 function drawOverviewChart(canvas, bars) {
   const rows = [...bars].sort((a, b) => b.value - a.value);
+  if (IS_PHONE()) return drawOverviewChartH(canvas, rows);
   // 이웃한 이름끼리 겹치지 않는 글자 크기: 막대 한 칸 너비 ÷ (가장 긴 이웃 두 이름의 평균 글자 수 + 띄움 0.5자)
   const longestPair = Math.max(1, ...rows.slice(1).map((r, i) => (r.name.length + rows[i].name.length) / 2));
   const labelSize = (c) => Math.max(9, Math.min(14, Math.floor((c.chart.width - 48) / rows.length / (longestPair + 0.5))));
@@ -1011,7 +1077,7 @@ async function itemScoreLine(name) {
   let s;
   try { s = (await getJSON("/api/forecast-score")).items?.[name]; } catch (e) { return; }
   const box = $("#itemHead > div");   // 맨 위 재료 이름 바로 아래 (비어 있던 자리)
-  if (!s || !box) return;
+  if (!s || !box || s.kind === NO_DIR) return;
   const p = s.up_down_hit_pct, few = !(s.up_down_n >= SCORE_MIN);
   const text = few ? "정확한 예측을 위한 횟수가 부족해요"
     : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}주간 평균 정답률 ${p}%`
@@ -3187,7 +3253,7 @@ function martName(name) {
 
 function martCard(x) {
   const one = x.chains.length === 1;   // 한 회사에서만 조사된 재료는 비교 없이
-  return `<article class="mart-item">
+  return `<article class="mart-item${one ? "" : " has-cmp"}">
     <h3 title="${esc(x.name)}">${martName(x.name)}</h3>
     <p class="mart-low"><b>${won(x.low)}</b></p>
     ${martShop(x.shop)}
@@ -3257,6 +3323,7 @@ $("#martAll").onclick = () => {
 // ---------------------------------------------------------------
 const SCORE_KINDS = ["야채", "과일", "육류", "수산물"];   // 탭 순서 (그 밖의 종류가 오면 뒤에 붙임)
 const SCORE_MIN = 3;
+const NO_DIR = "수산물";   // 12/1: 수산물 공식은 오를지 · 내릴지가 '그대로' 찍기보다 나을 게 없어 방향 정답률을 안 보여 줌 (범위 적중만)
 let score = null, scoreKind = "전체", scoreOpen = true;   // 처음엔 펼친 채로, 다 본 뒤 접기
 const scoreHits = (s) => Math.round((s.up_down_n * s.up_down_hit_pct) / 100);
 const scoreTier = (p) => (p >= 70 ? "good" : p >= 50 ? "mid" : "low");   // 사장님이 이 품목 예측을 얼마나 믿어도 되는지
@@ -3266,7 +3333,8 @@ const scoreKinds = () => [...SCORE_KINDS, ...Object.keys(score.kinds).filter((k)
 const scoreFold = new Set(["good", "mid", "low"]);   // 재료 목록을 접은 묶음 — 처음엔 카드만 보이고 누르면 재료 이름
 // 펼치면: 묶음 카드 3개 나란히 (위 = 큰 묶음 이름 · 개수 · 기준, 누르면 그 아래 재료 목록 접기 · 펼치기)
 function scoreDetail(few) {
-  const shown = Object.entries(score.items).filter(([, v]) => (scoreKind === "전체" || v.kind === scoreKind) && v.up_down_n >= SCORE_MIN)
+  if (scoreKind === NO_DIR) return `<div class="score-detail" id="scoreDetail"><p class="muted small">수산물은 한 주 사이 값이 크게 움직이지 않아, 오를지 · 내릴지보다 가격 범위로 알려 드려요</p></div>`;
+  const shown = Object.entries(score.items).filter(([, v]) => (scoreKind === "전체" || v.kind === scoreKind) && v.kind !== NO_DIR && v.up_down_n >= SCORE_MIN)
     .sort((a, b) => b[1].up_down_hit_pct - a[1].up_down_hit_pct || b[1].up_down_n - a[1].up_down_n || a[0].localeCompare(b[0], "ko"));
   const cards = SCORE_GROUPS.map(([tier, name, range]) => {
     const g = shown.filter(([, v]) => scoreTier(v.up_down_hit_pct) === tier);
@@ -3294,6 +3362,14 @@ function scoreTest(label) {
   const n = parts.reduce((a, x) => a + x.n, 0), avg = (k) => Math.round(parts.reduce((a, x) => a + x[k] * x.n, 0) / n * 10) / 10;
   return { n, range: avg("range_hit_pct"), rangeGuess: avg("range_guess_pct"), half: avg("range_half_pct"), ud: avg("up_down_hit_pct"), udGuess: avg("up_down_guess_pct") };
 }
+// 전체 방향 정답률 · 찍기 = 수산물을 뺀 종류들을 방향 채점 건수로 가중 평균 (범위 적중은 서버 값 그대로)
+function withoutNoDir(a) {
+  const ks = Object.entries(score.kinds).filter(([k, v]) => k !== NO_DIR && v.up_down_n);
+  const n = ks.reduce((t, [, v]) => t + v.up_down_n, 0);
+  if (!n) return a;
+  const avg = (f) => Math.round(ks.reduce((t, [, v]) => t + (v[f] ?? 0) * v.up_down_n, 0) / n * 10) / 10;
+  return { ...a, up_down_n: n, up_down_hit_pct: avg("up_down_hit_pct"), up_down_guess_pct: avg("up_down_guess_pct") };
+}
 const pctOr = (v) => (v == null ? "—" : `${v}%`);
 const scoreDay = (d) => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
 const scorePeriod = () => `${scoreDay(score.since)} ~ ${scoreDay(score.until)}`;   // 예: 11/18 ~ 11/25
@@ -3302,20 +3378,20 @@ function renderScore() {
   if (!a?.n) { $("#scoreCard").innerHTML = `<p class="muted">아직 채점한 예측이 없어요. 예측하고 7일이 지나면 채점해요.</p>`; return; }
   const kinds = scoreKinds();
   if (scoreKind !== "전체" && !kinds.includes(scoreKind)) scoreKind = "전체";
-  const s = scoreOpen && scoreKind !== "전체" ? score.kinds[scoreKind] : a;   // 큰 숫자 = 고른 탭의 예측률
+  const s = scoreOpen && scoreKind !== "전체" ? score.kinds[scoreKind] : withoutNoDir(a);   // 큰 숫자 = 고른 탭의 예측률
   const label = scoreOpen && scoreKind !== "전체" ? scoreKind : "전체";
-  const few = Object.values(score.items).filter((v) => (label === "전체" || v.kind === label) && !(v.up_down_n >= SCORE_MIN)).length;
+  const few = Object.values(score.items).filter((v) => (label === "전체" || v.kind === label) && v.kind !== NO_DIR && !(v.up_down_n >= SCORE_MIN)).length;
   const t = scoreTest(label);
   // 큰 숫자: 시험 성적이 있으면 그것(건수가 많아 안정), 없으면(육류 · 수산물) 실전 숫자
   const big = t ? { range: t.range, rangeGuess: t.rangeGuess, half: t.half, ud: t.ud, udGuess: t.udGuess, where: `최근 1년 시험 ${t.n.toLocaleString("ko-KR")}건 (학습 때 안 본 기간)` }
     : { range: s.in_range_pct, rangeGuess: s.range_guess_pct, half: s.range_half_pct, ud: s.up_down_hit_pct, udGuess: s.up_down_guess_pct, where: `실전 ${scorePeriod()} 예측률 (확정)` };
   $("#scoreCard").innerHTML = `<div class="score-top">
       <div class="score-pair"><p class="score-big"><b>${pctOr(big.range)}</b><span>${esc(label)} 범위 적중</span></p>
-        <p class="score-sub">다음 주 평균이 살피가 말한 범위(평균 ±${big.half ?? "—"}% (기준)) 안, 10번 중 ${big.range == null ? "—" : Math.round(big.range / 10)}번<br>
+        <p class="score-sub">다음 주 평균이 살피가 말한 범위(평균 ±${big.half ?? "—"}% (기준)) 안,<br>10번 중 ${big.range == null ? "—" : Math.round(big.range / 10)}번<br>
           같은 폭으로 '지금 값 그대로' 찍으면 ${pctOr(big.rangeGuess)}</p></div>
-      <div class="score-pair"><p class="score-big"><b>${pctOr(big.ud)}</b><span>방향 정답률</span></p>
-        <p class="score-sub">다음 주 평균이 오를지 내릴지<br>늘 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}</p></div>
-      <p class="score-sub score-where">${big.where} (모든 예측 채점)${t ? `<br>실전 ${scorePeriod()} 예측률 (확정): 범위 ${pctOr(s.in_range_pct)}, 방향 ${pctOr(s.up_down_hit_pct)} (${s.up_down_n ?? 0}번)` : ""}</p>
+      ${label === NO_DIR ? "" : `<div class="score-pair"><p class="score-big"><b>${pctOr(big.ud)}</b><span>방향 정답률</span></p>
+        <p class="score-sub">다음 주 평균이 오를지 내릴지<br>늘 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}</p></div>`}
+      <p class="score-sub score-where">${big.where} (모든 예측 채점)${t ?`<br>실전 ${scorePeriod()} 예측률 (확정): 범위 ${pctOr(s.in_range_pct)}, 방향 ${pctOr(s.up_down_hit_pct)} (${s.up_down_n ?? 0}번)` : ""}</p>
       ${scoreOpen ? `<div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
         `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>` : ""}
       <button type="button" class="score-more" data-smore aria-expanded="${scoreOpen}" aria-controls="scoreDetail">${scoreOpen ? "접기" : "상세보기"}
@@ -3533,7 +3609,7 @@ fab.addEventListener("pointerup", () => {
   fab.classList.remove("dragging");
   if (drag.moved) {
     saveFabPos();
-  } else if (fabHidden()) {
+  } else if (fabHidden() && !IS_PHONE()) {   // 폰은 줄인 살피가 기본 — 누르면 크게 키우지 않고 바로 채팅창
     setFabHidden(false);
   } else {
     chatEl.classList.contains("open") ? closeChat() : openChat();
@@ -3554,8 +3630,8 @@ function setFabHidden(on, save = true) {
 }
 $("#fabX").addEventListener("click", () => setFabHidden(true));
 // 키보드로 누른 경우 (마우스 · 손가락은 위 pointerup에서 처리)
-$("#fabMain").addEventListener("click", (e) => { if (e.detail === 0) fabHidden() ? setFabHidden(false) : openChat(); });
-try { if (localStorage.getItem(FAB_HIDE_KEY) === "1") setFabHidden(true, false); } catch (e) {}
+$("#fabMain").addEventListener("click", (e) => { if (e.detail === 0) fabHidden() && !IS_PHONE() ? setFabHidden(false) : openChat(); });
+try { if (IS_PHONE() || localStorage.getItem(FAB_HIDE_KEY) === "1") setFabHidden(true, false); } catch (e) {}   // 폰: 항상 줄인 살피로 시작
 
 let busy = false;
 async function send(text) {

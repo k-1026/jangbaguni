@@ -1411,9 +1411,9 @@ body.chat-open .fab-count { display: none; }
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .pm-quiet:hover { color: var(--ink); }
 .pm-tag { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #FFF0EE; color: var(--up); font-size: 12px; font-weight: 800; vertical-align: 2px; }
-.pm-undo { width: 100%; margin-top: 12px; padding: 11px; border: 1.5px solid var(--primary); border-radius: 12px; background: var(--surface);
-  color: var(--primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-.pm-undo:hover { background: var(--primary-container); }
+.pm-undo { display: block; margin-top: 10px; padding: 4px 0; border: 0; background: none;
+  color: var(--primary); font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pm-undo:hover { color: var(--primary-hover, #326908); }
 .pm-cancel h3 { margin: 0; font-size: 20px; font-weight: 800; }
 .pm-notice { width: 100%; margin: 6px 0 0; padding: 12px 14px; border-radius: 12px; background: #FFF0EE; font-size: 14px; line-height: 1.5; word-break: keep-all; }
 .pm-notice b { color: var(--up); }

@@ -44,7 +44,7 @@ jobs:
           python-version: "3.12"
 
       - name: 학습에 필요한 것 설치
-        run: pip install numpy requests python-dotenv google-genai
+        run: pip install numpy requests python-dotenv
 
       - name: 가락시장 야채 값 받아 보관함에 쌓기 (최근 14일)
         working-directory: salpi_agent

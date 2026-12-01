@@ -1439,8 +1439,8 @@ function renderSales() {
       <div class="sales-bar-left"><div class="sales-when"><label class="sales-date"><span class="sales-day-label">${isToday ? "오늘" : `${WEEKDAY[new Date(`${d.date}T00:00:00`).getDay()]}요일`}</span>
         <input type="date" id="salesDate" value="${d.date}" min="${min}" max="${sales.today}" aria-label="날짜 고르기"></label>
         <span class="sales-hours" title="마감이 자정을 넘기면 새벽 판매도 전날 영업일로 들어가요"><span>영업</span>
-          <input type="time" id="salesOpen" value="${d.open_time || "11:00"}" aria-label="개점 시간"><i>~</i>
-          <input type="time" id="salesClose" value="${d.close_time || "21:00"}" aria-label="마감 시간"></span></div></div>
+          ${timePick("salesOpen", d.open_time || "11:00", "개점")}<i>~</i>
+          ${timePick("salesClose", d.close_time || "21:00", "마감")}</span></div></div>
       <div class="sales-bar-right">
         <button class="sales-unfold" type="button" data-sales="fold" aria-expanded="true" aria-controls="salesCard" aria-label="판매 기록 접기" title="접기">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -1650,10 +1650,17 @@ $("#salesCard").addEventListener("click", async (e) => {
   if (act === "unfold") { sales.open = true; renderSales(); $("#salesCard .sales-in")?.focus(); }
   if (act === "costs") openMypage();   // 마이페이지 첫 화면에 가게 비용 칸
 });
+// 영업시간 고르기: 시(00 ~ 23) · 분(10분 단위) 목록 두 개 — 칸 어디를 눌러도 목록이 뜨고 오전 · 오후가 없음 (12/1, 예전: 시계 그림을 눌러야 뜨던 type=time)
+const p2 = (n) => String(n).padStart(2, "0");
+function timePick(id, v, label) {
+  const [h, m] = v.split(":").map(Number), mm = Math.floor((m || 0) / 10) * 10;
+  const opts = (n, step, cur) => Array.from({ length: n }, (_, i) => i * step).map((x) => `<option${x === cur ? " selected" : ""}>${p2(x)}</option>`).join("");
+  return `<span class="time-pick" id="${id}"><select aria-label="${label} 시">${opts(24, 1, h || 0)}</select><b>:</b><select aria-label="${label} 분">${opts(6, 10, mm)}</select></span>`;
+}
+const timeVal = (id) => [...$(`#${id}`).querySelectorAll("select")].map((s) => s.value).join(":");
 // 영업시간 저장 → 영업일 기준 '오늘'이 바뀌면(자정 넘어 마감으로 바꿈 등) 그날로 다시 불러옴
 async function salesHours() {
-  const o = $("#salesOpen").value, c = $("#salesClose").value, d = sales.data;
-  if (!o || !c) return;
+  const o = timeVal("salesOpen"), c = timeVal("salesClose"), d = sales.data;
   try {
     const r = await sendJSON("/api/sales/hours", "PUT", { open: o, close: c });
     const was = sales.today;
@@ -1661,13 +1668,13 @@ async function salesHours() {
     sales.today = r.today;
     if (r.today !== was && d.date === was && await salesFlush()) loadSales(r.today, true);
   } catch (err) {
-    $("#salesOpen").value = d.open_time || "11:00"; $("#salesClose").value = d.close_time || "21:00";
+    $("#salesOpen").outerHTML = timePick("salesOpen", d.open_time || "11:00", "개점"); $("#salesClose").outerHTML = timePick("salesClose", d.close_time || "21:00", "마감");
     salesMsg(err.message);
   }
 }
 $("#salesCard").addEventListener("change", async (e) => {
   if (e.target.classList.contains("sales-in")) return salesLeave(e.target);
-  if (e.target.id === "salesOpen" || e.target.id === "salesClose") return salesHours();
+  if (e.target.closest(".time-pick")) return salesHours();
   if (e.target.id !== "salesDate") return;
   const day = e.target.value;
   if (!day || day === sales.data.date) return;
@@ -2231,7 +2238,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
   // stockHint: 새 영수증만 줄마다 '재고 +○' 미리 보기 (저장한 영수증 고치기는 바뀐 만큼만 늘고 줄어서 안 보여 줌)
   // 못 알아본 줄만 회색 '저장 후 재료 선택'. 알아본 줄의 '재고 +○'는 옆 양 숫자와 같아서 뺌 → 표 아래 한 줄로 안내
   const hint = (id) => (stockHint && !id ? "저장 후 재료 선택" : "");
-  const row = (x, i) => `<tr data-i="${i}" data-item="${x.item_id ?? ""}"${x.unclear ? ` class="rc-unclear" title="살피가 이 줄 글자를 확실히 읽지 못했어요"` : ""}>
+  const row = (x, i) => `<tr data-i="${i}" data-item="${x.item_id ?? ""}"${x.unclear ? ` class="rc-unclear" title="살피가 이 줄 글자를 확실히 읽지 못했어요"` : x.qty_check ? ` class="rc-unclear" title="영수증에 무게가 없어요. 양을 적어 주세요"` : ""}>
         <td><input class="rc-name" value="${esc(x.raw_name || "")}" aria-label="품목"></td>
         <td class="qty-cell"><input class="rc-qty" type="number" step="0.1" min="0" value="${x.qty_base ?? ""}" aria-label="양"${stockHint && !x.item_id ? " hidden" : ""}><span class="rc-unit">${esc(x.base_unit || "")}</span>
           <small class="rc-stock-hint${x.item_id ? "" : " muted"}">${hint(x.item_id, x.qty_base, x.base_unit || "")}</small></td>
@@ -2244,6 +2251,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
         <span class="badge">${badge || "살피가 읽은 내용이에요. 틀린 곳은 고쳐 주세요"}</span>
         ${stockHint ? `<p class="muted small rc-stock-note">저장하면 양만큼 재고에 더해져요.</p>` : ""}
         ${d.unclear_msg ? `<p class="rc-warn">${esc(d.unclear_msg)} 노란 줄은 직접 고쳐 주세요.</p>` : ""}
+        ${d.qty_msg ? `<p class="rc-warn">${esc(d.qty_msg)}</p>` : ""}
         ${d.total_matches === false ? `<p class="rc-warn">줄 금액을 더하면 ${won(d.line_sum)}인데 합계는 ${won(d.total)}이에요. 빠진 줄이 없는지 봐 주세요.</p>` : ""}
         ${d.skipped_pages ? `<p class="rc-warn">PDF가 길어서 앞 ${PDF_PAGES}쪽만 읽었어요 (${d.skipped_pages}쪽 빠짐). 나머지 줄은 아래 '줄 더하기'로 넣어 주세요.</p>` : ""}
       </div>
@@ -2504,14 +2512,32 @@ const COST_TARGETS = [20, 25, 30, 35, 40, 45, 50];   // 서버 account/store_cos
 // 기준을 고르면 서버(계정)에 저장 → 새 기준으로 다시 계산한 원가율로 다시 그림 (11/27 피드백)
 $("#costCard")?.addEventListener("change", async (e) => {
   if (e.target.id !== "costTarget") return;
-  const sel = e.target, before = costTarget;
-  sel.disabled = true;
-  try { renderCosts(await sendJSON("/api/store/target", "PUT", { target: +sel.value }), false); }
-  catch (err) { sel.value = before; sel.disabled = false; alert(err.message); }
+  const T = +e.target.value, before = lastCosts, n = ++targetSeq;
+  // 서버 답(3 ~ 4초)을 기다리지 않고 받아 둔 원가율로 바로 다시 그림 (12/1) → 답이 오면 '원가율 낮추는 방법'까지 새 기준으로 채움
+  if (before) {
+    renderCosts({ ...before, target_ratio_pct: T, menus: before.menus.map((m) => retarget(m, T)) }, false);
+    $("#costCard").classList.add("recalc");
+  }
+  try {
+    const r = await sendJSON("/api/store/target", "PUT", { target: T });
+    if (n === targetSeq) renderCosts(r, false);
+  } catch (err) {
+    if (n === targetSeq && before) renderCosts(before, false);
+    alert(err.message);
+  }
 });
+let lastCosts = null, targetSeq = 0;   // 마지막으로 그린 원가율 응답 · 기준을 연달아 바꿀 때 마지막 답만 그리기
+// 기준만 바뀐 메뉴 한 줄: 판정을 서버(store/receipts.py cost_report)와 같은 규칙으로 다시
+function retarget(m, T) {
+  const v = m.cost_ratio_pct, nx = m.next_ratio_pct ?? 0;
+  if (v == null) return m;
+  return { ...m, verdict: v >= T ? "높아요" : nx >= T ? "다음 주 높아져요" : "괜찮아요", high: m.high && (v >= T || nx >= T) };
+}
 
 function renderCosts(r, withChange) {
   const T = costTarget = r.target_ratio_pct;
+  lastCosts = r;
+  $("#costCard").classList.remove("recalc");
   const pick = SIGNED_IN
     ? `<select id="costTarget" class="cost-target" aria-label="원가율 기준">${COST_TARGETS.map((t) => `<option value="${t}"${t === T ? " selected" : ""}>${t}%</option>`).join("")}</select>`
     : `<b>${T}%</b>`;
@@ -2938,6 +2964,7 @@ function setTrial(t) {
   const go = $(".receipt-link .receipt-go");
   if (go && t) go.textContent = t.paid ? "→" : locked ? "구독하기 →" : t.since ? `무료 D-${t.left} →` : "한 달 무료 →";
   $(".receipt-link")?.classList.toggle("used-up", locked);   // 다 쓰면 카드는 회색, 구독하기 버튼만 노랑
+  $(".receipt-link")?.classList.toggle("paid", !!t?.paid);   // 구독 중이면 화살표만 → 동그라미 크기를 식자재 구매와 같게
   // 제목 옆 구독 버튼: 상태를 못 받아도 보임. 구독한 사장님에게는 숨김
   $("#receiptHeadSub").hidden = !!t?.paid;
 }
@@ -3722,7 +3749,7 @@ async function send(text) {
 $("#quick").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-q]");
   if (!b || busy) return;
-  if (!IS_PHONE()) $("#quickMenu").open = false;   // 폰은 자주 묻는 질문을 입력창 위에 항상 보여 줌(카톡 선택지처럼)
+  $("#quickMenu").open = false;   // 질문을 고르면 목록을 접음 (폰은 '자주 묻는 질문' 한 줄만 남아 눌러서 다시 열기)
   if (b.hasAttribute("data-login") && !SIGNED_IN) {   // 우리 가게 질문은 가게 정보가 있어야 답함 → 로그인 안내 (서버에 묻지 않음)
     addMsg("me", b.dataset.q);
     addMsg("bot", "이 질문은 **사장님 가게 정보**로 답해 드려요.\n로그인하면 바로 볼 수 있어요.")

@@ -968,6 +968,11 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .sales-hours > span { flex: none; white-space: nowrap; }   /* 좁은 화면에서 '영업'이 세로로 꺾이지 않게 */
 #salesCard.switching .sales-scroll, #salesCard.switching .sales-panel { opacity: .45; transition: opacity .15s; cursor: progress; }   /* 날짜를 바꾸는 중: 새 날짜 표가 뜰 때까지 흐리게 */
 .sales-hours input { height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.time-pick { display: inline-flex; align-items: center; height: 40px; box-sizing: border-box; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.time-pick select { height: 100%; padding: 0 6px 0 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.time-pick select + b + select { padding: 0 10px 0 6px; }
+.time-pick b { font-weight: 400; }
+#costCard.recalc .cost-plan { opacity: .45; }   /* 기준을 바꾼 직후: 제안은 서버가 새 기준으로 다시 계산하는 중 */
 .sales-date input { height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
 /* 접기 · 펼치기(넣기) 버튼 */
 /* 접기 · 펼치기: 글자 · 동그라미 없이 화살표만 (누르는 자리는 44px 그대로) */
@@ -1277,16 +1282,13 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .buy-link i { font-style: normal; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none;
   font-size: 22px; font-weight: 700; color: var(--primary); background: var(--hero-card, var(--surface)); box-shadow: var(--neu-out, none); transition: box-shadow .15s, transform .15s; }
 button.buy-link { width: 100%; min-height: 100px; font: inherit; text-align: left; cursor: pointer; }   /* 설명 문구를 뺐어도 칸 높이는 그대로 */
-/* 식자재 구매: 위 영수증 체험(노랑)과 한 가족인 연한 크림. 화살표 볼록 그림자도 크림 바탕에 맞춤 */
-button.buy-link { background: #FFFAEB; border-color: #FCE7A8; gap: 14px; padding: 18px 20px; }   /* 영수증 체험 칸과 같은 여백 → 그림이 위아래로 줄 맞음 */
+/* 식자재 구매: 흰 카드 (영수증 체험 칸과 같은 흰색 · 여백) */
+button.buy-link { gap: 14px; padding: 18px 20px; }   /* 영수증 체험 칸과 같은 여백 → 그림이 위아래로 줄 맞음 */
 /* 장바구니 그림: 그림 둘레 빈 곳이 영수증 그림보다 넓어서 80px로 그려야 보이는 크기가 같음.
    차지하는 자리는 영수증과 같은 72px (margin -4px) → 글씨 위치 · 카드 높이 그대로 */
 button.buy-link .buy-emoji { flex: none; display: block; width: 80px; height: 80px; margin: -4px; object-fit: contain; }
 button.buy-link .buy-text { flex: 1; min-width: 0; }
 button.buy-link b { font-size: 20px; }
-button.buy-link i { color: #2E2300; background: #FFF2C2; box-shadow: 3px 3px 6px #E9DDB0, -3px -3px 6px #FFFFFF; }
-button.buy-link:hover { background: #FFF5D6; }
-button.buy-link:active i { box-shadow: inset 3px 3px 6px #E9DDB0, inset -3px -3px 6px #FFFFFF; }
 button.item-shop { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
 /* 사러 가기: 판매처 고르기 창 */
 .buy-pick { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(16, 22, 18, .48);
@@ -1318,16 +1320,18 @@ button.item-shop { border: 0; font: inherit; font-weight: 700; cursor: pointer; 
 .buy-link:hover i { transform: translateX(2px); }
 .buy-link:active i { box-shadow: var(--neu-in, none); }
 .buy-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-.receipt-link { background: #FFF2C2; color: #2E2300; gap: 14px; padding: 18px 20px; border: 1px solid #FFE08A; }
+.receipt-link { background: var(--hero-card, #fff); color: #2E2300; gap: 14px; padding: 18px 20px; border: 1px solid var(--hero-line, #CBD3C2); }   /* 흰 카드 (식자재 구매와 같음) */
 .receipt-link .receipt-emoji { flex: none; display: block; width: 72px; height: 72px; object-fit: contain; }   /* 영수증 스캔 그림 (투명 바탕) */
 .receipt-link .receipt-text { flex: 1; min-width: 0; }
 .receipt-link b { font-size: 20px; color: #2E2300; }
 .receipt-link small { color: #5C4A00; font-size: 13px; font-weight: 500; line-height: 1.5; white-space: nowrap; }   /* 한 문장은 한 줄에 */
-.receipt-link i { color: #2E2300; background: #FFE38A; box-shadow: 3px 3px 6px #E6C766, -3px -3px 6px #FFFFE0; }   /* 노랑 바탕에 맞춘 볼록 그림자 */
+.receipt-link i { color: #2E2300; background: #FFE38A; box-shadow: 3px 3px 6px #D8D3BC, -3px -3px 6px #FFFFFF; }   /* 노랑 버튼 · 흰 바탕에 맞춘 볼록 그림자 */
 /* 화살표 동그라미 안에 '무료 5회 →' — 글자가 들어가도록 옆으로만 늘림 */
 .receipt-link i.receipt-go { width: auto; padding: 0 14px; border-radius: 22px; font-size: 15px; font-weight: 800; white-space: nowrap; }
-.receipt-link:active i { box-shadow: inset 3px 3px 6px #E6C766, inset -3px -3px 6px #FFFFE0; }
-.receipt-link:hover { background: #FFEBA6; }
+.receipt-link:active i { box-shadow: inset 3px 3px 6px #D8D3BC, inset -3px -3px 6px #FFFFFF; }
+.receipt-link:hover { background: #F7FAF3; }
+/* 구독한 사장님: 화살표만 남음 → 노랑은 그대로, 동그라미 · 화살표 크기만 식자재 구매와 같게 */
+.receipt-link.paid i.receipt-go { width: 44px; padding: 0; border-radius: 50%; font-size: 22px; font-weight: 700; }
 /* 무료 5회를 다 쓴 뒤: 카드는 회색, 오른쪽 '구독하기 →' 버튼만 노랑 그대로 */
 .receipt-link.used-up { background: #F1F2EF; border-color: #DADDD6; }
 .receipt-link.used-up:hover { background: #ECEEEA; }
@@ -2231,9 +2235,6 @@ a, button, input, select, summary, label, [role="button"] { touch-action: manipu
   .slider-head { position: relative; z-index: 3; }
   .slider { position: relative; z-index: 1; pointer-events: none; }
   .slider .slide { pointer-events: auto; }
-  /* 영수증 분석 체험 카드: 배경은 하얀색, '한 달 무료' 버튼만 노랑 (앱 · 모바일 웹) */
-  .receipt-link { background: #fff; border-color: var(--outline-variant); }
-  .receipt-link:hover { background: #fff; }
 }
 
 /* 마이페이지 › 시세보드 설정: 분류마다 재료 칩 (눌러서 켜고 끈) */
@@ -2245,10 +2246,13 @@ a, button, input, select, summary, label, [role="button"] { touch-action: manipu
 .bp-chip { border: 1px solid var(--outline); background: var(--surface); border-radius: 999px; padding: 9px 15px; font-size: 14px; color: var(--ink); }
 .bp-chip.on { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
 
-/* 폰 챗봇: 자주 묻는 질문을 카톡처럼 입력창 바로 위에 크게(가로로 넘기는 둥근 버튼) — 누르면 바로 질문 */
+/* 폰 챗봇: 자주 묻는 질문을 카카오톡 챗봇 메뉴처럼 — 입력창 위 노란 패널에 큰 선택 버튼이 세로로 전부 보임 (누르면 바로 질문, 글자를 쓰는 중에는 패널을 숨김) */
 @media (max-width: 700px) {
-  .quick-menu summary { display: none; }
-  .quick-menu .quick { position: static; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 10px 14px; border-radius: 0; box-shadow: none; animation: none; scrollbar-width: none; }
-  .quick-menu .quick::-webkit-scrollbar { display: none; }
-  .quick button { flex: none; white-space: nowrap; font-size: 14.5px; font-weight: 700; padding: 10px 15px; border-radius: 999px; border: 1px solid var(--primary); color: var(--primary); }
+  .quick-menu { background: #FFF3CF; border-top: 1px solid #F3D78A; padding: 10px 12px 12px; }
+  .quick-menu summary { display: block; list-style: none; text-align: left; padding: 0 4px 8px; font-size: 13px; font-weight: 800; color: #6B5200; }
+  .quick-menu:not([open]) { padding-bottom: 6px; } .quick-menu:not([open]) summary { padding-bottom: 0; }
+  .quick-menu .quick { position: static; flex-direction: column; flex-wrap: nowrap; gap: 8px; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; animation: none; }
+  .quick button { width: 100%; text-align: center; font-size: 15px; font-weight: 700; padding: 13px 14px; border-radius: 12px; border: 0; background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20, 30, 22, .12); }
+  .quick button:active { background: var(--primary-container); }
+  .chat:has(#chatText:focus) .quick-menu { display: none; }
 }

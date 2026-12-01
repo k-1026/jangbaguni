@@ -1779,6 +1779,14 @@ a.my-link { color: inherit; text-decoration: none; }
 .modal[hidden] { display: none; }
 .modal-box { position: relative; background: var(--surface); border-radius: 24px; width: min(860px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 24px; box-shadow: var(--e3); }
 .modal-box h3 { margin: 0 30px 2px 0; }
+/* 모든 창(영수증 · 재고 · 결제 · 대형마트 등) 스크롤바: 화살표 없이 얇고 연하게, 위아래 끝은 둥근 모서리 안쪽에서 멈춤
+   → 스크롤바가 모서리를 각지게 만들지 않아 네 모서리가 늘 둥글게 (11/16 메뉴 창에만 했던 처리를 모든 창에) */
+.modal-box::-webkit-scrollbar, .mart-modal .box::-webkit-scrollbar { width: 12px; }
+.modal-box::-webkit-scrollbar-button, .mart-modal .box::-webkit-scrollbar-button { display: none; height: 0; }
+.modal-box::-webkit-scrollbar-track, .mart-modal .box::-webkit-scrollbar-track { background: transparent; margin: 22px 0; }
+.modal-box::-webkit-scrollbar-thumb, .mart-modal .box::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, .15); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+.modal-box::-webkit-scrollbar-thumb:hover, .mart-modal .box::-webkit-scrollbar-thumb:hover { background-color: rgba(0, 0, 0, .25); }
+@supports not selector(::-webkit-scrollbar) { .modal-box, .mart-modal .box { scrollbar-width: thin; scrollbar-color: rgba(0, 0, 0, .15) transparent; } }
 .modal-close { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; font-size: 26px; line-height: 1; color: var(--ink); transition: background .15s; }
 .modal-close:hover { background: var(--surface-variant); }
 .receipt-view { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: start; margin-top: 10px; }

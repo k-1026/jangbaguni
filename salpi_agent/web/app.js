@@ -1132,7 +1132,7 @@ function renderItemPage() {
 }
 
 // 재료 페이지 왼쪽 목차 (인덱스 탭): 누르면 그 칸으로 부드럽게 이동, 스크롤하면 지금 보는 칸을 표시
-const ITEM_TOC = [["itemHead", "한눈에 보기"], ["itemDash", "상세 시세"], ["boardCard", "등락액, 등락률"], ["forecastCard", "가격 변동 요인"]];
+const ITEM_TOC = [["itemHead", "한눈에 보기"], ["itemDash", "상세 시세"], ["boardCard", "등락액 / 등락률"], ["forecastCard", "가격 변동 요인"]];
 function renderItemToc() {
   const nav = $("#itemToc");
   nav.innerHTML = ITEM_TOC.filter(([id]) => document.getElementById(id)?.innerHTML.trim())   // 내용이 없는 칸(예측 못 한 재료)은 뺌
@@ -1349,9 +1349,9 @@ function boardCard(d, rows, last) {
         <p class="board-now"><b>${number(last.kg_price)}<small>원</small></b>
           ${change == null ? "" : `<span><strong class="${cls(change)}">${arrow(change)} ${boardSigned(change)}</strong> 직전 거래일${prev ? `(${mmdd(prev.date)})` : ""} 대비</span>`}</p>
       </div>
-      <button class="board-toggle" type="button" aria-label="증감 표시 단위 바꾸기 (지금 ${wonMode ? "등락액 원" : "등락률 %"})">
-        <span class="${wonMode ? "on" : ""}">등락액 원</span>
-        <span class="${wonMode ? "" : "on"}">등락률 %</span>
+      <button class="board-toggle" type="button" aria-label="증감 표시 단위 바꾸기 (지금 ${wonMode ? "등락액 (원)" : "등락률 (%)"})">
+        <span class="${wonMode ? "on" : ""}">등락액 (원)</span>
+        <span class="${wonMode ? "" : "on"}">등락률 (%)</span>
       </button>
     </div>
     <div class="board-stats">

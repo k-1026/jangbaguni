@@ -1282,16 +1282,13 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .buy-link i { font-style: normal; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none;
   font-size: 22px; font-weight: 700; color: var(--primary); background: var(--hero-card, var(--surface)); box-shadow: var(--neu-out, none); transition: box-shadow .15s, transform .15s; }
 button.buy-link { width: 100%; min-height: 100px; font: inherit; text-align: left; cursor: pointer; }   /* 설명 문구를 뺐어도 칸 높이는 그대로 */
-/* 식자재 구매: 위 영수증 체험(노랑)과 한 가족인 연한 크림. 화살표 볼록 그림자도 크림 바탕에 맞춤 */
-button.buy-link { background: #FFFAEB; border-color: #FCE7A8; gap: 14px; padding: 18px 20px; }   /* 영수증 체험 칸과 같은 여백 → 그림이 위아래로 줄 맞음 */
+/* 식자재 구매: 흰 카드 (영수증 체험 칸과 같은 흰색 · 여백) */
+button.buy-link { gap: 14px; padding: 18px 20px; }   /* 영수증 체험 칸과 같은 여백 → 그림이 위아래로 줄 맞음 */
 /* 장바구니 그림: 그림 둘레 빈 곳이 영수증 그림보다 넓어서 80px로 그려야 보이는 크기가 같음.
    차지하는 자리는 영수증과 같은 72px (margin -4px) → 글씨 위치 · 카드 높이 그대로 */
 button.buy-link .buy-emoji { flex: none; display: block; width: 80px; height: 80px; margin: -4px; object-fit: contain; }
 button.buy-link .buy-text { flex: 1; min-width: 0; }
 button.buy-link b { font-size: 20px; }
-button.buy-link i { color: #2E2300; background: #FFF2C2; box-shadow: 3px 3px 6px #E9DDB0, -3px -3px 6px #FFFFFF; }
-button.buy-link:hover { background: #FFF5D6; }
-button.buy-link:active i { box-shadow: inset 3px 3px 6px #E9DDB0, inset -3px -3px 6px #FFFFFF; }
 button.item-shop { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
 /* 사러 가기: 판매처 고르기 창 */
 .buy-pick { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(16, 22, 18, .48);
@@ -1323,16 +1320,16 @@ button.item-shop { border: 0; font: inherit; font-weight: 700; cursor: pointer; 
 .buy-link:hover i { transform: translateX(2px); }
 .buy-link:active i { box-shadow: var(--neu-in, none); }
 .buy-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-.receipt-link { background: #FFF2C2; color: #2E2300; gap: 14px; padding: 18px 20px; border: 1px solid #FFE08A; }
+.receipt-link { background: var(--hero-card, #fff); color: #2E2300; gap: 14px; padding: 18px 20px; border: 1px solid var(--hero-line, #CBD3C2); }   /* 흰 카드 (식자재 구매와 같음) */
 .receipt-link .receipt-emoji { flex: none; display: block; width: 72px; height: 72px; object-fit: contain; }   /* 영수증 스캔 그림 (투명 바탕) */
 .receipt-link .receipt-text { flex: 1; min-width: 0; }
 .receipt-link b { font-size: 20px; color: #2E2300; }
 .receipt-link small { color: #5C4A00; font-size: 13px; font-weight: 500; line-height: 1.5; white-space: nowrap; }   /* 한 문장은 한 줄에 */
-.receipt-link i { color: #2E2300; background: #FFE38A; box-shadow: 3px 3px 6px #E6C766, -3px -3px 6px #FFFFE0; }   /* 노랑 바탕에 맞춘 볼록 그림자 */
+.receipt-link i { color: #2E2300; background: #FFE38A; box-shadow: 3px 3px 6px #D8D3BC, -3px -3px 6px #FFFFFF; }   /* 노랑 버튼 · 흰 바탕에 맞춘 볼록 그림자 */
 /* 화살표 동그라미 안에 '무료 5회 →' — 글자가 들어가도록 옆으로만 늘림 */
 .receipt-link i.receipt-go { width: auto; padding: 0 14px; border-radius: 22px; font-size: 15px; font-weight: 800; white-space: nowrap; }
-.receipt-link:active i { box-shadow: inset 3px 3px 6px #E6C766, inset -3px -3px 6px #FFFFE0; }
-.receipt-link:hover { background: #FFEBA6; }
+.receipt-link:active i { box-shadow: inset 3px 3px 6px #D8D3BC, inset -3px -3px 6px #FFFFFF; }
+.receipt-link:hover { background: #F7FAF3; }
 /* 무료 5회를 다 쓴 뒤: 카드는 회색, 오른쪽 '구독하기 →' 버튼만 노랑 그대로 */
 .receipt-link.used-up { background: #F1F2EF; border-color: #DADDD6; }
 .receipt-link.used-up:hover { background: #ECEEEA; }

@@ -1036,6 +1036,18 @@ def auth_refresh(body: RefreshIn, request: Request):
     return _auth(lambda: auth.refresh(body.refresh_token))
 
 
+class KakaoNativeIn(BaseModel):
+    id_token: str = ""
+    access_token: str = ""
+
+
+@app.post("/api/auth/kakao/native")
+def auth_kakao_native(body: KakaoNativeIn, request: Request):
+    """안드로이드 앱: 카카오톡 앱으로 로그인해 받은 카카오 표 → 살피 로그인 표 (웹 카카오 로그인이 주소 # 뒤에 받는 것과 같은 표)."""
+    _limit(request, "login")
+    return _auth(lambda: auth.kakao_native(body.id_token, body.access_token))
+
+
 @app.get("/api/auth/kakao")
 def auth_kakao(request: Request, next: str = "/", talk: bool = False, app: bool = False):
     """카카오 로그인 화면으로 보냄 (돌아올 곳 = 지금 사이트 주소, app=1 이면 안드로이드 앱)."""

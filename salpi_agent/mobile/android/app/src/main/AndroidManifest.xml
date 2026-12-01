@@ -32,6 +32,16 @@
 
         </activity>
 
+        <!-- 카카오톡 앱(또는 카카오 계정 화면)에서 로그인하고 돌아오는 길: kakao{네이티브 앱 키}://oauth -->
+        <activity android:name="com.kakao.sdk.auth.AuthCodeHandlerActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:host="oauth" android:scheme="${kakaoScheme}" />
+            </intent-filter>
+        </activity>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -47,6 +57,9 @@
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_salpi" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/salpi_notification" />
     </application>
+
+    <!-- 카카오톡 앱이 깔려 있는지 확인 (안드로이드 11+) -->
+    <queries><package android:name="com.kakao.talk" /></queries>
 
     <!-- Permissions -->
 

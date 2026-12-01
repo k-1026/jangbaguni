@@ -18,7 +18,7 @@ from datetime import date
 
 from store import receipts
 from sources import supabase_db as db
-from price.analysis import ITEMS, extra_trend, item_trend
+from price.analysis import ITEMS, extra_trend, item_trend, retail_series
 from sources.data_sources import EXTRA_ITEMS
 
 BAND_PCT = 10
@@ -53,11 +53,32 @@ def _market(name, day, cache):
             print(f"[단가 판정] {name} 시세 실패: {e}", flush=True)
             cache[name] = None
     m = cache[name]
-    if not m or not m.get("date"):
+    if m and m.get("date") and abs((date.fromisoformat(str(m["date"])[:10]) - date.fromisoformat(day)).days) <= MARKET_DAYS:
+        return m
+    return _market_then(name, day, cache)   # 영수증이 오래됐으면 그 무렵 소매가로 (12/1: 예시 영수증이 한 달 전 날짜라 비교가 통째로 빠졌음)
+
+
+PAST_DAYS = 62   # 지난 영수증은 두 달 전까지 그 무렵 대구 소매 평균과 비교
+
+
+def _market_then(name, day, cache):
+    """영수증 날짜 무렵(앞뒤 10일 안, 가장 가까운 날)의 대구 소매 평균 — 야채 · 과일만. 없으면 None."""
+    if name not in ITEMS:
         return None
-    if abs((date.fromisoformat(str(m["date"])[:10]) - date.fromisoformat(day)).days) > MARKET_DAYS:
+    key = ("then", name)
+    if key not in cache:
+        try:
+            cache[key] = retail_series(name, PAST_DAYS)
+        except Exception as e:
+            print(f"[단가 판정] {name} 지난 소매가 실패: {e}", flush=True)
+            cache[key] = []
+    d0 = date.fromisoformat(day)
+    near = [(abs((date.fromisoformat(r["date"]) - d0).days), r) for r in cache[key] if r.get("base_price") and r.get("base_how") != "모름"]
+    near = [x for x in near if x[0] <= MARKET_DAYS]
+    if not near:
         return None
-    return m
+    r = min(near, key=lambda x: x[0])[1]
+    return {"wholesale": None, "retail": r["base_price"], "date": r["date"], "retail_approx": r.get("base_how") == "약"}
 
 
 def _verdict(price, usual, market):

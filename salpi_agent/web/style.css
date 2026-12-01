@@ -297,6 +297,13 @@ button.chip:hover { background: #F7FAF3; }
   background: var(--surface); box-shadow: 0 4px 16px rgba(0,0,0,.12); font-size: 16px; font-weight: 800; color: var(--ink); white-space: nowrap; }
 .section-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
 .section-head h2 { margin: 0; font-size: 22px; font-weight: 700; }
+/* 영수증 분석 제목 줄 오른쪽 끝 구독 버튼 ('사러 가기'와 같은 주황). 좁은 화면에서는 줄이 넘어가 제목 아래로 */
+.head-sub-btn { margin-left: auto; align-self: center; padding: 10px 20px; border: 0; border-radius: 999px; background: var(--accent); color: #fff;
+  font: inherit; font-size: 15px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.head-sub-btn:hover { background: var(--accent-hover); box-shadow: var(--e1); }
+.head-sub-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.head-sub-btn.on { background: var(--primary-container); color: var(--on-primary-container); }   /* 구독 중: 누를 일 없는 표시라 차분하게 */
+.head-sub-btn.on:hover { background: var(--primary-container); box-shadow: none; }
 
 /* 날짜별 표 + 예측 이유 */
 body.item-view .home-only, body.store-view .home-only { display: none; }

@@ -2840,6 +2840,9 @@ function setTrial(t) {
   const go = $(".receipt-link .receipt-go");
   if (go && t) go.textContent = t.paid ? "→" : locked ? "구독하기 →" : t.since ? `무료 D-${t.left} →` : "한 달 무료 →";
   $(".receipt-link")?.classList.toggle("used-up", locked);   // 다 쓰면 카드는 회색, 구독하기 버튼만 노랑
+  // 제목 옆 구독 버튼: 늘 보임 (상태를 못 받아도). 구독한 사장님은 '구독 중' 표시로 (누르면 안내창은 그대로)
+  const sub = $("#receiptHeadSub");
+  if (t?.paid) { sub.textContent = "살피 플러스 구독 중"; sub.classList.add("on"); }
 }
 if (SIGNED_IN) authCall("/api/receipt/trial", { method: "GET", token: readLogin()?.access_token }).then(setTrial).catch(() => {});
 // ---------------------------------------------------------------
@@ -2977,6 +2980,7 @@ function payIntro(from) {
 
 // [월 19,900원으로 구독하기]: 영수증 분석 잠금 · 판매율 분석 잠금(나중에 그려지는 칸이라 문서에서 받음)
 $("#receiptSubBtn").onclick = () => payIntro("receipt");
+$("#receiptHeadSub").onclick = () => { if (!trialNow?.paid) payIntro("receipt"); };   // 구독 중이면 결제창을 다시 열지 않음
 document.addEventListener("click", (e) => { if (e.target.closest(".sales-sub-btn")) payIntro("sales"); });
 $("#payClose").onclick = payClose;
 $("#payModal").onclick = (e) => { if (e.target.id === "payModal") payClose(); };

@@ -458,7 +458,7 @@ function showSalesLock() {
   if ($("#menuAddBtn")) $("#menuAddBtn").hidden = true;
 }
 const byItem = (name) => overview.find((r) => r.item === name);
-// 예상 변화(%): 주 평균 모델이면 '다음 주 평균 ÷ 이번 주 평균'(week_change_pct) — 화면 문구(오를 · 내릴) · 채점과 같은 기준.
+// 예상 변화(%): 주 평균 모델이면 '다음 주 평균 ÷ 이번 주 평균'(week_change_pct) — 채점과 같은 기준 (원가율 · 챗봇 · 알림이 씀). 대시보드 슬라이드 문구 · 순서 · 개수는 '오늘 값 대비'(sayOf · verdict).
 // 예전에는 '오늘 값 대비'(expected_change_pct)를 써서, 오늘 값이 이번 주 평균보다 크게 높거나 낮은 날 "오를 가능성" 옆에 "↓"가 붙었음 (12/1)
 const expOf = (r) => r.forecast?.week_change_pct ?? r.forecast?.expected_change_pct ?? 0;
 // '이렇게 본 이유' 카드 이름: 괄호 설명은 빼고, 어려운 이름은 쉬운 말로 (서버 이름은 그대로 — plainReason · 챗봇이 씀)
@@ -581,7 +581,9 @@ function plainReason(factors, kind) {
 }
 
 // 슬라이드 순서: 전체 → 오를 가능성 높은 순 → 유지 → 떨어질 가능성
-function slideOrder() { return [...produceRows()].sort((a, b) => expOf(b) - expOf(a)); }
+// 품목 장 한마디(verdict)와 같은 값(오늘 값 → 다음 주)으로 줄 세우고 셈 → '오를' 자리의 장이 '내릴 것 같아요'라고 말하지 않게
+const sayOf = (r) => r.forecast?.expected_change_pct ?? 0;
+function slideOrder() { return [...produceRows()].sort((a, b) => sayOf(b) - sayOf(a)); }
 
 const LOADING_SLIDE = (what, note = "") => `<article class="slide card loading-card"><div class="spinner"></div>
   <b>${what} 시세를 받아 오는 중이에요</b>${note ? `<p class="muted">${note}</p>` : ""}</article>`;
@@ -608,9 +610,9 @@ function renderVegSlides() {
         <div class="legend"><span><i class="lg up"></i>올랐어요</span><span><i class="lg down"></i>내렸어요</span></div>
       </div>
       <div class="chart-box"><canvas></canvas></div>
-      <p class="overview-note">다음 주 <b class="up">오를 가능성 ${rows.filter((r) => expOf(r) >= 2).length}개</b>,
-        <b>유지 ${rows.filter((r) => Math.abs(expOf(r)) < 2).length}개</b>,
-        <b class="down">떨어질 가능성 ${rows.filter((r) => expOf(r) <= -2).length}개</b>${boardTab === "과일"
+      <p class="overview-note">다음 주 <b class="up">오를 가능성 ${rows.filter((r) => sayOf(r) >= 2).length}개</b>,
+        <b>유지 ${rows.filter((r) => Math.abs(sayOf(r)) < 2).length}개</b>,
+        <b class="down">떨어질 가능성 ${rows.filter((r) => sayOf(r) <= -2).length}개</b>${boardTab === "과일"
         ? " (제철이 아니라 거래가 적은 과일은 빼고 보여 줘요)" : ""}</p>
     </article>` + slideOrder().map(itemSlide).join("");
 }
@@ -674,7 +676,7 @@ function itemSlide(r, idx) {
         <span class="${cls(r.wholesale_change_pct, 3)}">1주 전보다 ${pct(r.wholesale_change_pct)}</span>${PER100_ITEMS.has(r.item) && r.wholesale_kg ? ` <span>(100g ${won(r.wholesale_kg / 10)})</span>` : ""}</p>
     </div>
     <div class="legend">
-      <span><i class="lg line"></i>도매 kg당</span><span><i class="lg fc"></i>7일 예측</span>
+      <span><i class="lg line"></i>도매 kg당</span><span><i class="lg fc"></i>${f.week_change_pct != null ? "다음 주 평균 예측" : "7일 예측"}</span>
       <span><i class="lg rain"></i>비</span><span><i class="lg hol"></i>명절</span>
     </div>
   </div>
@@ -683,7 +685,7 @@ function itemSlide(r, idx) {
     <div class="fc-text">
       <span class="verdict">${v.text.replace(" (", '<br class="m-br">(')}</span>   <!-- 폰에서는 괄호 부분을 다음 줄로 (style.css .m-br) -->
       <span class="range">${f.week_change_pct != null
-        ? `다음 주 평균 약 ${won(midPrice(f.base_kg_price, f.expected_change_pct))}/kg (이번 주 평균보다 ${arrowPct(f.week_change_pct)})${why ? `${SEP}${why}` : ""}`
+        ? `다음 주 평균 약 ${won(midPrice(f.base_kg_price, f.expected_change_pct))}/kg (오늘보다 ${arrowPct(f.expected_change_pct)})${why ? `${SEP}${why}` : ""}`
         : fcRange(midPrice(f.base_kg_price, f.expected_change_pct), "kg", f.expected_change_pct, why)}</span>
     </div>
     <div class="advice" style="${poseVars(pose)}"><span class="say">${say}</span><img class="pose" src="/static/img/${pose}.png" alt=""></div>
@@ -1038,7 +1040,7 @@ function drawItemChart(canvas, d, label = "도매 kg당", produce = true) {
         { type: "line", label: "예측 상단", data: hi, borderColor: "transparent", backgroundColor: "rgba(232,106,46,0.12)",
           fill: "+1", spanGaps: true, pointRadius: 0, yAxisID: "y", order: 2 },
         { type: "line", label: "예측 하단", data: lo, borderColor: "transparent", spanGaps: true, pointRadius: 0, yAxisID: "y", order: 2 },
-        { type: "line", label: "다음 7일 예측", data: fcLine, borderColor: "#E86A2E", borderDash: [6, 5], spanGaps: true,
+        { type: "line", label: f?.week_change_pct != null ? "다음 주 평균 예측" : "다음 7일 예측", data: fcLine, borderColor: "#E86A2E", borderDash: [6, 5], spanGaps: true,
           pointRadius: (c) => (c.dataIndex === labels.length - 1 ? 4 : 0), pointBackgroundColor: "#E86A2E", borderWidth: 2, yAxisID: "y", order: 0 },
         { type: "bar", label: "강수량(mm)", data: rain, backgroundColor: "rgba(120, 175, 230, 0.55)", yAxisID: "rain", order: 3, barPercentage: 0.6 },
       ],
@@ -1055,7 +1057,7 @@ function drawItemChart(canvas, d, label = "도매 kg당", produce = true) {
             label: (c) => c.dataset.label === "강수량(mm)" ? ` 비 ${c.raw}mm` : ` ${c.dataset.label} ${won(c.raw)}`,
             afterBody: (items) => {
               const r = h[items[0].dataIndex];
-              if (!r) return f && !f.error ? [`${fcWhen(f)} ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 안팎`] : [];
+              if (!r) return f && !f.error && f.week_change_pct == null ? [`${fcWhen(f)} ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 안팎`] : [];
               const out = [];
               if (r.max_temp != null) out.push(`기온 ${r.min_temp}~${r.max_temp}℃`);
               if (r.holiday) out.push(`${produce ? "명절" : "공휴일"}: ${r.holiday}`);

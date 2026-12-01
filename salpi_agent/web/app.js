@@ -339,6 +339,17 @@ if (SIGNUP_VIEW) {
   };
   $("#suPw").oninput = $("#suPw2").oninput = pwHint;
 
+  // 아이디: 틀리면 아래 오류 상자 대신 칸 자체를 빨갛게 (이름표의 '영문, 숫자 4자 이상'도 빨갛게)
+  // 영문 · 숫자가 아닌 글자는 치는 즉시, 4자보다 짧은 건 칸을 벗어날 때 (치는 중 1 ~ 3자에 빨개지지 않게)
+  const idOk = (v) => /^[A-Za-z0-9_]{4,}$/.test(v);
+  const idMark = (bad) => {
+    $("#suId").classList.toggle("bad", bad);
+    $("#suId").setAttribute("aria-invalid", bad);
+    $('label[for="suId"]').classList.toggle("bad", bad);
+  };
+  $("#suId").oninput = () => { const v = $("#suId").value.trim(); idMark(/[^A-Za-z0-9_]/.test(v) || ($("#suId").classList.contains("bad") && !idOk(v))); };
+  $("#suId").onblur = () => { const v = $("#suId").value.trim(); idMark(!!v && !idOk(v)); };
+
   // 약관: 전체 동의 ↔ 각 항목
   const terms = [...document.querySelectorAll(".su-term")];
   $("#suAll").onchange = () => terms.forEach((t) => { t.checked = $("#suAll").checked; });
@@ -363,7 +374,7 @@ if (SIGNUP_VIEW) {
       return;
     }
     if (!verified) return fail("휴대폰 번호를 인증해 주세요.", $("#suPhone"));
-    if (!/^[A-Za-z0-9_]{4,}$/.test(id)) return fail("아이디는 영문과 숫자로 4자 이상 정해 주세요.", $("#suId"));
+    if (!idOk(id)) { idMark(true); return $("#suId").focus(); }   // 칸이 빨개지는 것으로 알림 (아래 오류 상자 없이)
     if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return fail("비밀번호는 영문과 숫자를 섞어 8자 이상으로 정해 주세요.", $("#suPw"));
     if (pw !== $("#suPw2").value) return fail("비밀번호가 서로 달라요.", $("#suPw2"));
     if (!store) return fail("가게 이름을 입력해 주세요.", $("#suStore"));

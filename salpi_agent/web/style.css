@@ -313,7 +313,34 @@ body.item-view .home-only, body.store-view .home-only { display: none; }
 /* 로그인 전에는 처음부터 나의 가게 · 알림 · 마이페이지 버튼을 그리지 않음 (index.html 맨 앞 코드가 signed-out 을 붙임, 11/25) */
 body.signed-out #storeBtn, body.signed-out #bellBtn, body.signed-out #meBtn { display: none; }
 body.store-view .store-only { display: block; }
-.store-only { scroll-margin-top: 64px; }   /* 위쪽 메뉴에서 바로 갈 때 고정 메뉴줄에 제목이 가리지 않게 */
+.store-only { scroll-margin-top: 64px; }
+/* 나의 가게 왼쪽 목차: 재료 페이지 목차와 같은 흰 카드. 화면 왼쪽에 붙어 따라오고, 내용 칸은 그만큼 오른쪽으로
+   '우리 가게 내일 준비' 아래 작은 목록(예상 판매 · 재고 관리)은 가는 선 + 작은 글씨로 들여 씀 */
+.store-toc { display: none; }
+body.store-view .store-toc { position: fixed; top: 86px; left: calc(max(0px, (100vw - 1200px) / 2) + 20px); z-index: 5; width: 180px; display: grid; gap: 2px; padding: 8px;
+  border-radius: 16px; background: var(--surface); box-shadow: var(--e1); }
+.store-toc a { padding: 10px 12px; border-radius: 10px; font-size: 14.5px; color: var(--muted); text-decoration: none; transition: background .15s; }
+.store-toc a:hover { background: var(--surface-variant); }
+.store-toc a.on { background: var(--primary-container); color: var(--on-primary-container); font-weight: 700; }
+.store-toc a.par.has { color: var(--ink); font-weight: 700; }
+.store-toc a.sub { margin-left: 14px; padding: 7px 12px; border-left: 2px solid var(--outline-variant); border-radius: 0 8px 8px 0; font-size: 13.5px; }
+.store-toc a.sub.on { border-left-color: var(--primary); }
+.store-toc a:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+#menuForecast, #orderCard { scroll-margin-top: 84px; }
+.toc-flash { animation: flash 1.2s; }   /* 목차에서 누른 칸을 잠깐 테두리로 */
+@media (min-width: 901px) { body.store-view .store-only.wrap { padding-left: 218px; } }   /* 목차(180px) + 사이 18px 만큼 */
+@media (min-width: 1620px) {   /* 넓은 화면: 목차를 바깥 여백에 두고 내용은 원래 너비 */
+  body.store-view .store-toc { left: calc((100vw - 1200px) / 2 - 178px); }
+  body.store-view .store-only.wrap { padding-left: 20px; }
+}
+@media (max-width: 900px) {   /* 좁은 화면: 왼쪽 자리가 없어 위쪽 가로 한 줄 (큰 항목은 빼고 작은 목록 두 개가 대신 들어감) */
+  body.store-view .store-toc { position: sticky; top: 64px; left: auto; width: auto; display: flex; gap: 6px; padding: 8px 16px; border-radius: 0; box-shadow: none;
+    overflow-x: auto; background: var(--bg); }
+  .store-toc a, .store-toc a.sub { flex: none; margin: 0; padding: 8px 14px; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface);
+    font-size: 14px; white-space: nowrap; }
+  .store-toc a.par { display: none; }
+  .store-toc a.on, .store-toc a.sub.on { border-color: var(--primary-container); background: var(--primary-container); }
+}   /* 위쪽 메뉴에서 바로 갈 때 고정 메뉴줄에 제목이 가리지 않게 */
 .store-head h1 { margin: 6px 0 4px; font-size: 28px; }
 .store-head h1:has(b) { font-weight: 500; color: var(--muted); }   /* "사장님의 가게"는 가늘게 · 가게 이름만 굵고 진하게 */
 .store-head h1 b { font-weight: 800; color: var(--ink); }

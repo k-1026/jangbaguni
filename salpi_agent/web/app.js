@@ -1154,6 +1154,40 @@ $("#itemToc").addEventListener("click", (e) => {
 });
 addEventListener("scroll", () => { if (!$("#itemToc").hidden) itemTocSpy(); }, { passive: true });
 
+// 나의 가게 왼쪽 목차 (재료 페이지 목차와 같은 흰 카드): 누르면 그 칸으로 부드럽게 이동, 스크롤하면 지금 보는 칸을 표시
+// 예상 판매 · 재고 관리는 넓은 화면에서 좌우로 나란히(같은 높이) → 마지막에 누른 쪽을 표시하고, 누른 칸을 잠깐 테두리로 알려 줌
+let storeSub = "menuForecast";
+const storeTop = (id) => document.getElementById(id)?.getBoundingClientRect().top ?? Infinity;
+const storeSideBySide = () => Math.abs(storeTop("menuForecast") - storeTop("orderCard")) < 8;
+function storeTocSpy() {
+  let at = "receipt";
+  for (const id of ["receipt", "sales", "menuForecast", "orderCard", "costs"]) {
+    if (storeTop(id) > 160) continue;
+    if (id === "orderCard" && storeSideBySide() && storeSub !== "orderCard") continue;
+    at = id;
+  }
+  document.querySelectorAll("#storeToc a").forEach((a) => {
+    const id = a.hash.slice(1);
+    a.classList.toggle("on", id === at);
+    if (id === "store") a.classList.toggle("has", at === "menuForecast" || at === "orderCard");   // 작은 목록을 보는 동안 큰 항목은 굵게만
+  });
+}
+$("#storeToc").addEventListener("click", (e) => {
+  const a = e.target.closest("a");
+  if (!a) return;
+  e.preventDefault();   // 주소(#…)는 바꾸지 않고 이동만
+  const el = document.getElementById(a.hash.slice(1));
+  const sub = a.classList.contains("sub");
+  if (sub) {
+    storeSub = el.id;
+    el.classList.remove("toc-flash"); void el.offsetWidth; el.classList.add("toc-flash");   // 같은 칸을 다시 눌러도 다시 깜빡이게
+  }
+  (sub && storeSideBySide() ? $("#store") : el).scrollIntoView({ behavior: "smooth", block: "start" });   // 나란히 있으면 제목(우리 가게 내일 준비)부터 보이게
+  storeTocSpy();
+});
+addEventListener("scroll", () => { if (document.body.classList.contains("store-view")) storeTocSpy(); }, { passive: true });
+if (document.body.classList.contains("store-view")) storeTocSpy();
+
 // 재료 페이지 맨 위 재료 이름 아래: 이 재료의 ~ 11/25 살피 예측률 (/api/forecast-score, 첫 화면 칸과 같은 채점)
 // 50% 아래는 숫자만 두지 않고 재료 탓(가격 변동이 큼)으로 설명, 예측 3번 미만은 '횟수 부족'
 async function itemScoreLine(name) {
@@ -1514,6 +1548,7 @@ function renderSales() {
   if (salesLocked) return;
   const d = sales.data, isToday = d.date === sales.today;
   $("#sales h2").textContent = isToday ? "오늘 판매 기록" : `${dayLabel(d.date)} 판매 기록`;
+  $('#storeToc a[href="#sales"]').textContent = $("#sales h2").textContent;   // 목차 이름도 칸 제목과 같게 (다른 날짜를 보면 같이 바뀜)
   $("#salesBadge").hidden = d.entered || !isToday;
   if (!d.menus.length) {
     $("#salesBadge").hidden = true;   // 메뉴가 없으면 넣을 게 없으니 '아직 안 넣었어요'도 안 띄움

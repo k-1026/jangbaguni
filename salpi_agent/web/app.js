@@ -4603,7 +4603,7 @@ const boardNames = (g) => (PRODUCE(g) ? overview.filter((r) => kindOf(r) === g &
 let bpDraft = {};
 function boardSettings() {
   const pick = bpDraft;
-  return `<p class="muted small">시세보드에 보고 싶은 재료만 골라 두세요. 아무것도 안 고르면 전부 보여 드려요.</p>
+  return `<p class="muted small">자주 쓰는 재료만 골라 두면 첫 화면에서 바로 볼 수 있어요</p>
     ${myItems?.size ? `<button class="btn bp-mine" type="button" data-bp-mine>내 메뉴 재료로 채우기</button>` : ""}
     <section class="my-card bp-card">${BOARD_GROUPS.map((g) => { const names = boardNames(g), on = new Set(pick[g] || []);
       // 분류마다: 회색 머리 띠(이름 · 고른 수 · 전체 · 비우기) + 3칸 격자. 고른 재료는 연한 초록 칸에 굵게

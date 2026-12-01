@@ -387,6 +387,16 @@ def weather_effect(item_name, rain_total_mm, freezing_days, hot_days):
     return effect, notes
 
 
+def upcoming_holidays(base_date):
+    """기준일 다음 날부터 7일 사이 공휴일 [{date: 'YYYY-MM-DD', name}] — 그래프 예측 구간에 점선으로 그릴 용도."""
+    base = date.fromisoformat(base_date)
+    try:
+        return [{"date": f"{h['date'][:4]}-{h['date'][4:6]}-{h['date'][6:]}", "name": h["name"]}
+                for h in holidays_between(base + timedelta(1), base + timedelta(7))]
+    except Exception:   # 참고 정보라 못 받아도 예측은 그대로 보여 줌
+        return []
+
+
 def forecast_item(item_name):
     """다음 7일 도매가 방향을 이유(요인별 %)와 함께 추정."""
     if item_name not in ITEMS:
@@ -447,7 +457,7 @@ def forecast_item(item_name):
                                     round(last["kg_price"] * (1 + (total + spread) / 100))] if last else None,
         "direction": direction, "suggestion": tip,
         "confidence": "보통" if enough and spread < 8 else "낮음",
-        "factors": factors,
+        "factors": factors, "holidays": upcoming_holidays(last["date"]) if last else [],
         "method": "규칙 기반 추정(4주 평균과의 차이 · 반입량 · 날씨 · 공휴일 · 행사, 계수는 2021~2026 채점으로 정함)."
                   " 주산지 날씨와 수입량은 아직 반영하지 않음",
         "version": FORMULA_VERSION,
@@ -576,7 +586,7 @@ def extra_forecast(item_name, series=None):
                                  round(last["price"] * (1 + (total + spread) / 100))],
         "direction": direction, "suggestion": tip,
         "confidence": "낮음" if len(series) < 10 or spread >= 8 else "보통",
-        "factors": factors,
+        "factors": factors, "holidays": upcoming_holidays(last["date"]),
         "method": "규칙 기반 추정(한 달 평균과의 차이 · 명절 · 행사). 평균과의 차이 계수는 2020~2026 채점으로 정함."
                   " 명절 · 행사 계수는 아직 채점 전. 경락가 이유는 채점에서 더 나빠져 넣지 않음",
     }

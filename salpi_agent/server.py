@@ -6,6 +6,8 @@
 import os
 import base64
 import hashlib
+import hmac
+import re
 import json
 import queue
 import threading
@@ -72,6 +74,37 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="살피", lifespan=lifespan)
+
+# 보안 머리말 (12/1): 다른 사이트가 살피 화면을 틀(iframe) 안에 넣어 속이는 것 · 파일 종류 바꿔치기 · 주소 새어 나가기를 막음
+# 응답을 모아 두지 않고 머리말만 덧붙임 → 챗봇 답이 조각조각 흘러나오는 것(스트림)에 영향 없음
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "geolocation=(), microphone=()",   # 결제(토스 결제창)는 막지 않음
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+}
+
+
+class SecurityHeaders:
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.inner(scope, receive, send)
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                have = {k.lower() for k, _ in message.get("headers", [])}
+                message["headers"] = list(message.get("headers", [])) + [
+                    (k.encode(), v.encode()) for k, v in SECURITY_HEADERS.items() if k.lower().encode() not in have]
+            await send(message)
+        await self.inner(scope, receive, send_with_headers)
+
+
+app.add_middleware(SecurityHeaders)
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 app.mount("/mobile", StaticFiles(directory=MOBILE), name="mobile")   # 모바일 화면 파일 (주소는 /m/)
 app.mount("/receipts_demo", StaticFiles(directory=ROOT / "store" / "receipts_demo"), name="receipts_demo")   # 시연용 가상 영수증
@@ -199,7 +232,9 @@ def _guard(fn):
     try:
         return fn()
     except (ApiKeyMissing, ApiError) as e:
-        raise HTTPException(503, f"{e}. 잠시 뒤 새로고침해 주세요.")
+        # 내부 문구("Supabase purchases 읽기 실패" 등)는 서버 기록에만, 화면에는 쉬운 말만 (12/1)
+        print(f"[503] {type(e).__name__}: {e}", flush=True)
+        raise HTTPException(503, "자료를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.")
 
 
 @app.get("/")
@@ -294,6 +329,15 @@ def products():
 _daily_done, _daily_lock = {}, threading.Lock()
 
 
+def _job_auth(authorization):
+    """예약 실행 주소(/api/jobs/*)는 비밀 값(JOBS_SECRET)을 아는 곳(GitHub 예약 실행)만 부를 수 있음 (12/1 보안).
+    Vercel 환경 변수 JOBS_SECRET 과 GitHub 저장소 Secrets 의 JOBS_SECRET 을 같은 값으로. 'Authorization: Bearer <값>' 으로 보냄.
+    shortcut: JOBS_SECRET 을 아직 안 넣었으면 잠그지 않음 (매일 학습이 멈추지 않게) → 값을 넣는 순간부터 잠김"""
+    secret = os.getenv("JOBS_SECRET", "").strip()
+    if secret and not hmac.compare_digest(_bearer(authorization).encode(), secret.encode()):
+        raise HTTPException(401, "권한이 없어요.")
+
+
 def _run_forecast_job():
     veg = memo("overview", _overview)
     extra = memo("meat_seafood", lambda: {"items": analysis.extra_overview()})["items"]
@@ -323,9 +367,10 @@ def _daily(job):
 
 
 @app.post("/api/jobs/daily")
-def daily_jobs():
+def daily_jobs(authorization: str | None = Header(None)):
     """예약 실행용: 예측 저장 · 채점 · 식봄 판매가 저장을 바로 실행하고 결과 수를 돌려줌.
     새벽 학습(learner.py)이 끝난 뒤 불리므로, 새 모델을 바로 읽고 예측을 다시 계산한 뒤 저장."""
+    _job_auth(authorization)
     forecast_model.reset()
     with _memo_lock:
         _memo.pop("overview", None)
@@ -405,19 +450,24 @@ def price_judge_api(purchase_id: int | None = None, authorization: str | None = 
         raise HTTPException(404, str(e))
 
 
-def _forecast_or_empty():
-    """예보가 안 와도 지난 날씨 · 공휴일 · 행사는 보여 주도록 빈 목록으로."""
+def _or_empty(fn, empty):
+    """날씨 · 예보 · 공휴일 · 행사 중 하나가 안 와도 나머지는 보여 주도록 빈 값으로 (어느 것이 빠졌는지는 서버 기록에)."""
     try:
-        return weather_forecast(7)
-    except (ApiKeyMissing, ApiError):
-        return []
+        return fn()
+    except Exception as e:
+        print(f"[context] {getattr(fn, '__name__', '?')} 실패: {type(e).__name__} {str(e)[:80]}", flush=True)
+        return empty
 
 
 @app.get("/api/context")
 def context():
-    return _guard(lambda: memo("context", lambda: {
-        "weather": analysis.weather_summary(7), "weather_forecast": _forecast_or_empty(),
-        "holidays": holidays(30), "events": month_events()}))
+    def build():
+        out = {"weather": _or_empty(lambda: analysis.weather_summary(7), None), "weather_forecast": _or_empty(lambda: weather_forecast(7), []),
+               "holidays": _or_empty(lambda: holidays(30), []), "events": _or_empty(month_events, [])}
+        if out["weather"] is None and not out["weather_forecast"]:
+            raise ApiError("날씨 자료를 받지 못했어요")   # 빈 답을 6시간 보관하지 않게 (다음 요청 때 다시)
+        return out
+    return _guard(lambda: memo("context", build))
 
 
 # ---------------------------------------------------------------
@@ -437,6 +487,8 @@ def _forecasts():
     rows = _peek_shared("overview") or []
     return {r["item"]: r.get("forecast") for r in rows if r.get("forecast")}
 
+
+receipts.FORECASTS = _forecasts   # 영수증 저장 뒤 원가율도 화면과 같은 시세 예측으로 (다시 계산하지 않음)
 
 # 챗봇 도구가 화면과 같은 보관값을 씀 → 처음 부르는 도구도 다시 계산하지 않음 (11/25: 7 ~ 9초 → 보관값이면 1초 안)
 chat_agent.CACHED.update({
@@ -514,10 +566,8 @@ def sales_save(body: SalesIn, authorization: str | None = Header(None)):
     (같은 날짜를 고치면 안 셈, 한 달 무료가 끝났으면 새 날짜는 402)."""
     store = _store(authorization)
     user = _sales_user(authorization)
-    if user:
-        st = trial._state(user, "sales")
-        new = not _receipt_guard(lambda: sales.day(store, body.date))["entered"]
-        if new and st["locked"]:
+    if user and trial._state(user, "sales")["locked"]:   # 무료가 끝난 사장님만 '새 날짜인지' 먼저 봄 (12/1 속도: 모든 저장마다 판매 기록을 한 번 더 읽었음)
+        if not _receipt_guard(lambda: sales.day(store, body.date))["entered"]:
             raise HTTPException(402, trial.LOCKED_MSG)
     out = _receipt_guard(lambda: _store_changed(sales.save(store, body.model_dump()), store))
     if user:
@@ -572,10 +622,16 @@ class ReceiptSave(ReceiptIn):
 _HITS, _HITS_LOCK = {}, threading.Lock()
 LIMITS = {   # 종류: (1분에, 하루에)
     "chat": (8, 150), "receipt_anon": (3, 15), "receipt_user": (6, 60), "receipt_save": (6, 60),
+    # 12/1 보안: 비밀번호 마구 넣어 보기 · 가짜 계정 대량 가입 막기 (접속한 곳마다)
+    "login": (10, 200), "signup": (5, 30), "refresh": (30, 2000),
 }
 
 
 def _client_ip(request):
+    """접속한 곳의 주소. Cloudflare 를 앞에 둔 뒤에는(환경 변수 BEHIND_CLOUDFLARE=1) Cloudflare 가 알려 주는 진짜 주소를 씀
+    (안 그러면 모든 사람이 Cloudflare 주소 하나로 보여 횟수 제한이 한꺼번에 걸림). 평소에는 그 머리말을 믿지 않음 (누구나 지어 보낼 수 있어서)."""
+    if os.getenv("BEHIND_CLOUDFLARE", "").strip() == "1" and request.headers.get("cf-connecting-ip"):
+        return request.headers["cf-connecting-ip"].strip()
     fwd = request.headers.get("x-forwarded-for") or request.headers.get("x-real-ip") or ""
     return fwd.split(",")[0].strip() or (request.client.host if request.client else "?")
 
@@ -595,6 +651,31 @@ def _limit(request, kind):
                 _HITS.pop(k, None)
 
 
+_BAD_CHARS = re.compile(r"[<>\x00-\x1f\x7f]")
+
+
+def _clean(v, n=60):
+    """사장님이 넣은 글자: HTML 꺾쇠(< >) · 제어 문자를 빼고 n 글자까지만 (12/1 보안: 메뉴 · 판매처 · 품목 이름에 HTML 이 그대로 저장됐음)."""
+    return _BAD_CHARS.sub("", v).strip()[:n] if isinstance(v, str) else v
+
+
+def _clean_body(d, limits=None):
+    """요청 내용(dict)의 글자 칸을 모두 _clean. limits: {칸 이름: 글자 수} (없으면 60). 목록 안의 dict 도 같이."""
+    limits = limits or {}
+    out = {}
+    for k, v in d.items():
+        if isinstance(v, list):
+            out[k] = [_clean_body(x, limits) if isinstance(x, dict) else _clean(x, limits.get(k, 60)) for x in v]
+        elif k in ("image", "images", "photo", "password"):   # 사진(base64) · 비밀번호는 그대로
+            out[k] = v
+        else:
+            out[k] = _clean(v, limits.get(k, 60))
+    return out
+
+
+TEXT_LIMITS = {"name": 40, "supplier": 40, "raw_name": 60, "store": 40, "district": 20, "place": 80, "unit": 10, "tab": 10, "login_id": 30}
+
+
 def _receipt_guard(fn):
     try:
         return _guard(fn)
@@ -608,9 +689,9 @@ def receipt_read(body: ReceiptIn, request: Request, authorization: str | None = 
     if not photos:
         raise HTTPException(400, "영수증 사진을 골라 주세요")
     token = _bearer(authorization)
-    _limit(request, "receipt_user" if token else "receipt_anon")
-    if not token:   # 로그인 표 없이 부르는 곳(모바일 시연 화면): 무료 횟수 대신 접속한 곳마다 하루 15번까지
-        return _receipt_guard(lambda: receipts.read(photos))
+    if not token:   # 12/1 보안: 로그인 없이 읽으면 한 달 무료 확인을 피할 수 있었음
+        raise HTTPException(401, "로그인이 필요해요.")
+    _limit(request, "receipt_user")
     # 로그인한 사장님: 한 달 무료가 끝났으면 402, 읽기에 성공했을 때만 1회 셈 (첫 성공한 날부터 한 달 · 사진이 여러 장이어도 영수증 하나 = 1회)
     user = _auth(lambda: trial.check(token))
     result = _receipt_guard(lambda: receipts.read(photos))
@@ -684,7 +765,7 @@ def receipt_save(body: ReceiptSave, request: Request, authorization: str | None 
     _limit(request, "receipt_save")
     store = _store(authorization)
     photos = _photos(body)
-    return _receipt_guard(lambda: _store_changed(receipts.save(store, body.model_dump(), photos), store))
+    return _receipt_guard(lambda: _store_changed(receipts.save(store, _clean_body(body.model_dump(), TEXT_LIMITS), photos), store))
 
 
 @app.get("/api/costs")
@@ -744,7 +825,7 @@ class ReceiptEdit(BaseModel):
 def receipt_edit(purchase_id: int, body: ReceiptEdit, authorization: str | None = Header(None)):
     """저장한 영수증 고치기 (최근 영수증 → 수정하기 팝업)."""
     store = _store(authorization)
-    return _receipt_guard(lambda: _store_changed(receipts.edit(store, purchase_id, body.model_dump()), store))
+    return _receipt_guard(lambda: _store_changed(receipts.edit(store, purchase_id, _clean_body(body.model_dump(), TEXT_LIMITS)), store))
 
 
 @app.get("/api/my-items")
@@ -758,6 +839,7 @@ class MenuIn(BaseModel):
     name: str = ""
     price: int | None = None
     recipe: list[dict] = []
+    base: dict | None = None   # 고치기 창을 열었을 때 본 메뉴 {name, price, recipe} → 그사이 다른 창이 고쳤으면 거절
 
 
 def _menu_changed(result, store, target=receipts.TARGET_RATIO):
@@ -776,13 +858,13 @@ def menu_list(authorization: str | None = Header(None)):
 @app.post("/api/menus")
 def menu_add(body: MenuIn, authorization: str | None = Header(None)):
     store = _store(authorization)
-    return _receipt_guard(lambda: _menu_changed(menus.save(store, None, body.model_dump()), store, _target(authorization)))
+    return _receipt_guard(lambda: _menu_changed(menus.save(store, None, _clean_body(body.model_dump(), TEXT_LIMITS)), store, _target(authorization)))
 
 
 @app.put("/api/menus/{menu_id}")
 def menu_edit(menu_id: int, body: MenuIn, authorization: str | None = Header(None)):
     store = _store(authorization)
-    return _receipt_guard(lambda: _menu_changed(menus.save(store, menu_id, body.model_dump()), store, _target(authorization)))
+    return _receipt_guard(lambda: _menu_changed(menus.save(store, menu_id, _clean_body(body.model_dump(), TEXT_LIMITS)), store, _target(authorization)))
 
 
 class PriceIn(BaseModel):
@@ -832,7 +914,7 @@ class NewItemIn(BaseModel):
 def inventory_new_item(body: NewItemIn, authorization: str | None = Header(None)):
     """재고 창 검색에 없는 재료를 새로 만듦 → {item_id, item, unit, category} (남은 양은 [저장] 때 PUT 으로)."""
     store = _store(authorization)
-    return _receipt_guard(lambda: _store_changed(inventory.new_item(body.name, body.unit, body.tab), store))
+    return _receipt_guard(lambda: _store_changed(inventory.new_item(_clean(body.name, 30), _clean(body.unit, 10), _clean(body.tab, 10)), store))
 
 
 @app.delete("/api/inventory/{item_id}")
@@ -898,11 +980,11 @@ def _bearer(authorization):
 
 def _store(authorization):
     """로그인 표 → 그 사장님 가게 번호 (11/27 피드백: 새로 가입한 사장님에게 더미 영수증이 보이지 않게).
-    표가 없으면 시연 가게 (첫 화면 체험 · 모바일 시연 화면), 시연 계정(DEMO_ACCOUNTS)도 시연 가게.
+    표가 없으면 401 (12/1 보안: 로그인 없이 시연 가게를 보거나 고치거나 지울 수 없게), 시연 계정(DEMO_ACCOUNTS)은 시연 가게.
     표가 만료면 401, 가게가 아직 없으면(카카오 첫 로그인) 404. 같은 표는 5분 동안 다시 묻지 않음."""
     token = _bearer(authorization)
     if not token:
-        return supabase_db.DEMO_STORE
+        raise HTTPException(401, "로그인이 필요해요.")
     user = _user(token)
     meta = user.get("user_metadata") or {}
     store = supabase_db.store_of(meta) or (_auth(lambda: auth._store_of(user["id"])) or {}).get("id")
@@ -937,17 +1019,20 @@ def _auth(fn):
 
 
 @app.post("/api/auth/signup")
-def auth_signup(body: SignupIn):
-    return _auth(lambda: auth.signup(body.model_dump()))
+def auth_signup(body: SignupIn, request: Request):
+    _limit(request, "signup")
+    return _auth(lambda: auth.signup(_clean_body(body.model_dump(), TEXT_LIMITS)))
 
 
 @app.post("/api/auth/login")
-def auth_login(body: LoginIn):
+def auth_login(body: LoginIn, request: Request):
+    _limit(request, "login")
     return _auth(lambda: auth.login(body.id, body.password))
 
 
 @app.post("/api/auth/refresh")
-def auth_refresh(body: RefreshIn):
+def auth_refresh(body: RefreshIn, request: Request):
+    _limit(request, "refresh")
     return _auth(lambda: auth.refresh(body.refresh_token))
 
 
@@ -962,7 +1047,7 @@ def auth_kakao(request: Request, next: str = "/", talk: bool = False, app: bool 
 @app.post("/api/auth/store")
 def auth_store(body: StoreSetupIn, authorization: str | None = Header(None)):
     """카카오로 처음 온 사장님의 가게 · 약관 한 번 받기."""
-    out = _auth(lambda: {"user": auth.setup_store(_bearer(authorization), body.model_dump())})
+    out = _auth(lambda: {"user": auth.setup_store(_bearer(authorization), _clean_body(body.model_dump(), TEXT_LIMITS))})
     _memo.pop(_user_key(_bearer(authorization)), None)   # 보관한 계정 정보에 새 가게가 들어가게
     return out
 
@@ -1123,8 +1208,9 @@ def _run_cost_alerts(save=True):
 
 
 @app.post("/api/jobs/cost-alerts")
-def jobs_cost_alerts(preview: bool = False):
+def jobs_cost_alerts(preview: bool = False, authorization: str | None = Header(None)):
     """시세가 바뀐 뒤 원가율 다시 계산 → 원가율 알림 만들기 (보통은 /api/jobs/alerts 가 먼저 부름). preview=1 이면 저장하지 않고 보기만."""
+    _job_auth(authorization)
     return _receipt_guard(lambda: _run_cost_alerts(save=not preview))
 
 
@@ -1136,8 +1222,9 @@ def cost_alerts(days: int = 7, authorization: str | None = Header(None)):
 
 
 @app.post("/api/jobs/alerts")
-def jobs_alerts():
+def jobs_alerts(authorization: str | None = Header(None)):
     """예약 실행용 (daily-learn.yml, 새벽 학습 뒤): 원가율 다시 계산 · 원가율 알림 → 아침 앱 알림 + 카카오톡 알림. 한 사람에게 하루 한 번."""
+    _job_auth(authorization)
     outlook, out = _price_outlook(), {}
     try:
         out["cost_alerts"] = len(_run_cost_alerts()["alerts"])
@@ -1152,8 +1239,9 @@ def jobs_alerts():
 
 
 @app.post("/api/jobs/kakao")
-def jobs_kakao():
+def jobs_kakao(authorization: str | None = Header(None)):
     """예약 실행용: 아침 카카오톡 시세 알림 (매일 새벽 학습 · /api/jobs/daily 뒤에 불림). 한 사람에게 하루 한 번만."""
+    _job_auth(authorization)
     return _guard(lambda: kakao_alert.send_all(_price_outlook()))
 
 
@@ -1170,7 +1258,7 @@ class StoreEditIn(BaseModel):
 @app.patch("/api/auth/me")
 def auth_store_edit(body: StoreEditIn, authorization: str | None = Header(None)):
     """마이페이지에서 가게 이름 · 구 바꾸기."""
-    return _auth(lambda: auth.update_store(_bearer(authorization), body.model_dump()))
+    return _auth(lambda: auth.update_store(_bearer(authorization), _clean_body(body.model_dump(), TEXT_LIMITS)))
 
 
 class CostsIn(BaseModel):
@@ -1214,7 +1302,7 @@ class ProfileEditIn(BaseModel):
 @app.patch("/api/auth/profile")
 def auth_profile_edit(body: ProfileEditIn, authorization: str | None = Header(None)):
     """마이페이지에서 사장님 이름 · 프로필 사진 바꾸기 (카카오로 로그인해도 같음)."""
-    return _auth(lambda: auth.update_profile(_bearer(authorization), body.model_dump()))
+    return _auth(lambda: auth.update_profile(_bearer(authorization), _clean_body(body.model_dump(), TEXT_LIMITS)))
 
 
 @app.get("/api/auth/photo/{user_id}")
@@ -1251,11 +1339,12 @@ class ChatIn(BaseModel):
 
 
 def _chat_store(authorization):
-    """챗봇이 볼 (가게 번호, 원가율 기준 %) — 로그인한 사장님 것. 로그인 전 · 표 만료 · 가게 없음이면 시연 가게 · 40 (채팅은 끊기지 않게)."""
+    """챗봇이 볼 (가게 번호, 원가율 기준 %) — 로그인한 사장님 것. 로그인 전 · 표 만료 · 가게 없음이면 가게 자료 없이 답함
+    (chat_agent.ANON: 우리 가게 도구가 '로그인이 필요해요'를 돌려줌. 시세 질문은 그대로 답함 · 채팅은 끊기지 않게)."""
     try:
         return _store(authorization), _target(authorization)
     except HTTPException:
-        return supabase_db.DEMO_STORE, receipts.TARGET_RATIO
+        return chat_agent.ANON, receipts.TARGET_RATIO
 
 
 def _answer(body, on_text=None, on_status=None, ctx=(supabase_db.DEMO_STORE, receipts.TARGET_RATIO)):
@@ -1292,7 +1381,10 @@ def _answer(body, on_text=None, on_status=None, ctx=(supabase_db.DEMO_STORE, rec
 
 
 def _chat_limit(body, request):
-    """버튼 질문은 AI 를 안 써서 세지 않음. 직접 친 질문만 접속한 곳마다 1분 8번 · 하루 150번."""
+    """버튼 질문은 AI 를 안 써서 세지 않음. 직접 친 질문만 접속한 곳마다 1분 8번 · 하루 150번.
+    빈 글자는 AI 를 부르지 않고 바로 거절 (12/1: 빈 채팅도 AI 사용료가 나갔음)."""
+    if not body.message.strip():
+        raise HTTPException(400, "질문을 적어 주세요.")
     if button(body.message[:1000]) not in BUTTON_ROUTES:
         _limit(request, "chat")
 

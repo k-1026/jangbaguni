@@ -18,10 +18,11 @@ from datetime import date
 
 from store import receipts
 from sources import supabase_db as db
-from price.analysis import ITEMS, extra_trend, item_trend
+from price.analysis import ITEMS, extra_trend, item_trend, retail_series
 from sources.data_sources import EXTRA_ITEMS
 
 BAND_PCT = 10
+SUSPECT_X = 3   # 산 값이 평소 값(없으면 소매가)의 3배 넘거나 1/3 아래면 값이 아니라 '양을 잘못 읽은 것'으로 봄 (12/1: 양파 0.2kg → kg당 18,091원 → 크게 비싸요)
 USUAL_N = 8
 MARKET_DAYS = 10
 
@@ -52,11 +53,32 @@ def _market(name, day, cache):
             print(f"[단가 판정] {name} 시세 실패: {e}", flush=True)
             cache[name] = None
     m = cache[name]
-    if not m or not m.get("date"):
+    if m and m.get("date") and abs((date.fromisoformat(str(m["date"])[:10]) - date.fromisoformat(day)).days) <= MARKET_DAYS:
+        return m
+    return _market_then(name, day, cache)   # 영수증이 오래됐으면 그 무렵 소매가로 (12/1: 예시 영수증이 한 달 전 날짜라 비교가 통째로 빠졌음)
+
+
+PAST_DAYS = 62   # 지난 영수증은 두 달 전까지 그 무렵 대구 소매 평균과 비교
+
+
+def _market_then(name, day, cache):
+    """영수증 날짜 무렵(앞뒤 10일 안, 가장 가까운 날)의 대구 소매 평균 — 야채 · 과일만. 없으면 None."""
+    if name not in ITEMS:
         return None
-    if abs((date.fromisoformat(str(m["date"])[:10]) - date.fromisoformat(day)).days) > MARKET_DAYS:
+    key = ("then", name)
+    if key not in cache:
+        try:
+            cache[key] = retail_series(name, PAST_DAYS)
+        except Exception as e:
+            print(f"[단가 판정] {name} 지난 소매가 실패: {e}", flush=True)
+            cache[key] = []
+    d0 = date.fromisoformat(day)
+    near = [(abs((date.fromisoformat(r["date"]) - d0).days), r) for r in cache[key] if r.get("base_price") and r.get("base_how") != "모름"]
+    near = [x for x in near if x[0] <= MARKET_DAYS]
+    if not near:
         return None
-    return m
+    r = min(near, key=lambda x: x[0])[1]
+    return {"wholesale": None, "retail": r["base_price"], "date": r["date"], "retail_approx": r.get("base_how") == "약"}
 
 
 def _verdict(price, usual, market):
@@ -104,6 +126,10 @@ def judge(store_id=db.DEMO_STORE, purchase_id=None):
         market = _market(name, day, cache)
         verdict, why = _verdict(price, usual, market)
         retail = market.get("retail") if market else None
+        near = usual or retail
+        suspect = bool(near and (price > near * SUSPECT_X or price < near / SUSPECT_X))
+        if suspect:   # 판정 · 더 낸 돈에서 뺌 → 화면은 '비교할 값 없음' 칸에 이유를 보여 줌
+            verdict, why = "비교할 값 없음", f"양이 잘못 읽힌 것 같아요 ({unit}당 {round(price):,}원, 평소 약 {round(near):,}원). 영수증의 양을 확인해 주세요"
         # 더 낸 돈: 평소 값 기준. 평소 값이 없거나(영수증 3장 미만) 평소보다는 싸게 샀는데 소매가보다 비싸서 칩이 붙은 경우는 소매가 기준
         ref = usual if usual and price > usual else retail if retail and price > retail else None
         extra = round((price - ref) * float(r["qty_base"])) if verdict == "평소보다 비싸요" and ref else 0
@@ -115,7 +141,7 @@ def judge(store_id=db.DEMO_STORE, purchase_id=None):
             "wholesale_price": round(market["wholesale"]) if market and market.get("wholesale") else None,
             "retail_price": round(market["retail"]) if market and market.get("retail") else None,
             "market_date": str(market["date"])[:10] if market else None,
-            "verdict": verdict, "why": why, "extra_paid": extra, "saved": saved,
+            "verdict": verdict, "why": why, "extra_paid": extra, "saved": saved, "qty_suspect": suspect,
             "cheaper_ok": name in ITEMS or name in EXTRA_ITEMS,   # 더 싼 판매처 비교는 시세 품목만 (price/cheaper.py 와 같은 기준)
         })
     order = {"평소보다 비싸요": 0, "시세가 올랐어요": 1, "싸게 샀어요": 2, "비슷해요": 3, "비교할 값 없음": 4}

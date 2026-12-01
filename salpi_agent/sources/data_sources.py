@@ -135,7 +135,13 @@ def _get_json(url, params, key_name, key_param="serviceKey"):
             if r.status_code == 429:          # 한꺼번에 너무 많이 부름 → 조금 쉬었다가 다시
                 raise requests.HTTPError("429")
             r.raise_for_status()
-            return r.json()
+            data = r.json()
+            # 공공데이터포털은 자료가 없거나 점검 중이면 200 인데 body 없이 header(resultMsg)만 줌 → 500 대신 ApiError (12/1: /api/context 가 통째로 죽음)
+            resp = data.get("response") if isinstance(data, dict) else None
+            if isinstance(resp, dict) and "body" not in resp:
+                msg = (resp.get("header") or {}).get("resultMsg") or "응답에 자료가 없어요"
+                raise ApiError(f"{url.rsplit('/', 2)[-2]} 응답에 자료 없음 ({str(msg)[:40]})")
+            return data
         except (requests.RequestException, ValueError) as e:
             if attempt == 4:
                 code = getattr(getattr(e, "response", None), "status_code", None) or str(e)[:3]

@@ -72,13 +72,16 @@ def _from_receipt(store_id, raw_name):
 
 def editor_data(store_id):
     """입력 창에 필요한 것: 재료 목록(+ 최근 영수증 단가) · 메뉴(판매 중 · 중지) · 자주 쓰는 메뉴 틀."""
-    rows = db.select("items", select="id,name,category,base_unit,note", order="category,name")
-    mine = set(inventory._stock(store_id))   # 재고 창에서 직접 넣은 재료는 우리 가게 재고에 있는 것만 (다른 가게 것은 안 보이게)
+    # 서로 상관없는 읽기 5개를 동시에 (12/1 속도: 차례로 부르면 3 ~ 5초)
+    rows, stock, price_rows, menus, extra = db.together(
+        lambda: db.select("items", select="id,name,category,base_unit,note", order="category,name"),
+        lambda: inventory._stock(store_id),
+        lambda: db.select("v_latest_purchase_price", store_id=f"eq.{store_id}", select="item_id,unit_price_base"),
+        lambda: db.select("menus", store_id=f"eq.{store_id}", select="id,name,price,is_active", order="id"),
+        lambda: unlisted(store_id))
+    mine = set(stock)   # 재고 창에서 직접 넣은 재료는 우리 가게 재고에 있는 것만 (다른 가게 것은 안 보이게)
     items = [i for i in rows if i.get("note") != inventory.OWN_NOTE or i["id"] in mine]
-    prices = {p["item_id"]: float(p["unit_price_base"]) for p in
-              db.select("v_latest_purchase_price", store_id=f"eq.{store_id}", select="item_id,unit_price_base")
-              if p["unit_price_base"] is not None}
-    menus = db.select("menus", store_id=f"eq.{store_id}", select="id,name,price,is_active", order="id")
+    prices = {p["item_id"]: float(p["unit_price_base"]) for p in price_rows if p["unit_price_base"] is not None}
     recipes = db.select("recipe_items", menu_id=f"in.({','.join(str(m['id']) for m in menus) or 0})",
                         select="menu_id,item_id,qty_per_serving,loss_rate")
     by_name = {i["name"]: i for i in items}
@@ -93,7 +96,7 @@ def editor_data(store_id):
     flat = lambda t: t.replace(" ", "")
     have = {flat(i["name"]) for i in items}
     from_receipt = [{"id": -n, "name": u["raw_name"], "raw_name": u["raw_name"], "category": RECEIPT_GROUP,
-                     "unit": u["unit"], "price": u["price"]} for n, u in enumerate(unlisted(store_id), 1)
+                     "unit": u["unit"], "price": u["price"]} for n, u in enumerate(extra, 1)
                     if flat(u["raw_name"]) not in have]
     return {
         "items": [{"id": i["id"], "name": i["name"], "category": i["category"], "unit": i["base_unit"],
@@ -154,6 +157,27 @@ def _check(body, item_ids):
     return name, price, recipe
 
 
+def _shape(name, price, recipe):
+    """메뉴 비교용 모양: (이름, 판매가, 재료별 양) — 순서는 상관없음."""
+    try:
+        rows = sorted((int(r["item_id"]), round(float(r["qty"]), 4)) for r in recipe or [] if r.get("item_id") is not None)
+    except (TypeError, ValueError, KeyError):
+        rows = None
+    return str(name or "").strip(), int(price or 0), rows
+
+
+def _check_unchanged(store_id, menu_id, base):
+    """화면이 고치기 창을 열었을 때 본 메뉴(base)와 지금 DB 가 다르면 거절 (12/1: 두 창에서 같은 메뉴를 고치면 나중 창이 말없이 덮어썼음).
+    base 를 안 보내는 예전 화면은 확인 없이 저장."""
+    now = db.select("menus", id=f"eq.{menu_id}", store_id=f"eq.{store_id}", select="name,price")
+    if not now:
+        raise ValueError("메뉴를 찾지 못했어요")
+    rec = [{"item_id": r["item_id"], "qty": r["qty_per_serving"]}
+           for r in db.select("recipe_items", menu_id=f"eq.{menu_id}", select="item_id,qty_per_serving")]
+    if _shape(now[0]["name"], now[0]["price"], rec) != _shape(base.get("name"), base.get("price"), base.get("recipe")):
+        raise ValueError("다른 창이나 기기에서 이 메뉴를 먼저 고쳤어요. 창을 닫고 다시 열어 고쳐 주세요")
+
+
 def save(store_id, menu_id, body):
     """menu_id 가 없으면 새 메뉴, 있으면 고치기. 같은 이름의 판매 중지 메뉴가 있으면 그 메뉴를 다시 살림."""
     for r in body.get("recipe") or []:
@@ -161,6 +185,8 @@ def save(store_id, menu_id, body):
             r["item_id"] = _from_receipt(store_id, r["raw_name"])
     item_ids = {i["id"] for i in db.select("items", select="id")}
     name, price, recipe = _check(body, item_ids)
+    if menu_id is not None and isinstance(body.get("base"), dict):
+        _check_unchanged(store_id, menu_id, body["base"])
     same = db.select("menus", store_id=f"eq.{store_id}", name=f"eq.{name}", select="id,is_active")
     other = [m for m in same if m["id"] != menu_id]
     if menu_id is None:

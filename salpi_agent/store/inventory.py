@@ -34,9 +34,10 @@ def _used(store_id):
 
 
 def listing(store_id):
-    stock, used = _stock(store_id), _used(store_id)
+    stock, used, item_rows = db.together(lambda: _stock(store_id), lambda: _used(store_id),   # 동시에 (12/1 속도)
+                                         lambda: db.select("items", select="id,name,base_unit,category"))
     ids = set(used) | set(stock)
-    items = {i["id"]: i for i in db.select("items", select="id,name,base_unit,category")}   # 표준 재료 전체 (20여 개)
+    items = {i["id"]: i for i in item_rows}   # 표준 재료 전체 (20여 개)
     rows = [{"item_id": i, "item": items[i]["name"], "unit": items[i]["base_unit"], "category": items[i]["category"],
              "on_hand": float(stock[i]["on_hand_qty"]) if i in stock else 0.0,
              "updated_at": stock[i]["updated_at"] if i in stock else None, "in_menu": i in used, "menus": sorted(used.get(i, []))}

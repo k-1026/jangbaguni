@@ -3506,15 +3506,7 @@ function renderScore() {
       <div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
         `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>
     </div>
-    ${newModelLine(label)}
     ${scoreDetail(basis)}`;
-}
-// 12/1: 새 모델(다음 주 평균) 첫 실전 성적 한 줄 — 위 큰 숫자 · 아래 재료 묶음(~ 11/25 고정)과 따로, 잠정이면 그렇게 밝힘
-function newModelLine(label) {
-  const nm = score.new_model, s = label === "전체" ? nm?.all : nm?.kinds?.[label];
-  if (!s?.scored || label === NO_DIR) return "";
-  const nums = [s.in_range_pct != null && `범위 적중률 ${s.in_range_pct}%`, s.up_down_hit_pct != null && `방향 정답률 ${s.up_down_hit_pct}%`].filter(Boolean).join(" · ");
-  return `<p class="muted small" title="${scoreDay(nm.since)} ~ ${scoreDay(nm.until)} 예측 ${s.scored}건">새 예측 방식 첫 성적${nm.confirmed ? "" : " (잠정, 다음 주가 다 차면 다시 채점)"}: ${nums} · ${s.scored}건</p>`;
 }
 async function loadScore() {
   try { score = await getJSON("/api/forecast-score"); }

@@ -89,7 +89,7 @@
     .slide .fc-strip { padding-top: 8px; padding-bottom: 8px; }
     /* 살피 · 말풍선을 설명 칸 맨 위 기준으로 고정 — 칸이 높아져도 머리만 칸 위로 튜어나오고 말풍선은 칸 바로 위에 뜨게 */
     .slide .fc-strip .advice { --kit: 64px; position: static; }
-    .slide .fc-strip .pose { position: absolute; right: 4px; top: -22px; z-index: 2; }
+    .slide .fc-strip .pose { position: absolute; right: 4px; bottom: calc(4px - (240 - var(--foot)) * var(--h) / 240); z-index: 2; }   /* 발끝을 칸 아래변에 (포즈마다 키가 달라도 붕 뜨지 않게) */
     .slide .fc-strip { margin-top: 36px; min-height: 60px; padding-right: 80px; }
     .slide .fc-strip .verdict { font-size: 14px; line-height: 1.35; } .slide .fc-strip .range { font-size: 11.5px; line-height: 1.45; }
     /* 예측 설명: '/' 마다 줄바꿈 (판정 / (큰 변화는 아니에요) / 다음 주 평균 약 ○○원/kg / 근거) — 문단 안에서는 단어 단위로 끊김 */

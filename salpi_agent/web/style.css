@@ -2140,7 +2140,7 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
   .slide .fc-strip .range .sep { display: block; width: 0; height: 0; margin: 0; background: none; border: 0; }
   /* 살피 · 말풍선을 설명 칸 맨 위 기준으로 고정 — 설명이 길어 칸이 높아져도 머리만 칸 위로 튜어나오고 말풍선은 그 왼쪽 칸 바로 위에 뜨게 */
   .slide .fc-strip .advice { --kit: 64px; position: static; }
-  .slide .fc-strip .pose { position: absolute; right: 4px; top: -22px; z-index: 2; }
+  .slide .fc-strip .pose { position: absolute; right: 4px; bottom: calc(4px - (240 - var(--foot)) * var(--h) / 240); z-index: 2; }
   .slide .fc-strip .say { display: block; position: absolute; left: auto; top: auto; bottom: calc(100% - 2px); z-index: 2; right: calc(var(--side) * var(--h) / 240 + 18px); font-size: 12px; padding: 6px 11px; }
   .slide .fc-strip .say::after { right: -7px; top: 14px; bottom: auto; border-width: 6px 0 6px 8px; border-color: transparent transparent transparent var(--surface); }
   /* 대형마트 판매가: 가로 3칸 카드 · 카드를 누르면 판매처별 가격 창 · 비교가 있는 제품은 가격 옆에 파란 원 */

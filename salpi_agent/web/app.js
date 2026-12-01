@@ -3439,13 +3439,13 @@ function renderScore() {
   const ten = (p) => (p == null ? "—" : Math.round(p / 10));
   const name = (k) => (label === "전체" ? k : `${esc(label)} · ${k}`);
   $("#scoreWhere").textContent = `${big.where}을 모두 1주 뒤 실제 시세로 채점했어요`;   // 무엇을 채점했나는 제목 아래 한 줄로
-  // 12/1: 숫자 두 칸 아래 한 줄 = 종류 탭(왼쪽, 가격 범위 밑) · 접기(오른쪽)
+  // 12/1: 한 줄 = 숫자 두 칸(이름 위, 큰 숫자 옆 "10번 중 N번 적중") | 종류 탭 · 접기(오른쪽)
   $("#scoreCard").innerHTML = `<div class="score-top">
       <div class="score-nums">
-        <div class="score-num"><span>${name("가격 범위")}</span><b title="그냥 지금 값 그대로 찍으면 ${pctOr(big.rangeGuess)}">${pctOr(big.range)}</b>
-          <p>10번 중 ${ten(big.range)}번, 실제 값이 살피가 말한 범위 안에 들었어요</p></div>
-        ${label === NO_DIR ? "" : `<div class="score-num"><span>${name("오를지 · 내릴지")}</span><b title="그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}">${pctOr(big.ud)}</b>
-          <p>10번 중 ${ten(big.ud)}번, 오를지 내릴지 맞혔어요</p></div>`}
+        <div class="score-num"><span>${name("가격 범위")}</span><p><b title="그냥 지금 값 그대로 찍으면 ${pctOr(big.rangeGuess)}">${pctOr(big.range)}</b>
+          <small title="실제 값이 살피가 말한 범위 안에 든 횟수">10번 중 ${ten(big.range)}번 적중</small></p></div>
+        ${label === NO_DIR ? "" : `<div class="score-num"><span>${name("오를지 · 내릴지")}</span><p><b title="그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}">${pctOr(big.ud)}</b>
+          <small title="오를지 내릴지 맞힌 횟수">10번 중 ${ten(big.ud)}번 적중</small></p></div>`}
       </div>
       ${scoreOpen ? `<div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
         `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>` : ""}

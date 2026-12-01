@@ -1641,19 +1641,21 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
 /* 살피 예측률: 큰 숫자 두 칸, 그 아래 한 줄 = 종류 탭(왼쪽) · 접기(오른쪽), 펼치면 묶음 카드 (도형 없이 글자 · 얇은 선만) */
 .score-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
 /* 12/1 시안 A: 숫자 두 칸 (이름 · 큰 숫자 · 한 문장), 사이에 얇은 세로 선. 아래 한 줄 = 무엇을 채점했나 */
-.score-nums { flex-basis: 100%; margin-bottom: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px 18px; }
-.score-num { display: grid; gap: 4px; align-content: start; }
-.score-num + .score-num { padding-left: 18px; border-left: 1px solid var(--outline-variant); }
-.score-num span { font-size: 14px; font-weight: 700; color: var(--muted); }
-.score-num b { justify-self: start; font-size: 44px; font-weight: 900; line-height: 1; letter-spacing: -.02em; color: var(--primary); font-variant-numeric: tabular-nums; cursor: help; }
-.score-num p { margin: 2px 0 0; font-size: 15px; color: var(--ink); word-break: keep-all; }
-.score-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-variant); }
+.score-nums { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; }
+.score-num { display: grid; gap: 2px; }
+.score-num + .score-num { padding-left: 24px; border-left: 1px solid var(--outline-variant); }
+.score-num span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.score-num p { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.score-num b { font-size: 32px; font-weight: 900; line-height: 1.1; letter-spacing: -.02em; color: var(--primary); font-variant-numeric: tabular-nums; cursor: help; }
+.score-num small { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.score-tabs { display: flex; gap: 2px; margin-left: auto; padding: 3px; border-radius: 10px; background: var(--surface-variant); }
 .score-tabs button { padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .score-tabs button:hover { color: var(--ink); }
 .score-tabs button.active { background: var(--surface); color: var(--primary); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .score-tabs button:focus-visible { outline: 2px solid var(--primary); }
 .score-more { display: inline-flex; align-items: center; gap: 2px; flex: none; margin-left: auto; padding: 6px 4px; border: 0; background: none;
   color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.score-tabs + .score-more { margin-left: 0; }   /* 탭 바로 옆에 접기 */
 .score-more:hover { color: var(--primary); }
 .score-more svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
 .score-more[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -1684,7 +1686,10 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
 .score-names a:hover { color: var(--primary); }
 .score-names a:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; border-radius: 4px; }
 @media (max-width: 720px) {
-  .score-num + .score-num { padding-left: 0; border-left: 0; padding-top: 14px; border-top: 1px solid var(--outline-variant); }   /* 좁으면 위아래로 */
+  .score-nums { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }   /* 좁으면 숫자 두 칸 나란히 · 아래 줄에 탭 */
+  .score-num + .score-num { padding-left: 16px; }
+  .score-num p { flex-wrap: wrap; gap: 0 6px; }   /* 칸이 좁으면 "10번 중 N번 적중"은 숫자 밑으로 */
+  .score-num b { font-size: 28px; }
   .score-tabs { flex: 1 1 0; min-width: 0; overflow-x: auto; }   /* 좁으면 탭은 옆으로 밀어 보기, 접기는 같은 줄 오른쪽 */
   .score-tabs button { flex: none; padding: 6px 10px; white-space: nowrap; }   /* 탭 글씨는 한 줄로 */
   .score-groups { grid-template-columns: 1fr; gap: 10px; }   /* 좁으면 묶음 카드를 세로로 쌓음 */

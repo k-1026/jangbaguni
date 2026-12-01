@@ -1157,7 +1157,11 @@ addEventListener("scroll", () => { if (!$("#itemToc").hidden) itemTocSpy(); }, {
 // 나의 가게 왼쪽 목차 (재료 페이지 목차와 같은 흰 카드): 누르면 그 칸으로 부드럽게 이동, 스크롤하면 지금 보는 칸을 표시
 // 예상 판매 · 재고 관리는 넓은 화면에서 좌우로 나란히(같은 높이) → 마지막에 누른 쪽을 표시하고, 누른 칸을 잠깐 테두리로 알려 줌
 let storeSub = "menuForecast";
-const storeTop = (id) => document.getElementById(id)?.getBoundingClientRect().top ?? Infinity;
+// 칸의 화면 위치. 아직 내용이 없어 숨겨진 칸(예: 불러오기 전의 재고 관리)은 위치가 0으로 나와 '지나간 칸'으로 잘못 세지므로 없는 것으로 봄
+const storeTop = (id) => {
+  const r = document.getElementById(id)?.getBoundingClientRect();
+  return r && (r.width || r.height) ? r.top : Infinity;
+};
 const storeSideBySide = () => Math.abs(storeTop("menuForecast") - storeTop("orderCard")) < 8;
 function storeTocSpy() {
   // 가게 이름 · 설명은 내용 칸의 왼쪽 선에 맞춰 위에 두고, 목차는 첫 칸(영수증 분석) 제목 높이에서 시작 → 스크롤하면 위 메뉴줄 아래(86px)에 붙음

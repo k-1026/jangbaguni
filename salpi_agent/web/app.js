@@ -1139,8 +1139,8 @@ async function itemScoreLine(name) {
   if (!s || !box || s.kind === NO_DIR) return;
   const p = s.up_down_hit_pct, few = !(s.up_down_n >= SCORE_MIN);
   const text = few ? "정확한 예측을 위한 횟수가 부족해요"
-    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}방향 정답률 ${p}%`
-    : `<b>방향 정답률 ${p}%</b>${SEP}<small>가격 등락 ${s.up_down_n}번 중 ${scoreHits(s)}번</small>`;
+    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}살피 예측률 ${p}%`
+    : `<b>살피 예측률 ${p}%</b>${SEP}<small>가격 등락 ${s.up_down_n}번 중 ${scoreHits(s)}번</small>`;   // 첫 화면 '방향 정답률'과 같은 숫자 (쉬운 이름으로)
   box.insertAdjacentHTML("beforeend", `<p class="item-score${few || p < 50 ? " muted" : ""}">${text}</p>`);
 }
 

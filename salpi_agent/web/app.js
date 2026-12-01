@@ -3930,7 +3930,7 @@ $("#searchBtn").addEventListener("click", topSearch.goFirst);
 // 알림톡 시연: 세그먼트별 메시지 (실제 발송 없음). 시세 문장은 오늘 값, 나머지는 예시 문장
 // ---------------------------------------------------------------
 function talkMessages() {
-  const byExp = slideOrder();
+  const byExp = [...produceRows()].sort((a, b) => expOf(b) - expOf(a));   // 알림 문구는 주 평균 기준 그대로 (슬라이드 순서와 따로)
   const rising = byExp.filter((r) => expOf(r) >= 2);
   const falling = byExp.at(-1);
   const top = rising[0];

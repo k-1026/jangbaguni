@@ -16,8 +16,17 @@ const mmdd = (d) => `${d.slice(5, 7)}.${d.slice(8, 10)}`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // 서버 문구(오류 · 챗봇 답 · 예측 이유)의 가운뎃점 ' · ' → ', ' (화면 문구 규칙)
 const noDot = (s) => String(s ?? "").replace(/\s*·\s*/g, ", ");
-// 영수증에서 온 재료 이름 다듬기: '*양파(국산' → '양파' (면세 별표 · 덜 닫힌 괄호). 다 지워지면 원래 이름
-const cleanName = (s) => String(s ?? "").replace(/\*/g, "").replace(/\([^)]*$/, "").trim() || String(s ?? "");
+// 영수증에서 온 재료 이름 다듬기 (실제 영수증 줄 예): '*양송이버섯 팩(200g)(국산' → '양송이버섯 팩(200g)' · '엄선) 무말랭이' → '무말랭이'
+// · '어묵200G*2' → '어묵200G×2' (숫자 앞 별표는 개수). 다 지워지면 원래 이름
+const cleanName = (s) => String(s ?? "").replace(/^\*+|\*+$/g, "").replace(/\*(?=\d)/g, "×").replace(/\*/g, "")
+  .replace(/\([^)]*$/, "").replace(/^[^()]*\)\s*/, "").trim() || String(s ?? "");
+// 목록 전체를 다듬되, 다듬은 이름이 다른 재료와 겹치면 다듬은 쪽에 '(영수증)'을 붙여 구분 ('*양파(국산' → '양파 (영수증)', 기본 '양파'는 그대로)
+function cleanNames(list, key) {
+  const flat = (t) => t.replace(/\s/g, ""), clean = list.map((i) => cleanName(i[key])), n = {};
+  clean.forEach((c) => { n[flat(c)] = (n[flat(c)] || 0) + 1; });
+  list.forEach((i, k) => { i[key] = n[flat(clean[k])] > 1 && clean[k] !== i[key] ? `${clean[k]} (영수증)` : clean[k]; });
+  return list;
+}
 
 // 사러 가기: 판매처 고르기 창. 살피는 팔지 않고 연결만 함 (재료 페이지에서 열면 그 재료 검색 결과로, 첫 화면에서 열면 각 사이트 첫 화면으로)
 // 쿠팡 파트너스 제휴 주소는 서버(price/seller_links.py)가 바꿔 줌 — 키는 .env COUPANG_ACCESS_KEY · COUPANG_SECRET_KEY
@@ -1814,7 +1823,7 @@ async function openStock() {
   let d;
   try { d = await getJSON("/api/inventory"); }
   catch (e) { box.innerHTML = `<p class="rc-warn">${esc(e.message)}</p>`; return; }
-  stock = { items: d.items.map((i) => ({ ...i, item: cleanName(i.item), was: i.on_hand })), catalog: d.catalog || [], tab: "야채", edit: false, adding: null };
+  stock = { items: cleanNames(d.items.map((i) => ({ ...i, was: i.on_hand })), "item"), catalog: d.catalog || [], tab: "야채", edit: false, adding: null };
   drawStock();
 }
 
@@ -2600,7 +2609,7 @@ async function openMenuEditor(menuId) {
   modal.hidden = false;
   try { menuData = (menuFetch && await menuFetch) || await getJSON("/api/menus"); }
   catch (e) { box.innerHTML = `<p class="rc-warn">${esc(e.message)}</p>`; return; }
-  menuData.items.forEach((i) => { i.name = cleanName(i.name); });   // 저장은 번호(영수증 줄은 raw_name)로 해서 보이는 이름만 다듬음
+  cleanNames(menuData.items, "name");   // 저장은 번호(영수증 줄은 raw_name)로 해서 보이는 이름만 다듬음
   menuForm(menuId ? menuData.menus.find((x) => x.id === +menuId) : null);
 }
 

@@ -968,6 +968,11 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .sales-hours > span { flex: none; white-space: nowrap; }   /* 좁은 화면에서 '영업'이 세로로 꺾이지 않게 */
 #salesCard.switching .sales-scroll, #salesCard.switching .sales-panel { opacity: .45; transition: opacity .15s; cursor: progress; }   /* 날짜를 바꾸는 중: 새 날짜 표가 뜰 때까지 흐리게 */
 .sales-hours input { height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.time-pick { display: inline-flex; align-items: center; height: 40px; box-sizing: border-box; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.time-pick select { height: 100%; padding: 0 6px 0 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.time-pick select + b + select { padding: 0 10px 0 6px; }
+.time-pick b { font-weight: 400; }
+#costCard.recalc .cost-plan { opacity: .45; }   /* 기준을 바꾼 직후: 제안은 서버가 새 기준으로 다시 계산하는 중 */
 .sales-date input { height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
 /* 접기 · 펼치기(넣기) 버튼 */
 /* 접기 · 펼치기: 글자 · 동그라미 없이 화살표만 (누르는 자리는 44px 그대로) */

@@ -1435,8 +1435,8 @@ function renderSales() {
       <div class="sales-bar-left"><div class="sales-when"><label class="sales-date"><span class="sales-day-label">${isToday ? "오늘" : `${WEEKDAY[new Date(`${d.date}T00:00:00`).getDay()]}요일`}</span>
         <input type="date" id="salesDate" value="${d.date}" min="${min}" max="${sales.today}" aria-label="날짜 고르기"></label>
         <span class="sales-hours" title="마감이 자정을 넘기면 새벽 판매도 전날 영업일로 들어가요"><span>영업</span>
-          <input type="time" id="salesOpen" value="${d.open_time || "11:00"}" aria-label="개점 시간"><i>~</i>
-          <input type="time" id="salesClose" value="${d.close_time || "21:00"}" aria-label="마감 시간"></span></div></div>
+          ${timePick("salesOpen", d.open_time || "11:00", "개점")}<i>~</i>
+          ${timePick("salesClose", d.close_time || "21:00", "마감")}</span></div></div>
       <div class="sales-bar-right">
         <button class="sales-unfold" type="button" data-sales="fold" aria-expanded="true" aria-controls="salesCard" aria-label="판매 기록 접기" title="접기">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -1646,10 +1646,17 @@ $("#salesCard").addEventListener("click", async (e) => {
   if (act === "unfold") { sales.open = true; renderSales(); $("#salesCard .sales-in")?.focus(); }
   if (act === "costs") openMypage();   // 마이페이지 첫 화면에 가게 비용 칸
 });
+// 영업시간 고르기: 시(00 ~ 23) · 분(10분 단위) 목록 두 개 — 칸 어디를 눌러도 목록이 뜨고 오전 · 오후가 없음 (12/1, 예전: 시계 그림을 눌러야 뜨던 type=time)
+const p2 = (n) => String(n).padStart(2, "0");
+function timePick(id, v, label) {
+  const [h, m] = v.split(":").map(Number), mm = Math.floor((m || 0) / 10) * 10;
+  const opts = (n, step, cur) => Array.from({ length: n }, (_, i) => i * step).map((x) => `<option${x === cur ? " selected" : ""}>${p2(x)}</option>`).join("");
+  return `<span class="time-pick" id="${id}"><select aria-label="${label} 시">${opts(24, 1, h || 0)}</select><b>:</b><select aria-label="${label} 분">${opts(6, 10, mm)}</select></span>`;
+}
+const timeVal = (id) => [...$(`#${id}`).querySelectorAll("select")].map((s) => s.value).join(":");
 // 영업시간 저장 → 영업일 기준 '오늘'이 바뀌면(자정 넘어 마감으로 바꿈 등) 그날로 다시 불러옴
 async function salesHours() {
-  const o = $("#salesOpen").value, c = $("#salesClose").value, d = sales.data;
-  if (!o || !c) return;
+  const o = timeVal("salesOpen"), c = timeVal("salesClose"), d = sales.data;
   try {
     const r = await sendJSON("/api/sales/hours", "PUT", { open: o, close: c });
     const was = sales.today;
@@ -1657,13 +1664,13 @@ async function salesHours() {
     sales.today = r.today;
     if (r.today !== was && d.date === was && await salesFlush()) loadSales(r.today, true);
   } catch (err) {
-    $("#salesOpen").value = d.open_time || "11:00"; $("#salesClose").value = d.close_time || "21:00";
+    $("#salesOpen").outerHTML = timePick("salesOpen", d.open_time || "11:00", "개점"); $("#salesClose").outerHTML = timePick("salesClose", d.close_time || "21:00", "마감");
     salesMsg(err.message);
   }
 }
 $("#salesCard").addEventListener("change", async (e) => {
   if (e.target.classList.contains("sales-in")) return salesLeave(e.target);
-  if (e.target.id === "salesOpen" || e.target.id === "salesClose") return salesHours();
+  if (e.target.closest(".time-pick")) return salesHours();
   if (e.target.id !== "salesDate") return;
   const day = e.target.value;
   if (!day || day === sales.data.date) return;
@@ -2500,14 +2507,32 @@ const COST_TARGETS = [20, 25, 30, 35, 40, 45, 50];   // 서버 account/store_cos
 // 기준을 고르면 서버(계정)에 저장 → 새 기준으로 다시 계산한 원가율로 다시 그림 (11/27 피드백)
 $("#costCard")?.addEventListener("change", async (e) => {
   if (e.target.id !== "costTarget") return;
-  const sel = e.target, before = costTarget;
-  sel.disabled = true;
-  try { renderCosts(await sendJSON("/api/store/target", "PUT", { target: +sel.value }), false); }
-  catch (err) { sel.value = before; sel.disabled = false; alert(err.message); }
+  const T = +e.target.value, before = lastCosts, n = ++targetSeq;
+  // 서버 답(3 ~ 4초)을 기다리지 않고 받아 둔 원가율로 바로 다시 그림 (12/1) → 답이 오면 '원가율 낮추는 방법'까지 새 기준으로 채움
+  if (before) {
+    renderCosts({ ...before, target_ratio_pct: T, menus: before.menus.map((m) => retarget(m, T)) }, false);
+    $("#costCard").classList.add("recalc");
+  }
+  try {
+    const r = await sendJSON("/api/store/target", "PUT", { target: T });
+    if (n === targetSeq) renderCosts(r, false);
+  } catch (err) {
+    if (n === targetSeq && before) renderCosts(before, false);
+    alert(err.message);
+  }
 });
+let lastCosts = null, targetSeq = 0;   // 마지막으로 그린 원가율 응답 · 기준을 연달아 바꿀 때 마지막 답만 그리기
+// 기준만 바뀐 메뉴 한 줄: 판정을 서버(store/receipts.py cost_report)와 같은 규칙으로 다시
+function retarget(m, T) {
+  const v = m.cost_ratio_pct, nx = m.next_ratio_pct ?? 0;
+  if (v == null) return m;
+  return { ...m, verdict: v >= T ? "높아요" : nx >= T ? "다음 주 높아져요" : "괜찮아요", high: m.high && (v >= T || nx >= T) };
+}
 
 function renderCosts(r, withChange) {
   const T = costTarget = r.target_ratio_pct;
+  lastCosts = r;
+  $("#costCard").classList.remove("recalc");
   const pick = SIGNED_IN
     ? `<select id="costTarget" class="cost-target" aria-label="원가율 기준">${COST_TARGETS.map((t) => `<option value="${t}"${t === T ? " selected" : ""}>${t}%</option>`).join("")}</select>`
     : `<b>${T}%</b>`;

@@ -1653,13 +1653,6 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
 .score-tabs button:hover { color: var(--ink); }
 .score-tabs button.active { background: var(--surface); color: var(--primary); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .score-tabs button:focus-visible { outline: 2px solid var(--primary); }
-.score-more { display: inline-flex; align-items: center; gap: 2px; flex: none; margin-left: auto; padding: 6px 4px; border: 0; background: none;
-  color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.score-tabs + .score-more { margin-left: 0; }   /* 탭 바로 옆에 접기 */
-.score-more:hover { color: var(--primary); }
-.score-more svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
-.score-more[aria-expanded="true"] svg { transform: rotate(180deg); }
-.score-more:focus-visible { outline: 2px solid var(--primary); border-radius: 6px; }
 .score-detail { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--outline-variant); }
 /* 묶음 카드 3개 나란히: 위 색 선(초록 · 주황 · 회색) + 큰 묶음 이름 · 개수 · 기준, 아래 재료 목록 (머리를 누르면 접기 · 펼치기) */
 .score-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }

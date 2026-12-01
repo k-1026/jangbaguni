@@ -3376,7 +3376,7 @@ $("#martAll").onclick = () => {
 const SCORE_KINDS = ["야채", "과일", "육류", "수산물"];   // 탭 순서 (그 밖의 종류가 오면 뒤에 붙임)
 const SCORE_MIN = 3;
 const NO_DIR = "수산물";   // 12/1: 수산물 공식은 오를지 · 내릴지가 '그대로' 찍기보다 나을 게 없어 방향 정답률을 안 보여 줌 (범위 적중만)
-let score = null, scoreKind = "전체", scoreOpen = true;   // 처음엔 펼친 채로, 다 본 뒤 접기
+let score = null, scoreKind = "전체";   // 12/1: 접기 버튼 없앰 → 품목 묶음은 늘 보임
 const scoreHits = (s) => Math.round((s.up_down_n * s.up_down_hit_pct) / 100);
 const scoreTier = (p) => (p >= 70 ? "good" : p >= 50 ? "mid" : "low");   // 사장님이 이 품목 예측을 얼마나 믿어도 되는지
 // 묶는 선 옆에 (기준): 계산된 예측률과 헷갈리지 않게 (11/30 피드백)
@@ -3429,8 +3429,8 @@ function renderScore() {
   if (!a?.n) { $("#scoreCard").innerHTML = `<p class="muted">아직 채점한 예측이 없어요. 예측하고 7일이 지나면 채점해요.</p>`; return; }
   const kinds = scoreKinds();
   if (scoreKind !== "전체" && !kinds.includes(scoreKind)) scoreKind = "전체";
-  const s = scoreOpen && scoreKind !== "전체" ? score.kinds[scoreKind] : withoutNoDir(a);   // 큰 숫자 = 고른 탭의 예측률
-  const label = scoreOpen && scoreKind !== "전체" ? scoreKind : "전체";
+  const s = scoreKind !== "전체" ? score.kinds[scoreKind] : withoutNoDir(a);   // 큰 숫자 = 고른 탭의 예측률
+  const label = scoreKind !== "전체" ? scoreKind : "전체";
   const t = scoreTest(label);
   // 큰 숫자: 시험 성적이 있으면 그것(건수가 많아 안정), 없으면(육류 · 수산물) 실전 숫자
   // 12/1 시안 A: 숫자 + "10번 중 N번" 한 문장만. 찍기 값은 숫자에 마우스를 올릴 때만, 기준 폭 · (확정) 같은 말은 뺌
@@ -3447,12 +3447,10 @@ function renderScore() {
         ${label === NO_DIR ? "" : `<div class="score-num"><span>${name("오를지 · 내릴지")}</span><p><b title="그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}">${pctOr(big.ud)}</b>
           <small title="오를지 내릴지 맞힌 횟수">10번 중 ${ten(big.ud)}번 적중</small></p></div>`}
       </div>
-      ${scoreOpen ? `<div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
-        `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>` : ""}
-      <button type="button" class="score-more" data-smore aria-expanded="${scoreOpen}" aria-controls="scoreDetail">${scoreOpen ? "접기" : "상세보기"}
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
+        `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>
     </div>
-    ${scoreOpen ? scoreDetail() : ""}`;
+    ${scoreDetail()}`;
 }
 async function loadScore() {
   try { score = await getJSON("/api/forecast-score"); }
@@ -3460,7 +3458,6 @@ async function loadScore() {
   renderScore();
 }
 $("#scoreCard").onclick = (e) => {
-  if (e.target.closest("[data-smore]")) { scoreOpen = !scoreOpen; renderScore(); return $("#scoreCard [data-smore]").focus(); }
   const k = e.target.closest("[data-skind]");
   if (k) { scoreKind = k.dataset.skind; renderScore(); $(`#scoreCard [data-skind="${CSS.escape(scoreKind)}"]`)?.focus(); }   // 다시 그려도 누른 탭에 그대로
   const f = e.target.closest("[data-sfold]");

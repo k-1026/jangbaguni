@@ -155,6 +155,26 @@ button { font: inherit; cursor: pointer; }
 .search-hit small { flex: none; color: var(--muted); font-size: 12px; }
 .search-hit mark { background: none; color: var(--accent); font-weight: 700; }
 .search-empty { margin: 0; padding: 12px 8px; color: var(--muted); font-size: 14px; }
+/* 검색 목록의 대형마트 묶음: 머리 오른쪽 '더 보기', 줄마다 이름 + 규격 · 최저가 */
+.search-list { width: 400px; }
+/* 묶음 머리: 연한 색 띠 (재료 시세는 초록, 대형마트는 파랑) — 목록 줄과 섞이지 않고 묶음이 바뀌는 곳이 바로 보이게 */
+.search-group { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 6px 0 4px; padding: 8px 10px; border-radius: 8px;
+  font-size: 13px; color: var(--on-primary-container); background: var(--primary-container); }
+.search-group:first-child { margin-top: 0; }
+.search-group.g-mart { color: #1D4FA8; background: #E8F0FD; }
+.search-group.g-mart .search-more { color: #1D4FA8; }
+.search-more { font-size: 12px; font-weight: 500; color: var(--primary); text-decoration: none; white-space: nowrap; }
+.search-more:hover { text-decoration: underline; }
+.mart-hit { align-items: center; }
+.mart-hit .nm { min-width: 0; }
+.mart-hit .nm em { display: block; font-style: normal; font-size: 12px; color: var(--muted); }
+.mart-hit .pr { flex: none; text-align: right; }
+.mart-hit .pr b { display: block; font-size: 14px; color: var(--on-primary-container); }
+.mart-hit .pr small { font-size: 11.5px; }
+/* 위 검색창에서 넘어온 검색어로 거른 대형마트 칸 */
+.mart-q { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+.mart-q b { color: var(--ink); }
+.mart-q button { padding: 5px 12px; border: 1px solid var(--outline); border-radius: 999px; background: var(--surface); font: inherit; font-size: 13px; cursor: pointer; }
 @media (max-width: 520px) { .search input { padding: 0 44px 0 14px; font-size: 14px; } }
 
 /* 첫 화면: 연한 회녹색 바탕(#DDE3D6), 두 칸

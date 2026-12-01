@@ -788,22 +788,29 @@ function fitSliderHeight() {
 }
 setInterval(() => { if (!document.hidden) fitSliderHeight(); }, 350);   // shortcut: 주기적으로 재는 방식, 매우 무거워지면 ResizeObserver 로 바꾸기
 
-// 폰: 대형마트 카드를 누르면 그 카드 하나가 판매처별 가격까지 넣어 창으로 뜀 (X 버튼 · 바깥 누르기 · Esc 로 닫음). 최저가 바로가기 버튼은 그대로 링크로 열림
-// 안드로이드 앱은 자기 쪽(appnav.js)이 띄우므로 여기서는 빠짐 (창이 두 번 뜨지 않게)
+// 대형마트 품목 하나를 판매처별 가격까지 넣어 창으로 띄움 (X 버튼 · 바깥 누르기 · Esc 로 닫음)
+// 폰에서 대형마트 카드를 누를 때와 위 검색창에서 대형마트 품목을 고를 때 같이 씀
 function closeMartModal() { document.querySelector(".mart-modal")?.remove(); document.removeEventListener("keydown", martModalKey); }
 function martModalKey(e) { if (e.key === "Escape") closeMartModal(); }
-document.addEventListener("click", (e) => {
-  const card = e.target.closest("#martGrid .mart-item");
-  if (!card || !IS_PHONE() || navigator.userAgent.includes("SalpiApp") || document.getElementById("appNav") || e.target.closest(".mart-shop")) return;
+function openMartPopup(x) {
+  if (!x) return;
   closeMartModal();
-  const rows = card.querySelector(".mart-chains ul")?.outerHTML || "";
+  const rows = x.chains.length > 1 ? `<h4>판매처별 가격</h4><ul>${x.chains.map((c) => `<li${c.price === x.low ? ' class="mart-min"' : ""}><span>${esc(c.chain)}</span><b>${won(c.price)}</b></li>`).join("")}</ul>` : "";
   const m = document.createElement("div");
   m.className = "mart-modal";
-  m.innerHTML = `<div class="box" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <h3>${card.querySelector("h3").innerHTML}</h3>${card.querySelector(".mart-low").outerHTML}${card.querySelector(".mart-shop-row")?.outerHTML || ""}${rows ? `<h4>판매처별 가격</h4>${rows}` : ""}</div>`;
+  m.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${esc(x.name)} 대형마트 판매가"><button type="button" class="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h3>${martName(x.name)}</h3><p class="mart-low"><b>${won(x.low)}</b></p>${martShop(x.shop)}${rows}</div>`;
   m.addEventListener("click", (ev) => { if (ev.target === m || ev.target.closest(".x")) closeMartModal(); });
   document.addEventListener("keydown", martModalKey);
   document.body.appendChild(m);
+  m.querySelector(".x").focus();
+}
+// 폰: 대형마트 카드를 누르면 그 카드 품목이 창으로 뜸. 최저가 바로가기 버튼은 그대로 몰로 감
+// 안드로이드 앱은 자기 쪽(appnav.js)이 띄우므로 여기서는 빠짐 (창이 두 번 뜨지 않게)
+document.addEventListener("click", (e) => {
+  const card = e.target.closest("#martGrid .mart-item");
+  if (!card || !IS_PHONE() || navigator.userAgent.includes("SalpiApp") || document.getElementById("appNav") || e.target.closest(".mart-shop")) return;
+  openMartPopup(martItems().find((x) => x.name === card.querySelector("h3").title));
 });
 
 // ---------------------------------------------------------------
@@ -3451,6 +3458,14 @@ function skyIcon(s) {
 // ---------------------------------------------------------------
 const MART_FIRST = 12;   // 처음에 보여 줄 카드 수 (더보기마다 12개씩 더)
 let mart = null, martCat = "전체", martPage = 1;
+let martQ = "";   // 위 검색창의 '대형마트 판매가에서 더 보기'로 들어온 검색어 (첫 화면 대형마트 칸을 이 말로 거름)
+let martReq = null;
+const martItems = () => (Array.isArray(mart?.items) ? mart.items : []);
+// 대형마트 판매가는 한 번만 받음 (첫 화면 칸과 위 검색창이 같이 씀). 실패하면 다음에 다시 시도
+function ensureMart() {
+  martReq ||= getJSON("/api/mart").then((d) => (mart = d)).catch((e) => { martReq = null; throw e; });
+  return martReq;
+}
 
 const martChange = (v) => (v == null ? "" : v > 0
   ? `<span class="mart-chg mart-up">2주 전보다 ▲${v.toFixed(1)}%</span>`
@@ -3486,12 +3501,16 @@ function martCard(x) {
 
 function renderMart() {
   // 가나다 순 (카드에 오름 · 내림 표시가 없어 예전 '오른 재료 먼저' 순서는 뒤죽박죽으로 보였음 → 찾기 쉽게 이름 순)
-  const list = mart.items.filter((x) => martCat === "전체" || x.category === martCat).sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  const list = mart.items.filter((x) => (martCat === "전체" || x.category === martCat) && (!martQ || searchMatch(x.name, martQ))).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   $("#martFilter").innerHTML = ["전체", ...mart.categories].map((c) =>
     `<button type="button" data-cat="${esc(c)}" class="${c === martCat ? "active" : ""}" aria-pressed="${c === martCat}">${esc(c)}</button>`).join("");
-  const pages = Math.ceil(list.length / MART_FIRST);
+  // 위 검색창에서 넘어온 검색어: 결과를 한 번에 다 보여 주고, 지우는 버튼
+  $("#martQ")?.remove();
+  if (martQ) $("#martGrid").insertAdjacentHTML("beforebegin", `<p class="mart-q" id="martQ">'${esc(martQ)}' 검색 결과 <b>${list.length}개</b>
+    <button type="button" id="martQClear">전체 보기</button></p>`);
+  const pages = martQ ? 1 : Math.ceil(list.length / MART_FIRST);
   martPage = Math.min(martPage, pages || 1);
-  $("#martGrid").innerHTML = list.length ? list.slice(0, martPage * MART_FIRST).map(martCard).join("")
+  $("#martGrid").innerHTML = list.length ? (martQ ? list : list.slice(0, martPage * MART_FIRST)).map(martCard).join("")
     : `<p class="muted">이 종류는 이번 조사에 없어요</p>`;
   // 12개씩 더 보기: "더보기 지금 몇 번째 | 모두 몇 번" (끝까지 보면 처음으로 접기)
   const btn = $("#martAll");
@@ -3513,11 +3532,14 @@ new ResizeObserver(() => fitMartNames()).observe($("#martGrid"));   // 화면 �
 document.fonts?.ready.then(fitMartNames);                            // 글꼴을 다 받은 뒤 다시 재기
 
 async function loadMart() {
-  try { mart = await getJSON("/api/mart"); }
+  try { await ensureMart(); }
   catch (e) { $("#martBasis").textContent = ""; $("#martGrid").innerHTML = `<p class="muted">${loadFail("대형마트 판매가", e)}</p>`; return; }
-  $("#martBasis").textContent = "한국소비자원 참가격";
+  $("#martBasis").textContent = "한국소비자원 참가격, 맨 위 검색창에서 품목 이름으로 찾을 수 있어요";   // 검색창은 하나 (대형마트 칸에 따로 두지 않음)
   renderMart();
 }
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#martQClear")) { martQ = ""; martPage = 1; renderMart(); }
+});
 $("#martFilter").onclick = (e) => {
   const b = e.target.closest("[data-cat]");
   if (b) { martCat = b.dataset.cat; martPage = 1; renderMart(); }
@@ -3980,22 +4002,42 @@ const SEARCH_WORDS = {
   "명태": "동태 생태", "새우": "흰다리",
 };
 
+// 같은 재료를 부르는 다른 말: 하나로 치면 나머지로도 찾음 (시세는 '계란', 대형마트는 '달걀'처럼 이름이 달라서)
+const SAME_WORDS = [["소고기", "쇠고기", "한우"], ["계란", "달걀"], ["돼지고기", "돼지", "돈육"], ["명태", "동태", "생태"], ["닭고기", "생닭"]];
+function searchKeys(word) {
+  const key = squash(word), out = new Set([key]);
+  for (const g of SAME_WORDS) for (const a of g) if (key.includes(a)) for (const b of g) out.add(key.replace(a, b));
+  return [...out];
+}
+// 초성 검색: 'ㄱㅊㅈ' → 고추장. 친 글자가 모두 초성일 때만 초성끼리 견줌
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const toCho = (t) => [...t].map((c) => { const n = c.charCodeAt(0) - 0xAC00; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : c; }).join("");
+const isCho = (key) => key && [...key].every((c) => CHO.includes(c));
+function searchMatch(name, word) {
+  const n = squash(name), keys = searchKeys(word);
+  return isCho(keys[0]) ? toCho(n).includes(keys[0]) : keys.some((k) => k && n.includes(k));
+}
+// 이름이 검색어로 시작하는 것 먼저, 그다음 가나다 ('두부' → 두부가 국산콩두부보다 먼저)
+const startsFirst = (word) => { const k = squash(word); return (a, b) => (squash(b.name).startsWith(k) - squash(a.name).startsWith(k)) || a.name.localeCompare(b.name, "ko"); };
+
 function findAll(word) {
   const key = squash(word);
   const items = [
-    ...overview.filter((r) => squash(r.item).includes(key))
+    ...overview.filter((r) => searchMatch(r.item, word))
       .map((r) => ({ name: r.item, note: r.wholesale_kg ? `${kindOf(r)}, 도매 kg당 ${won(r.wholesale_kg)}` : kindOf(r) })),
-    ...extraList().filter((r) => r.price && squash(`${r.item} ${SEARCH_WORDS[r.item] || ""}`).includes(key))
+    ...extraList().filter((r) => r.price && searchMatch(`${r.item} ${SEARCH_WORDS[r.item] || ""}`, word))
       .map((r) => ({ name: r.item, note: `${r.group}, ${basisName(r)} ${won(r.price)}/${r.unit}` })),
-  ];
+  ].sort(startsFirst(word));
+  const marts = martItems().filter((x) => searchMatch(x.name, word)).sort(startsFirst(word));
   const seen = new Set();
   const goods = Object.values(shop).flat().filter((g) => {
     if (seen.has(g.url) || !squash(g.name).includes(key)) return false;
     seen.add(g.url);
     return true;
   }).map((g) => ({ name: g.name, note: won(g.sale_price), url: g.url }));
-  return { items, goods };
+  return { items, marts, goods };
 }
+const MART_IN_SEARCH = 5;   // 검색 목록에 보여 줄 대형마트 품목 수 (더 있으면 '대형마트 판매가에서 더 보기')
 
 // 검색창 하나를 연결: 위쪽 메뉴 검색창과 첫 화면 검색창이 같은 결과를 보여 줌
 function setupSearch(searchInput, searchList, idp) {
@@ -4012,16 +4054,27 @@ function setupSearch(searchInput, searchList, idp) {
   function renderSearch() {
     const word = searchInput.value.trim();
     if (!squash(word)) { closeSearch(); return; }
-    const { items, goods } = findAll(word);
-    searchHits = [...items, ...goods];
+    if (!mart) ensureMart().then(() => { if (!searchList.hidden) renderSearch(); }).catch(() => {});   // 대형마트 자료가 아직이면 받아 온 뒤 다시 그림
+    const { items, marts, goods } = findAll(word);
+    const martShown = marts.slice(0, MART_IN_SEARCH);
+    searchHits = [...items, ...martShown, ...goods];
     searchActive = -1;
     searchInput.removeAttribute("aria-activedescendant");
     const hit = (h, i) => `<a class="search-hit" id="${idp}${i}" role="option" aria-selected="false" href="${h.url ? esc(h.url) : `/?item=${encodeURIComponent(h.name)}`}"
       ${h.url ? 'target="_blank" rel="noopener"' : ""}><span>${markHit(h.name, word)}</span><small>${esc(h.note)}</small></a>`;
+    // 대형마트 줄: 이름 + 규격(작게), 오른쪽에 최저가 · 최저 판매처. 누르면 판매처별 가격 창
+    const martHit = (x, i) => {
+      const m = x.name.match(/^(.+?)\s*(\(.*\))$/);
+      return `<a class="search-hit mart-hit" id="${idp}${i}" role="option" aria-selected="false" href="#" data-mart="${esc(x.name)}">
+        <span class="nm">${markHit(m ? m[1] : x.name, word)}${m ? `<em>${esc(m[2])}</em>` : ""}</span>
+        <span class="pr"><b>${won(x.low)}</b>${x.low_chain ? `<small>최저 ${esc(x.low_chain)}</small>` : ""}</span></a>`;
+    };
+    const more = marts.length > MART_IN_SEARCH ? `<a class="search-more" href="/#mart" data-mart-more="${esc(word)}">대형마트 판매가에서 더 보기 ›</a>` : "";
     searchList.innerHTML = searchHits.length
       ? (items.length ? `<p class="search-group">재료 시세 ${items.length}개</p>${items.map((h, i) => hit(h, i)).join("")}` : "")
-        + (goods.length ? `<p class="search-group">식봄 상품 ${goods.length}개</p>${goods.map((h, i) => hit(h, items.length + i)).join("")}` : "")
-      : `<p class="search-empty">${overview.length ? `'${esc(word)}'이(가) 들어간 재료나 상품이 없어요` : "시세를 불러오는 중이에요"}</p>`;
+        + (martShown.length ? `<p class="search-group g-mart"><span>대형마트 판매가 ${marts.length}개</span>${more}</p>${martShown.map((x, i) => martHit(x, items.length + i)).join("")}` : "")
+        + (goods.length ? `<p class="search-group">식봄 상품 ${goods.length}개</p>${goods.map((h, i) => hit(h, items.length + martShown.length + i)).join("")}` : "")
+      : `<p class="search-empty">${overview.length ? `'${esc(word)}'이(가) 들어간 재료나 대형마트 품목이 없어요` : "시세를 불러오는 중이에요"}</p>`;
     searchList.hidden = false;
     searchInput.setAttribute("aria-expanded", "true");
   }
@@ -4057,16 +4110,28 @@ function setupSearch(searchInput, searchList, idp) {
       $(`#${idp}${Math.max(searchActive, 0)}`).click();
     }
   });
-  searchList.addEventListener("click", (e) => { if (e.target.closest(".search-hit")) closeSearch(); });
+  searchList.addEventListener("click", (e) => {
+    const m = e.target.closest("[data-mart]"), more = e.target.closest("[data-mart-more]");
+    if (m) { e.preventDefault(); openMartPopup(martItems().find((x) => x.name === m.dataset.mart)); }
+    // 첫 화면이면 그 자리에서 대형마트 칸을 검색어로 거르고, 다른 화면이면 첫 화면으로 가서 거름
+    if (more && !ITEM && !document.body.classList.contains("store-view")) {
+      e.preventDefault();
+      martQ = more.dataset.martMore; martCat = "전체"; martPage = 1;
+      renderMart();
+      $("#mart").scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (more) more.href = `/?mq=${encodeURIComponent(more.dataset.martMore)}#mart`;
+    if (m || more || e.target.closest(".search-hit")) closeSearch();
+  });
   document.addEventListener("click", (e) => { if (!box.contains(e.target)) closeSearch(); });
   document.addEventListener("focusin", (e) => { if (!box.contains(e.target)) closeSearch(); });
   return { goFirst };
 }
 
 const topSearch = setupSearch($("#searchInput"), $("#searchList"), "hit");
+martQ = new URLSearchParams(location.search).get("mq") || "";   // 다른 화면에서 '대형마트 판매가에서 더 보기'로 넘어온 검색어
 // 휴대폰은 검색창이 좁아서 안내 글자가 '어떤 식…'으로 잘림 → 짧은 문구로
 const narrowSearch = matchMedia("(max-width: 520px)");
-const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "검색" : "어떤 식재료를 찾으세요?"; };
+const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "검색" : "재료나 대형마트 품목 검색"; };
 searchHint(); narrowSearch.addEventListener("change", searchHint);
 $("#searchBtn").addEventListener("click", topSearch.goFirst);
 

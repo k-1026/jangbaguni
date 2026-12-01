@@ -92,7 +92,8 @@ const kindOf = (r) => r.kind || "야채";
 // 시세보드 재료 설정 (마이페이지 › 시세보드 설정): 분류(야채 · 과일 · 수산물 · 육류)마다 보고 싶은 재료만 고름. 안 고른 분류 · 고른 게 하나도 없는 분류는 전부 보임 (이 기기에 기억)
 const BOARD_PICK_KEY = "salpi_board_items";
 const boardPick = () => { try { return JSON.parse(localStorage.getItem(BOARD_PICK_KEY) || "{}") || {}; } catch (e) { return {}; } };
-const pickRows = (kind, rows) => { const p = boardPick()[kind]; const got = p?.length ? rows.filter((r) => p.includes(r.item)) : rows; return got.length ? got : rows; };
+// 로그아웃 상태에서는 고른 재료와 상관없이 전부 보여 줌 (고른 재료는 이 기기에 남아 있어 로그인하면 다시 적용)
+const pickRows = (kind, rows) => { const p = SIGNED_IN ? boardPick()[kind] : null; const got = p?.length ? rows.filter((r) => p.includes(r.item)) : rows; return got.length ? got : rows; };
 const produceRows = (kind = boardTab) => pickRows(kind, overview.filter((r) => kindOf(r) === kind && r.wholesale_kg && (r.history || []).length >= 8));
 let vegBasis = "";          // 농산물 탭의 기준 문구 (다른 탭에 갔다 돌아올 때 되돌림)
 const charts = {};          // 슬라이드별 차트 (보이는 슬라이드만 그림)
@@ -212,10 +213,12 @@ window.salpiKakaoDone = async (idToken, accessToken, err) => {
   const next = encodeURIComponent(LOGIN_NEXT);
   if (err === "cancel") return;          // 사장님이 취소
   if (err === "web") return kakaoWeb();   // 앱에 카카오 키가 없음 → 웹 로그인으로
+  document.querySelectorAll("#loginKakao, #suKakao").forEach((b) => { b.disabled = true; b.textContent = "로그인하는 중이에요…"; });   // 서버 답을 기다리는 동안 멈춘 것처럼 보이지 않게
   try {
     if (err) throw new Error(err);
-    const s = await authCall("/api/auth/kakao/native", { body: { id_token: idToken, access_token: accessToken } });
-    location.assign(`/?page=oauth&next=${next}#access_token=${encodeURIComponent(s.access_token)}&refresh_token=${encodeURIComponent(s.refresh_token)}&expires_at=${s.expires_at || ""}`);
+    // 서버 답에 사장님 · 가게 정보(user)까지 들어 있어 내 정보를 한 번 더 묻지 않음 → 중간 화면 없이 바로 메인으로
+    const r = await authCall("/api/auth/kakao/native", { body: { id_token: idToken, access_token: accessToken } });
+    kakaoSignedIn({ ...r, expires_at: Number(r.expires_at) || Math.floor(Date.now() / 1000) + 3600 });
   } catch (e) { location.replace(`/?page=login&next=${next}&err=${encodeURIComponent(e.message)}`); }
 };
 // 이미 로그인한 사장님이 마이페이지 '카카오로 연결'(카카오톡 메시지 동의)로 돌아올 때도 여기를 지나야 카카오 표가 저장됨 (11/18 고침)
@@ -233,10 +236,14 @@ if (!ITEM && PAGE === "oauth") (async () => {
     catch (e) { linkErr = e.message; }
   } else linkErr = "카카오가 메시지 권한 표를 보내 주지 않았어요 ('카카오톡 메시지 전송' 동의를 확인해 주세요)";
   try { if (sessionStorage.getItem("salpi_kakao_link")) { sessionStorage.removeItem("salpi_kakao_link"); if (linkErr) sessionStorage.setItem("salpi_kakao_err", linkErr); } } catch (e) {}
+  kakaoSignedIn(s);
+})();
+// 카카오 로그인 마무리 (웹 · 앱 같이): 가게가 있으면 로그인, 처음이면 가게 정보만 받는 가입 화면으로
+function kakaoSignedIn(s) {
   if (s.user.store_id) { saveLogin(sessionToLogin(s), true); return location.replace(LOGIN_NEXT); }
   try { sessionStorage.setItem(OAUTH_KEY, JSON.stringify(s)); } catch (e) {}
   location.replace(`/?page=signup&kakao=1&next=${encodeURIComponent(LOGIN_NEXT)}`);
-})();
+}
 
 // 로그인 · 회원가입 카드에서 같이 쓰는 것: 안내 한 줄, 비밀번호 보기 눈 버튼, 아직 연결 전인 버튼(data-soon)
 function authMsg(box) {
@@ -472,7 +479,7 @@ const midPrice = (base, exp) => (base ? Math.round((base * (1 + (exp || 0) / 100
 const fcWhen = (f) => (f?.week_change_pct != null ? "다음 주 평균" : "7일 뒤");
 // 예측 한마디: 그래프 예측선과 같은 '오늘 값 → 다음 주' 기준으로 오를 / 내릴 / 비슷 (2% 기준)
 // 서버 direction(이번 주 평균 → 다음 주 평균, 채점 기준)을 그대로 쓰면 오늘 값이 튄 날 선은 내려가는데 '오를'이라 말함
-// 채점 기준과 다른 점은 재료 페이지 '주간 평균 정답률' 이름 · '평소보다 오르거나 내릴 이유' 한 줄로 밝힘
+// 채점 기준과 다른 점은 재료 페이지 '방향 정답률' 이름 · '평소보다 오르거나 내릴 이유' 한 줄로 밝힘
 function verdict(f) {
   const e = f?.expected_change_pct ?? 0;
   if (e >= 2) return { kind: "up", text: "다음 주 시세가 오를 것 같아요" };
@@ -959,15 +966,18 @@ function drawOverviewChart(canvas, bars) {
   // 이웃한 이름끼리 겹치지 않는 글자 크기: 막대 한 칸 너비 ÷ (가장 긴 이웃 두 이름의 평균 글자 수 + 띄움 0.5자)
   const longestPair = Math.max(1, ...rows.slice(1).map((r, i) => (r.name.length + rows[i].name.length) / 2));
   const labelSize = (c) => Math.max(9, Math.min(14, Math.floor((c.chart.width - 48) / rows.length / (longestPair + 0.5))));
+  // 시세보드 설정으로 재료를 적게 고르면 막대가 너무 굵어짐 → 10개일 때 막대 굵기까지만 (기본 barPercentage 0.9 × categoryPercentage 0.8)
+  const maxBar = (w) => Math.max(1, ((w - 48) / 10) * 0.9 * 0.8);
   return new Chart(canvas.getContext("2d"), {
     type: "bar",
     data: {
       labels: rows.map((r) => r.name),
-      datasets: [{ data: rows.map((r) => r.value), borderRadius: 4,
+      datasets: [{ data: rows.map((r) => r.value), borderRadius: 4, maxBarThickness: maxBar(canvas.parentNode.clientWidth),
         backgroundColor: rows.map((r) => (r.value >= 0 ? "#E2453C" : "#1E9E7A")) }],
     },
     options: {
       maintainAspectRatio: false,
+      onResize: (c, size) => { c.data.datasets[0].maxBarThickness = maxBar(size.width); },
       plugins: { legend: { display: false },
         tooltip: { callbacks: { label: (c) => rows[c.dataIndex].tip } } },
       scales: {
@@ -998,7 +1008,9 @@ const overlayPlugin = {
     (opts.holidays || []).forEach(({ i, name }) => {
       const px = x.getPixelForValue(i);
       ctx.beginPath(); ctx.moveTo(px, a.top + 9); ctx.lineTo(px, a.bottom); ctx.stroke();
-      ctx.fillText(name, px + 3, a.top + 20);
+      const left = px + 3 + ctx.measureText(name).width > a.right;   // 오른쪽 끝(예측 구간)에서는 글자가 잘려서 점선 왼쪽에 씀
+      ctx.textAlign = left ? "right" : "left";
+      ctx.fillText(name, px + (left ? -3 : 3), a.top + 20);
     });
     ctx.restore();
   },
@@ -1009,6 +1021,7 @@ function drawItemChart(canvas, d, label = "도매 kg당", produce = true) {
   const h = !produce ? d.history || [] : (d.history || []).map((r) => ({ ...r, events: [],
     holiday: r.holiday && /설|추석/.test(r.holiday) ? r.holiday : null }));
   const f = d.forecast;
+  const hols = h.map((r, i) => (r.holiday ? { i, name: r.holiday } : null)).filter(Boolean);
   const labels = h.map((r) => mmdd(r.date));
   const price = h.map((r) => r.kg_price);
   const fcLine = h.map(() => null), lo = h.map(() => null), hi = h.map(() => null);
@@ -1017,7 +1030,10 @@ function drawItemChart(canvas, d, label = "도매 kg당", produce = true) {
     fcLine[h.length - 1] = lo[h.length - 1] = hi[h.length - 1] = base;
     const start = new Date(h.at(-1).date);
     for (let k = 1; k <= 7; k++) {
-      labels.push(mmdd(new Date(start.getTime() + k * 864e5).toISOString().slice(0, 10)));
+      const day = new Date(start.getTime() + k * 864e5).toISOString().slice(0, 10);
+      const hol = (f.holidays || []).find((x) => x.date === day);   // 예측 구간(앞으로 7일) 공휴일
+      if (hol && (!produce || /설|추석/.test(hol.name))) hols.push({ i: labels.length, name: hol.name });   // 야채 · 과일은 설 · 추석만
+      labels.push(mmdd(day));
       price.push(null);
       fcLine.push(k === 7 ? base * (1 + f.expected_change_pct / 100) : null);
       lo.push(k === 7 ? f.expected_kg_price_range[0] : null);
@@ -1026,7 +1042,6 @@ function drawItemChart(canvas, d, label = "도매 kg당", produce = true) {
   }
   const rain = labels.map((_, i) => h[i]?.rain_mm ?? null);
   const eventCounts = labels.map((_, i) => h[i]?.events.length ?? 0);
-  const hols = h.map((r, i) => (r.holiday ? { i, name: r.holiday } : null)).filter(Boolean);
   const ctx = canvas.getContext("2d");
   const grad = ctx.createLinearGradient(0, 0, 0, 260);
   grad.addColorStop(0, "rgba(91, 194, 54, 0.30)");
@@ -1057,7 +1072,9 @@ function drawItemChart(canvas, d, label = "도매 kg당", produce = true) {
             label: (c) => c.dataset.label === "강수량(mm)" ? ` 비 ${c.raw}mm` : ` ${c.dataset.label} ${won(c.raw)}`,
             afterBody: (items) => {
               const r = h[items[0].dataIndex];
-              if (!r) return f && !f.error && f.week_change_pct == null ? [`${fcWhen(f)} ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 안팎`] : [];
+              const fh = hols.find((x) => x.i === items[0].dataIndex);
+              if (!r) return [...(f && !f.error && f.week_change_pct == null ? [`${fcWhen(f)} ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 안팎`] : []),
+                              ...(fh ? [`${produce ? "명절" : "공휴일"}: ${fh.name}`] : [])];
               const out = [];
               if (r.max_temp != null) out.push(`기온 ${r.min_temp}~${r.max_temp}℃`);
               if (r.holiday) out.push(`${produce ? "명절" : "공휴일"}: ${r.holiday}`);
@@ -1114,8 +1131,8 @@ async function itemScoreLine(name) {
   if (!s || !box || s.kind === NO_DIR) return;
   const p = s.up_down_hit_pct, few = !(s.up_down_n >= SCORE_MIN);
   const text = few ? "정확한 예측을 위한 횟수가 부족해요"
-    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}주간 평균 정답률 ${p}%`
-    : `<b>주간 평균 정답률 ${p}%</b>${SEP}오를지 내릴지 ${s.up_down_n}번 중 ${scoreHits(s)}번`;
+    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}방향 정답률 ${p}%`
+    : `<b>방향 정답률 ${p}%</b>${SEP}오를지 내릴지 ${s.up_down_n}번 중 ${scoreHits(s)}번`;
   box.insertAdjacentHTML("beforeend", `<p class="item-score${few || p < 50 ? " muted" : ""}">${text}</p>`);
 }
 
@@ -3400,7 +3417,7 @@ const SCORE_KINDS = ["야채", "과일", "육류", "수산물"];   // 탭 순서
 const SCORE_MIN = 3;
 const NO_DIR = "수산물";   // 12/1: 수산물 공식은 오를지 · 내릴지가 '그대로' 찍기보다 나을 게 없어 방향 정답률을 안 보여 줌 (범위 적중만)
 let score = null, scoreKind = "전체";   // 12/1: 접기 버튼 없앰 → 품목 묶음은 늘 보임
-let scoreBasis = "range";   // 12/1: 아래 재료 칸을 나누는 기준 — 위 숫자 칸(가격 범위 / 가격 등락)을 눌러 고름
+let scoreBasis = "range";   // 12/1: 아래 재료 칸을 나누는 기준 — 위 숫자 칸(범위 적중률 / 방향 정답률)을 눌러 고름
 const scoreHits = (s) => Math.round((s.up_down_n * s.up_down_hit_pct) / 100);
 const scoreTier = (p) => (p >= 70 ? "good" : p >= 50 ? "mid" : "low");   // 사장님이 이 품목 예측을 얼마나 믿어도 되는지
 // 카드 아래 작은 줄: "(기준)" 대신 말로 풀어 계산된 예측률과 헷갈리지 않게 (12/1)
@@ -3409,8 +3426,8 @@ const scoreKinds = () => [...SCORE_KINDS, ...Object.keys(score.kinds).filter((k)
 const scoreFold = new Set(["good", "mid", "low"]);   // 재료 목록을 접은 묶음 — 처음엔 카드만 보이고 누르면 재료 이름
 // 펼치면: 묶음 카드 3개 나란히 (위 = 큰 묶음 이름 · 개수 · 기준, 누르면 그 아래 재료 목록 접기 · 펼치기)
 function scoreDetail(basis) {
-  const rng = basis === "range", P = rng ? "in_range_pct" : "up_down_hit_pct", N = rng ? "range_n" : "up_down_n", word = rng ? "가격 범위" : "가격 등락";
-  // 수산물은 가격 범위로만 채점 (등락 기준일 땐 뺌)
+  const rng = basis === "range", P = rng ? "in_range_pct" : "up_down_hit_pct", N = rng ? "range_n" : "up_down_n", word = rng ? "범위 적중률" : "방향 정답률";
+  // 수산물은 범위 적중률로만 채점 (등락 기준일 땐 뺌)
   const shown = Object.entries(score.items).filter(([, v]) => (scoreKind === "전체" || v.kind === scoreKind) && (rng || v.kind !== NO_DIR) && v[N] >= SCORE_MIN)
     .sort((a, b) => b[1][P] - a[1][P] || b[1][N] - a[1][N] || a[0].localeCompare(b[0], "ko"));
   const cards = SCORE_GROUPS.map(([tier, name, range]) => {
@@ -3472,9 +3489,9 @@ function renderScore() {
         <span>${name}</span><p><b title="${tip}">${pctOr(pct)}</b><small>10번 중 ${ten(pct)}번 적중</small></p></button>`;
   $("#scoreCard").innerHTML = `<div class="score-top">
       <div class="score-nums" role="group" aria-label="아래 재료를 나누는 기준">
-        ${pick("range", "가격 범위", big.range, `그냥 지금 값 그대로 찍으면 ${pctOr(big.rangeGuess)}`)}
-        ${label === NO_DIR ? `<p class="score-note">수산물은 값이 잘 안 변해서 가격 범위만 알려 드려요</p>`   // 가격 등락 칸 자리에 안내
-          : pick("ud", "가격 등락", big.ud, `그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}`)}
+        ${pick("range", "범위 적중률", big.range, `그냥 지금 값 그대로 찍으면 ${pctOr(big.rangeGuess)}`)}
+        ${label === NO_DIR ? `<p class="score-note">수산물은 값이 잘 안 변해서 범위 적중률만 알려 드려요</p>`   // 방향 정답률 칸 자리에 안내
+          : pick("ud", "방향 정답률", big.ud, `그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}`)}
       </div>
       <div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
         `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>
@@ -4216,9 +4233,12 @@ function closeMypage() {
 async function renderMypage(view) {
   const box = $("#mypageBody");
   $("#mypageBack").hidden = view === "home";
-  $("#mypageTitle").textContent = { home: "마이페이지", receipts: "나의 영수증", settings: "알림 설정", plan: "구독 관리", board: "시세보드 설정" }[view];
+  const title = { home: "마이페이지", receipts: "나의 영수증", settings: "알림 설정", plan: "구독 관리", board: "시세보드 설정" }[view];
+  if ($("#mypageTitle").textContent !== title) box.scrollTop = 0;   // 다른 화면으로 넘어가면 맨 위부터 (같은 화면을 다시 그릴 때는 그대로)
+  $("#mypageTitle").textContent = title;
   if (view === "board") {   // 시세보드 설정: 분류마다 보고 싶은 재료만 고름 → 시세보드에 그것들만 보임
     if (!extra) { box.innerHTML = `<p class="muted">불러오는 중이에요</p>`; await loadExtra(); }
+    bpDraft = boardPick();   // 고르는 동안은 임시로만 바꾸고 [저장]을 눌러야 반영
     box.innerHTML = boardSettings();
     return;
   }
@@ -4366,28 +4386,35 @@ async function planClick(act) {
 const BOARD_GROUPS = ["야채", "과일", "수산물", "육류"];
 const boardNames = (g) => (PRODUCE(g) ? overview.filter((r) => kindOf(r) === g && r.wholesale_kg && (r.history || []).length >= 8)
   : extraList().filter((r) => r.group === g && r.price)).map((r) => r.item);
+let bpDraft = {};
 function boardSettings() {
-  const pick = boardPick();
+  const pick = bpDraft;
   return `<p class="muted small">시세보드에 보고 싶은 재료만 골라 두세요. 아무것도 안 고르면 전부 보여 드려요.</p>
     ${myItems?.size ? `<button class="btn bp-mine" type="button" data-bp-mine>내 메뉴 재료로 채우기</button>` : ""}
     ${BOARD_GROUPS.map((g) => { const names = boardNames(g), on = new Set(pick[g] || []);
       return `<section class="my-card bp-group"><div class="bp-head"><h4>${g} 재료</h4>
         <span><button type="button" class="bp-all" data-bp-all="${g}">전체</button><button type="button" class="bp-all" data-bp-none="${g}">비우기</button></span></div>
         <div class="bp-chips">${names.length ? names.map((n) => `<button type="button" class="bp-chip${on.has(n) ? " on" : ""}" aria-pressed="${on.has(n)}" data-bp="${esc(g)}|${esc(n)}">${esc(n)}</button>`).join("")
-          : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></section>`; }).join("")}`;
+          : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></section>`; }).join("")}
+    <div class="bp-actions"><button class="btn" type="button" data-bp-cancel>취소</button><button class="btn primary" type="button" data-bp-save>저장</button></div>`;
 }
 function boardPickClick(e) {
+  if (e.target.closest("[data-bp-cancel]")) { renderMypage("home"); return true; }
+  if (e.target.closest("[data-bp-save]")) {
+    try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(bpDraft)); } catch (err) { /* 저장 못 함 */ }
+    // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
+    Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
+    renderMypage("home");
+    return true;
+  }
   const chip = e.target.closest("[data-bp]"), all = e.target.closest("[data-bp-all]"), none = e.target.closest("[data-bp-none]"), mine = e.target.closest("[data-bp-mine]");
   if (!chip && !all && !none && !mine) return false;
-  const pick = boardPick();
+  const pick = bpDraft;
   if (chip) { const [g, n] = chip.dataset.bp.split("|"); const set = new Set(pick[g] || []); set.has(n) ? set.delete(n) : set.add(n); pick[g] = [...set]; }
   if (all) pick[all.dataset.bpAll] = boardNames(all.dataset.bpAll);
   if (none) pick[none.dataset.bpNone] = [];
   if (mine) BOARD_GROUPS.forEach((g) => { const m = boardNames(g).filter((n) => myItems.has(n)); if (m.length) pick[g] = m; });
-  try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(pick)); } catch (err) { /* 저장 못 함 */ }
   $("#mypageBody").innerHTML = boardSettings();   // 다시 그려 칩 모양 바꾸기
-  // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
-  Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
   return true;
 }
 

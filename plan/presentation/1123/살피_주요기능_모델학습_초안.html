@@ -93,7 +93,7 @@ h1{font-size:60px;font-weight:800;color:var(--dark);margin-top:6px;letter-spacin
         <div class="step"><div class="n">2</div><div class="t">다시 학습</div><div class="d">지금 모델을 어제까지 자료로</div></div>
         <div class="step"><div class="n">3</div><div class="t">실험</div><div class="d">제미나이가 실험 2개 선택 · 정해진 목록 안에서만</div></div>
         <div class="step"><div class="n">4</div><div class="t">채점</div><div class="d">도전자 모델 · 최근 1년 같은 시험</div></div>
-        <div class="step key"><div class="n">5</div><div class="t">교체 판단</div><div class="d">정반대 0.3%p↓ + 평균 오차 안 늘 때만</div></div>
+        <div class="step key"><div class="n">5</div><div class="t">교체 판단</div><div class="d">오답률(정반대) 0.3%p↓ + 평균 오차 안 늘 때만</div></div>
         <div class="step"><div class="n">6</div><div class="t">배포</div><div class="d">Supabase → 1시간 안에 사이트 반영</div></div>
       </div>
     </div>
@@ -103,7 +103,7 @@ h1{font-size:60px;font-weight:800;color:var(--dark);margin-top:6px;letter-spacin
 <!-- ================= 슬라이드 2 : 현재 결과 ================= -->
 <section class="slide">
   <div class="label">3-4. 주요기능</div>
-  <h1>학습 모델이 계산 공식보다 정반대 비율을 낮췄다</h1>
+  <h1>학습 모델이 계산 공식보다 오답률(정반대) 비율을 낮췄다</h1>
   <div class="body">
     <div class="row" style="flex:1">
       <!-- 왼쪽: 핵심 숫자 -->
@@ -125,7 +125,7 @@ h1{font-size:60px;font-weight:800;color:var(--dark);margin-top:6px;letter-spacin
       <!-- 오른쪽 -->
       <div style="flex:1;display:flex;flex-direction:column;gap:28px;min-width:0">
         <div class="card" style="flex:1.25">
-          <h2>현재 성적 · 정반대 비율</h2>
+          <h2>현재 성적 · 오답률(정반대)</h2>
           <div style="margin:auto 0">
             <div class="grp"><span class="pill d" style="text-align:center">야채</span>
               <div class="bars">

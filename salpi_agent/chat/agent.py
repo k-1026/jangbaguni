@@ -1,4 +1,4 @@
-"""살피 AI 에이전트 (구글 제미나이 무료 API): 안내 에이전트 + 담당 에이전트 3개 (plan/presentation/1118/살피_AI파이프라인_v3.png).
+"""살피 AI 에이전트 (Groq · 구글 제미나이 무료 API 를 직접 부름, 에이전트 SDK 없음): 안내 에이전트 + 담당 에이전트 3개 (plan/presentation/1118/살피_AI파이프라인_v3.png).
 
   🧭 안내        질문을 담당에게 보냄. 화면 버튼 질문은 규칙으로 바로, 자유 질문은 가벼운 모델이 고름 (실패하면 낱말 규칙)
                  섞인 질문은 여러 담당을 차례로 부르고 답을 순서대로 붙임
@@ -7,6 +7,8 @@
   📦 내일 준비   "내일 무엇을 얼마나"        — 판매량 예측(시연 가게는 학습 모델) → 재료 필요량 → 재고 뺀 발주량
 담당마다 도구를 5~9개만 들고 있어서 고르기 실수가 줄고, 숫자는 모두 도구(계산 · 학습 모델)가 만든다.
 살피 말투는 모든 담당이 같은 규칙(brand/SKILL.md)을 씀.
+에이전트 틀(Claude Code · Agent SDK · LangChain 등)을 쓰지 않고 전부 이 파일의 파이썬으로 구현 (12/1):
+  담당 고르기(route) · 도구 미리 부르기(_prefetch) · 도구 호출 반복(Groq: _groq_one, 제미나이: chat/gemini_rest.run_with_tools) · 숫자 검사(chat/number_check)
 터미널에서 바로 대화: python -m chat.agent
 """
 
@@ -17,8 +19,6 @@ import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 
-from google import genai
-from google.genai import errors, types
 
 import re
 import time
@@ -31,6 +31,7 @@ from store import menu_cost
 from price import price_judge
 from store import receipts
 from sources import supabase_db
+from chat import gemini_rest as G
 from chat import number_check, quick
 from sources.data_sources import EXTRA_ITEMS, ITEMS, ApiKeyMissing, daegu_events, holidays
 
@@ -523,7 +524,6 @@ ROUTER_PROMPT = """식당 사장님 질문을 맡을 담당을 고른다. 담당
 JSON 으로만: {"agents": ["시세" | "원가" | "내일준비", ...]}
 질문: """
 ORDER = ["시세", "원가", "내일준비"]
-_ROUTER_POOL = ThreadPoolExecutor(4)
 
 
 def _keyword_route(message):
@@ -537,7 +537,7 @@ def _keyword_route(message):
     return sorted(hits, key=ORDER.index)[:2] or ["시세"]
 
 
-def route(message, client=None, before=()):
+def route(message, key=None, before=()):
     """→ (담당 목록, 어떻게 골랐나: 버튼 · 모델 · 낱말 · 이어서). before: 지난 대화 글 [질문, 답, 질문, 답, ...] (오래된 것부터)"""
     text = button(message)
     if text in BUTTON_ROUTES:
@@ -559,16 +559,13 @@ def route(message, client=None, before=()):
             counts = {k: len(re.findall(pat, said)) for k, pat in KEYWORDS.items()}
             if max(counts.values()):
                 return [max(ORDER, key=lambda k: counts[k])], "이어서"
-    if client is not None and _COOL.get(ROUTER_MODEL, 0) < time.time():
+    if key and _COOL.get(ROUTER_MODEL, 0) < time.time():
         try:
             prev = "".join(f"앞 질문: {b[:200]}\n" for b in list(before[0::2])[-2:])
-            # 3초 안에 답이 없으면 버리고 낱말 규칙으로 (11/25: 한도에 걸린 날 10초씩 기다림.
-            # 제미나이는 10초보다 짧은 대기 시간 설정을 거부해서 서버가 직접 3초만 기다림)
-            r = _ROUTER_POOL.submit(client.models.generate_content, model=ROUTER_MODEL,
-                                    contents=ROUTER_PROMPT.replace("질문: ", prev + "질문: ") + text[:500],
-                                    config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0)
-                                    ).result(timeout=3)
-            picked = [a for a in dict.fromkeys(json.loads(r.text).get("agents") or []) if a in AGENT_PROMPTS]
+            # 3초 안에 답이 없으면 버리고 낱말 규칙으로 (11/25: 한도에 걸린 날 10초씩 기다림)
+            ask = ROUTER_PROMPT.replace("질문: ", prev + "질문: ") + text[:500]
+            r = G.generate(key, ROUTER_MODEL, [{"role": "user", "parts": [{"text": ask}]}], temperature=0, json_mode=True, timeout=3)
+            picked = [a for a in dict.fromkeys(json.loads(r).get("agents") or []) if a in AGENT_PROMPTS]
             if picked:
                 return picked[:3], "모델"
         except Exception as e:   # 바쁘거나 이상한 답 → 낱말 규칙
@@ -698,14 +695,10 @@ class SalpiAgent:
         key = api_key or os.getenv("GEMINI_API_KEY", "").strip()
         if not key:
             raise ApiKeyMissing(".env 의 GEMINI_API_KEY 가 비어 있어요 (aistudio.google.com 에서 무료 발급)")
-        # 응답이 45초 넘게 없으면 끊고 다음 모델로 (바쁜 모델에 오래 묶이지 않게)
-        # 10초 넘게 답이 없으면 끊고 다음 모델로 · 같은 모델 재시도는 안 함 (붐빌 때 같은 모델을 또 기다리지 않게, 11/25)
-        self.client = genai.Client(api_key=key, http_options=types.HttpOptions(
-            timeout=10_000, retry_options=types.HttpRetryOptions(attempts=1)))
+        self.key = key   # 제미나이는 chat/gemini_rest 가 직접 부름 (10초 넘게 조각이 없으면 끊고 다음 모델로 · 같은 모델 재시도 없음)
         self.models = [model] + [m for m in CHAT_MODELS if m != model] if model else list(CHAT_MODELS)
         self.model = self.models[0]
-        self.history = [types.Content(role="user" if h.get("role") == "user" else "model",
-                                      parts=[types.Part(text=str(h.get("text", ""))[:2000])])
+        self.history = [("user" if h.get("role") == "user" else "model", str(h.get("text", ""))[:2000])   # [(누가, 글)]
                         for h in (history or [])[-12:] if h.get("text")]
         self.last_tools, self.last_route = [], []
 
@@ -732,7 +725,7 @@ class SalpiAgent:
         """Groq 모델 하나로 담당 하나. 도구는 한 번에 여러 개를 동시에 실행."""
         funcs = {f.__name__: f for f in AGENT_TOOLS[kind]}
         msgs = [{"role": "system", "content": SYSTEM_PROMPTS[kind]}]
-        msgs += [{"role": "user" if h.role == "user" else "assistant", "content": h.parts[0].text} for h in self.history]
+        msgs += [{"role": "user" if who == "user" else "assistant", "content": t} for who, t in self.history]
         msgs.append({"role": "user", "content": message})
         used, outs = [], []
         for _ in range(4):
@@ -786,36 +779,41 @@ class SalpiAgent:
                 return text, pre_names + tools, model, pre_outs + outputs, round((time.time() - started) * 1000)
             except Exception as e:   # Groq 한도 · 장애 → 제미나이로
                 print(f"[Groq] 실패, 제미나이로: {type(e).__name__}: {str(e)[:120]}", flush=True)
+        funcs = {f.__name__: f for f in AGENT_TOOLS[kind]}
+
+        def execute(calls):
+            """모델이 고른 도구들을 동시에 실행 (지금 사장님 가게 · 기준을 그대로 들고)."""
+            def run(c):
+                name, args = c
+                if on_status:
+                    on_status(TOOL_STATUS.get(name, "확인하는 중…"))
+                try:
+                    out = funcs[name](**args) if name in funcs else {"error": "없는 도구예요"}
+                except (TypeError, ValueError) as e:
+                    out = {"error": f"도구 인자가 이상해요: {e}"}
+                return json.loads(json.dumps(out, ensure_ascii=False, default=str))   # 날짜 등을 글자로 (모델에 그대로 보냄)
+            with ThreadPoolExecutor(len(calls)) as pool:
+                return list(pool.map(_carry(run), calls))
+
+        contents = [{"role": who, "parts": [{"text": t}]} for who, t in self.history] + [{"role": "user", "parts": [{"text": message}]}]
         for model in _usable(self.models):
-            chat = self.client.chats.create(
-                model=model, history=list(self.history) or None,
-                config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPTS[kind],
-                                                   tools=None if only else _announce(AGENT_TOOLS[kind], on_status),
-                                                   temperature=0.3))
             sent = []
+
+            def emit(t):
+                sent.append(t)
+                if on_text:
+                    on_text(t)
             try:
-                for chunk in chat.send_message_stream(message):
-                    if chunk.text:
-                        sent.append(chunk.text)
-                        if on_text:
-                            on_text(chunk.text)
-                text = "".join(sent) or "답을 만들지 못했어요. 다시 물어봐 주세요."
-                hist = chat.get_history(curated=False)
-                tools = [p.function_call.name for c in hist for p in (c.parts or []) if getattr(p, "function_call", None)]
-                outputs = [p.function_response.response for c in hist for p in (c.parts or [])
-                           if getattr(p, "function_response", None)]   # 숫자 검사용 (도구가 돌려준 값)
+                text, tools, outputs = G.run_with_tools(self.key, model, SYSTEM_PROMPTS[kind], contents,
+                                                        None if only else AGENT_TOOLS[kind], execute, emit)
+                text = text or "답을 만들지 못했어요. 다시 물어봐 주세요."
                 return text, pre_names + tools, model, pre_outs + outputs, round((time.time() - started) * 1000)
-            except errors.APIError as e:
+            except G.GeminiError as e:
                 _cool(model, e)
                 if sent and on_text:
                     raise      # 이미 화면에 글자가 나간 뒤라 다른 모델로 다시 쓰면 글이 겹침
-                if 400 <= e.code < 500 and e.code not in (404, 429):
+                if e.code and 400 <= e.code < 500 and e.code not in (404, 429):
                     raise      # 요청 자체가 잘못된 경우는 갈아타도 같음
-                last_error = e
-            except Exception as e:  # 시간 초과·연결 끊김
-                _cool(model, e)
-                if sent and on_text:
-                    raise
                 last_error = e
         raise last_error
 
@@ -850,7 +848,7 @@ class SalpiAgent:
                 on_text(talk)
             self.model, self.last_route, self.last_tools = "소개 답(AI 없음)", [], ["안내:소개"]
             return talk
-        kinds, how = route(message, self.client, [h.parts[0].text for h in self.history])
+        kinds, how = route(message, self.key, [t for _, t in self.history])
         route_ms = round((time.time() - t0) * 1000)
         self.last_route = kinds
         if len(kinds) == 1:

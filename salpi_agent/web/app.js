@@ -2223,7 +2223,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
   // stockHint: 새 영수증만 줄마다 '재고 +○' 미리 보기 (저장한 영수증 고치기는 바뀐 만큼만 늘고 줄어서 안 보여 줌)
   // 못 알아본 줄만 회색 '저장 후 재료 선택'. 알아본 줄의 '재고 +○'는 옆 양 숫자와 같아서 뺌 → 표 아래 한 줄로 안내
   const hint = (id) => (stockHint && !id ? "저장 후 재료 선택" : "");
-  const row = (x, i) => `<tr data-i="${i}" data-item="${x.item_id ?? ""}"${x.unclear ? ` class="rc-unclear" title="살피가 이 줄 글자를 확실히 읽지 못했어요"` : ""}>
+  const row = (x, i) => `<tr data-i="${i}" data-item="${x.item_id ?? ""}"${x.unclear ? ` class="rc-unclear" title="살피가 이 줄 글자를 확실히 읽지 못했어요"` : x.qty_check ? ` class="rc-unclear" title="영수증에 무게가 없어요. 양을 적어 주세요"` : ""}>
         <td><input class="rc-name" value="${esc(x.raw_name || "")}" aria-label="품목"></td>
         <td class="qty-cell"><input class="rc-qty" type="number" step="0.1" min="0" value="${x.qty_base ?? ""}" aria-label="양"${stockHint && !x.item_id ? " hidden" : ""}><span class="rc-unit">${esc(x.base_unit || "")}</span>
           <small class="rc-stock-hint${x.item_id ? "" : " muted"}">${hint(x.item_id, x.qty_base, x.base_unit || "")}</small></td>
@@ -2236,6 +2236,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
         <span class="badge">${badge || "살피가 읽은 내용이에요. 틀린 곳은 고쳐 주세요"}</span>
         ${stockHint ? `<p class="muted small rc-stock-note">저장하면 양만큼 재고에 더해져요.</p>` : ""}
         ${d.unclear_msg ? `<p class="rc-warn">${esc(d.unclear_msg)} 노란 줄은 직접 고쳐 주세요.</p>` : ""}
+        ${d.qty_msg ? `<p class="rc-warn">${esc(d.qty_msg)}</p>` : ""}
         ${d.total_matches === false ? `<p class="rc-warn">줄 금액을 더하면 ${won(d.line_sum)}인데 합계는 ${won(d.total)}이에요. 빠진 줄이 없는지 봐 주세요.</p>` : ""}
         ${d.skipped_pages ? `<p class="rc-warn">PDF가 길어서 앞 ${PDF_PAGES}쪽만 읽었어요 (${d.skipped_pages}쪽 빠짐). 나머지 줄은 아래 '줄 더하기'로 넣어 주세요.</p>` : ""}
       </div>

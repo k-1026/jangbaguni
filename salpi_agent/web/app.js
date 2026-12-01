@@ -4017,6 +4017,11 @@ function searchMatch(name, word) {
   const n = squash(name), keys = searchKeys(word);
   return isCho(keys[0]) ? toCho(n).includes(keys[0]) : keys.some((k) => k && n.includes(k));
 }
+// 흔히 쓰는 다른 이름(SEARCH_WORDS)은 그 말이 검색어로 '시작'할 때만 맞음 ('갈'을 쳤는데 '젓갈' 때문에 새우젓이 나오지 않게, '젓'은 맞음)
+function otherNameMatch(words, word) {
+  const keys = searchKeys(word);
+  return String(words || "").split(/\s+/).filter(Boolean).some((w) => isCho(keys[0]) ? toCho(w).startsWith(keys[0]) : keys.some((k) => k && w.startsWith(k)));
+}
 // 이름이 검색어로 시작하는 것 먼저, 그다음 가나다 ('두부' → 두부가 국산콩두부보다 먼저)
 const startsFirst = (word) => { const k = squash(word); return (a, b) => (squash(b.name).startsWith(k) - squash(a.name).startsWith(k)) || a.name.localeCompare(b.name, "ko"); };
 
@@ -4025,7 +4030,7 @@ function findAll(word) {
   const items = [
     ...overview.filter((r) => searchMatch(r.item, word))
       .map((r) => ({ name: r.item, note: r.wholesale_kg ? `${kindOf(r)}, 도매 kg당 ${won(r.wholesale_kg)}` : kindOf(r) })),
-    ...extraList().filter((r) => r.price && searchMatch(`${r.item} ${SEARCH_WORDS[r.item] || ""}`, word))
+    ...extraList().filter((r) => r.price && (searchMatch(r.item, word) || otherNameMatch(SEARCH_WORDS[r.item], word)))
       .map((r) => ({ name: r.item, note: `${r.group}, ${basisName(r)} ${won(r.price)}/${r.unit}` })),
   ].sort(startsFirst(word));
   const marts = martItems().filter((x) => searchMatch(x.name, word)).sort(startsFirst(word));

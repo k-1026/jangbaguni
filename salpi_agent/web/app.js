@@ -339,6 +339,17 @@ if (SIGNUP_VIEW) {
   };
   $("#suPw").oninput = $("#suPw2").oninput = pwHint;
 
+  // 아이디: 틀리면 아래 오류 상자 대신 칸 자체를 빨갛게 (이름표의 '영문, 숫자 4자 이상'도 빨갛게)
+  // 영문 · 숫자가 아닌 글자는 치는 즉시, 4자보다 짧은 건 칸을 벗어날 때 (치는 중 1 ~ 3자에 빨개지지 않게)
+  const idOk = (v) => /^[A-Za-z0-9_]{4,}$/.test(v);
+  const idMark = (bad) => {
+    $("#suId").classList.toggle("bad", bad);
+    $("#suId").setAttribute("aria-invalid", bad);
+    $('label[for="suId"]').classList.toggle("bad", bad);
+  };
+  $("#suId").oninput = () => { const v = $("#suId").value.trim(); idMark(/[^A-Za-z0-9_]/.test(v) || ($("#suId").classList.contains("bad") && !idOk(v))); };
+  $("#suId").onblur = () => { const v = $("#suId").value.trim(); idMark(!!v && !idOk(v)); };
+
   // 약관: 전체 동의 ↔ 각 항목
   const terms = [...document.querySelectorAll(".su-term")];
   $("#suAll").onchange = () => terms.forEach((t) => { t.checked = $("#suAll").checked; });
@@ -363,7 +374,7 @@ if (SIGNUP_VIEW) {
       return;
     }
     if (!verified) return fail("휴대폰 번호를 인증해 주세요.", $("#suPhone"));
-    if (!/^[A-Za-z0-9_]{4,}$/.test(id)) return fail("아이디는 영문과 숫자로 4자 이상 정해 주세요.", $("#suId"));
+    if (!idOk(id)) { idMark(true); return $("#suId").focus(); }   // 칸이 빨개지는 것으로 알림 (아래 오류 상자 없이)
     if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return fail("비밀번호는 영문과 숫자를 섞어 8자 이상으로 정해 주세요.", $("#suPw"));
     if (pw !== $("#suPw2").value) return fail("비밀번호가 서로 달라요.", $("#suPw2"));
     if (!store) return fail("가게 이름을 입력해 주세요.", $("#suStore"));
@@ -2423,6 +2434,7 @@ function renderReceiptEdit() {
       $("#receiptResult .rc-stock-open").onclick = openStock;
       if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id, list, { date: v.date || r.date, supplier: v.supplier, items: v.items.map((x) => ({ ...x })) });
       renderCosts(r, true);
+      rcFlash = r.purchase_id; rcSort = "new";   // 방금 올린 영수증이 맨 앞에서 한 번 반짝이게
       loadCosts(false);
       praiseIfSaved(r.purchase_id);
       // 이 영수증에서 찾은 '아낄 곳'(더 낸 돈)을 계정에 모아 둠 → 잠금 화면 '한 달 동안 n원 아낄 곳을 찾았어요'
@@ -2615,9 +2627,18 @@ const rcMini = (p) => `<span class="rc-mini" aria-hidden="true">
   <b>${esc(supplierName(p.supplier))}</b><small>${mmdd(p.purchased_on)}</small>
   ${(p.names || []).slice(0, 3).map((n) => `<i>${esc(n)}</i>`).join("")}${p.items > 3 ? `<i class="more">외 ${p.items - 3}줄</i>` : ""}
   <em>합계 ${won(p.total_amount)}</em></span>`;
+// 제목 줄 도구는 아이콘만 (마우스를 올리면 이름): 정렬(최신순 = 화살표 · 날짜순 = 달력) · 전체 보기(네 칸) / 접기(한 줄) · 지우기
+const RC_SORT_NEW = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M14 6h7M14 12h5M14 18h3"/></svg>`;
+const RC_SORT_DATE = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>`;
+const RC_GRID = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>`;
+const RC_FOLD = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="5" height="8" rx="1.2"/><rect x="9.5" y="8" width="5" height="8" rx="1.2"/><rect x="16" y="8" width="5" height="8" rx="1.2"/></svg>`;
 const RC_TRASH = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`;
+// 정렬: 최신순 = 방금 올린 영수증부터 (서버가 올린 순서로 줌) · 날짜순 = 산 날짜가 최근인 것부터
+let rcSort = "new";
+const rcSorted = (list) => rcSort === "date"
+  ? [...list].sort((a, b) => b.purchased_on.localeCompare(a.purchased_on) || b.id - a.id) : list;
 function receiptList(list, all = false) {
-  const cards = list.map((p) => `<li class="rc-card" data-id="${p.id}">
+  const cards = rcSorted(list).map((p) => `<li class="rc-card" data-id="${p.id}">
     <span class="rc-check" aria-hidden="true"></span>
     <button class="rc-open rc-thumb" data-rid="${p.id}" type="button" title="사진과 품목 보기">
       ${p.image_url ? `<img src="${esc(p.image_url)}" alt="${mmdd(p.purchased_on)} 영수증 사진" loading="lazy">` : rcMini(p)}
@@ -2626,7 +2647,9 @@ function receiptList(list, all = false) {
       <b title="${esc(supplierName(p.supplier))}">${esc(supplierName(p.supplier))}</b><span class="rc-price">${won(p.total_amount)}</span></div></li>`).join("");
   return `<div class="rc-head"><h3 class="sub-h">최근 영수증</h3>
       ${list.length ? `<span class="rc-tools">
-        <button class="rc-all" type="button" aria-expanded="${all}">${all ? "접기" : "전체 보기"}</button>
+        <button class="rc-ic rc-sort" type="button" data-sort="${rcSort === "new" ? "date" : "new"}"
+          title="${rcSort === "new" ? "최신순" : "날짜순"} (누르면 ${rcSort === "new" ? "날짜순" : "최신순"})" aria-label="정렬: ${rcSort === "new" ? "최신순" : "날짜순"}">${rcSort === "new" ? RC_SORT_NEW : RC_SORT_DATE}${rcSort === "new" ? "최신순" : "날짜순"}</button>
+        <button class="rc-ic rc-all" type="button" aria-expanded="${all}" title="${all ? "접기" : "전체 보기"}" aria-label="${all ? "접기" : "전체 보기"}">${all ? RC_FOLD : RC_GRID}</button>
         <button class="rc-trash" type="button" title="여러 장 골라서 지우기" aria-label="여러 장 골라서 지우기">${RC_TRASH}</button>
         <span class="rc-sel-bar"><span class="rc-sel-count">지울 영수증을 골라 주세요</span>
           <button class="rc-remove rc-sel-del" type="button" disabled>지우기</button><button class="rc-sel-cancel" type="button">취소</button></span>
@@ -2635,7 +2658,7 @@ function receiptList(list, all = false) {
       <button class="rc-arrow prev" type="button" aria-label="앞 영수증 보기" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
       <ul class="rc-strip">
         <li class="rc-card"><button class="rc-thumb rc-add-tile" type="button" title="눌러서 영수증 사진이나 PDF 올리기">
-          <span class="rc-add-icon">${RC_PIC}<i aria-hidden="true">+</i></span><b>영수증 올리기</b><small>눌러서 사진, PDF 선택</small></button></li>
+          <span class="rc-add-icon">${RC_PIC}<i aria-hidden="true">+</i></span><b>영수증 올리기</b><small>눌러서 사진·PDF 선택</small></button></li>
         ${cards}
       </ul>
       <button class="rc-arrow next" type="button" aria-label="다음 영수증 보기" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
@@ -2650,12 +2673,14 @@ function rcArrows() {
   $("#receiptList .rc-arrow.next").disabled = s.scrollLeft >= max;
 }
 // all: [전체 보기]로 모든 날짜를 받아 사진 카드를 여러 줄로 펼침 · 접으면 마지막 최근 목록으로
-let rcRecent = [];
+let rcRecent = [], rcShown = [], rcFlash = null;
 function showReceiptList(list, all = false) {
   if (!all) rcRecent = list;
+  rcShown = list;
   $("#receiptList").classList.remove("selecting");
   $("#receiptList").classList.toggle("all", all);
   $("#receiptList").innerHTML = receiptList(list, all);
+  if (rcFlash) { $(`#receiptList .rc-card[data-id="${rcFlash}"]`)?.classList.add("rc-flash"); rcFlash = null; }
   rcArrows();
   document.querySelectorAll("#receiptList .rc-strip img").forEach((i) => i.addEventListener("load", rcArrows, { once: true }));
   // 사진이 다 오면 깜빡임(자리표시)을 멈춤. 실패해도 멈춤
@@ -2923,9 +2948,7 @@ $("#receiptFile").onchange = (e) => {
 // 영수증 분석 한 달 무료 (로그인한 사장님마다, 처음 읽은 날부터 30일 — 서버 account/trial.py)
 // - 첫 화면 체험 버튼: 한 달 무료 → (시작 전) · 무료 D-n → · 끝나면 구독하기 →
 // - 다 쓰면 나의 가게 영수증 분석 칸 전체를 흐리게 하고 안내 글을 띄움 (안의 버튼은 눌리지 않게)
-let trialNow = null;   // 마지막으로 받은 무료 기간 상태 (구독 안내창 아래 한 줄에 씀)
 function setTrial(t) {
-  if (t) trialNow = t;
   const locked = !!t?.locked;
   $("#receipt").classList.toggle("locked", locked);
   $("#receiptLock").hidden = !locked;
@@ -2937,6 +2960,8 @@ function setTrial(t) {
   const go = $(".receipt-link .receipt-go");
   if (go && t) go.textContent = t.paid ? "→" : locked ? "구독하기 →" : t.since ? `무료 D-${t.left} →` : "한 달 무료 →";
   $(".receipt-link")?.classList.toggle("used-up", locked);   // 다 쓰면 카드는 회색, 구독하기 버튼만 노랑
+  // 제목 옆 구독 버튼: 상태를 못 받아도 보임. 구독한 사장님에게는 숨김
+  $("#receiptHeadSub").hidden = !!t?.paid;
 }
 if (SIGNED_IN) authCall("/api/receipt/trial", { method: "GET", token: readLogin()?.access_token }).then(setTrial).catch(() => {});
 // ---------------------------------------------------------------
@@ -3057,23 +3082,21 @@ const PAY_FEATURES = [["영수증 한 장이면 끝", "재료값을 알아서 �
   ["원가 오르면 해결책까지", "가격, 재료, 메뉴 중 사장님이 골라요"], ["내일 몇 그릇 팔릴지", "남거나 모자라지 않게 준비해요"]];
 function payIntro(from) {
   if (!SIGNED_IN) return goLogin();
-  // 아래 한 줄: 무료가 끝났으면 끝났다고 · 아니면 무료 기간 안내
-  const t = trialNow || plan?.t;
-  const note = t?.locked ? "무료 체험 기간이 끝났어요" : "무료 체험은 첫 30일까지예요";
   payShow(`<div class="pay-card pay-intro">
       <button class="pay-back pay-top" type="button" data-pay="back">‹ 뒤로</button>
       <img src="/static/img/salpi_wave.png" alt="" draggable="false">
       <h3>살피 플러스로 원가 걱정 끝</h3>
       <p class="pay-price">월 <b>19,900</b>원</p>
       <ul class="pay-ben">${PAY_FEATURES.map(([t, d]) => `<li><i aria-hidden="true">✓</i><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul>
-      <p class="pay-note">${note}</p>
-      <button class="pay-btn pay-go" type="button" data-pay="buy">19,900원 결제하기</button></div>`);
+      <button class="pay-btn pay-go" type="button" data-pay="buy">19,900원 결제하기</button>
+      <p class="pay-refund">결제 후 환불은 안 돼요</p></div>`);
   $('#payBody [data-pay="back"]').onclick = payClose;
   $('#payBody [data-pay="buy"]').onclick = () => openPay(from);
 }
 
 // [월 19,900원으로 구독하기]: 영수증 분석 잠금 · 판매율 분석 잠금(나중에 그려지는 칸이라 문서에서 받음)
 $("#receiptSubBtn").onclick = () => payIntro("receipt");
+$("#receiptHeadSub").onclick = () => payIntro("receipt");
 document.addEventListener("click", (e) => { if (e.target.closest(".sales-sub-btn")) payIntro("sales"); });
 $("#payClose").onclick = payClose;
 $("#payModal").onclick = (e) => { if (e.target.id === "payModal") payClose(); };
@@ -3196,6 +3219,8 @@ async function rcDeletePicked() {
   loadCosts(true);   // 원가율 · 사진 줄을 한 번에 새로 (고르기 모드도 풀림)
 }
 $("#receiptList").onclick = async (e) => {
+  const so = e.target.closest("[data-sort]");
+  if (so) { rcSort = so.dataset.sort; return showReceiptList(rcShown, $("#receiptList").classList.contains("all")); }
   if (e.target.closest(".rc-all")) {
     if ($("#receiptList").classList.contains("all")) return showReceiptList(rcRecent);
     try { return showReceiptList((await getJSON("/api/receipts")).receipts, true); } catch (err) { return alert(err.message); }
@@ -4213,7 +4238,9 @@ function planCard() {
   if (!plan) return `<p class="muted small">구독 정보를 불러오는 중이에요</p>`;
   if (plan.err) return `<p class="muted small">구독 정보를 불러오지 못했어요. ${esc(plan.err)}</p>`;
   const { s, t } = plan;
-  if (s.paid) return `<div><b>살피 플러스</b><small>${mmdd(s.until)}까지</small></div>
+  if (s.paid) return `<span class="my-plan-ic" aria-hidden="true">✓</span>
+    <div class="my-plan-on"><b>살피 플러스 ${s.cancel_at_end ? "해지 예정" : "구독 중"}</b>
+      <em>${mmdd(s.until)}까지 ${s.cancel_at_end ? "쓸 수 있고, 그 뒤 무료로 바뀌어요" : "모든 기능을 쓸 수 있어요"}</em></div>
     <button class="my-plan-link manage" type="button" data-plan="manage">관리 ›</button>`;
   // 끝났으면 '무료 이용 중 (무료 기간 끝)'처럼 앞뒤가 어긋나지 않게 제목 자체를 바꿈
   if (t?.locked) return `<div><b>무료 체험이 끝났어요</b></div>
@@ -4228,17 +4255,43 @@ function planManage() {
   if (!s?.paid) return `<p class="muted">지금 구독 중이 아니에요.</p>`;
   const pays = (s.payments || []).map((p) => `<li><span>${mmdd((p.approved_at || "").slice(0, 10))}</span>
     <span class="muted">${p.mode === "mock" ? "모의 결제" : esc(p.method || "카드")}</span><b>${won(p.amount)}</b></li>`).join("");
+  const off = s.cancel_at_end;   // 해지 예약: 이용 기간 끝까지 쓰고 무료로 (서버 subscription.cancel)
   return `<section class="my-card">
-      <h4>살피 플러스</h4>
+      <h4>살피 플러스${off ? ` <span class="pm-tag">해지 예정</span>` : ""}</h4>
       <dl class="pm-rows">
-        <div><dt>요금</dt><dd>월 ${won(s.price)}</dd></div>
-        <div><dt>이용 기간</dt><dd>${mmdd(s.until)}까지</dd></div>
-      </dl></section>
-    ${pays ? `<section class="my-card"><h4>최근 결제</h4><ul class="pm-pays">${pays}</ul></section>` : ""}`;
+        ${off ? "" : `<div><dt>요금</dt><dd>월 ${won(s.price)}</dd></div>`}
+        <div><dt>이용 기간</dt><dd>${mmdd(s.until)}까지${off ? " (이후 무료)" : ""}</dd></div>
+      </dl>
+      ${off ? `<button class="pm-undo" type="button" data-plan="undo">해지 취소하기</button>` : ""}</section>
+    ${pays ? `<section class="my-card"><h4>최근 결제</h4><ul class="pm-pays">${pays}</ul></section>` : ""}
+    ${off ? "" : `<button class="pm-quiet" type="button" data-plan="cancel">구독 해지하기</button>`}`;
+}
+// 해지 확인창 (결제창 틀을 빌려 씀): 환불 안 됨 한 줄 → [계속 쓸래요] · [해지할게요]
+function planCancelAsk() {
+  payShow(`<div class="pay-card pm-cancel">
+      <h3>구독을 해지할까요?</h3>
+      <p class="pm-notice"><b>환불은 되지 않고</b>, ${mmdd(plan.s.until)}까지 쓴 뒤 무료로 바뀌어요.</p>
+      <p class="rc-warn" id="pmMsg" hidden></p>
+      <button class="pay-btn pay-go" type="button" data-pay="keep">계속 쓸래요</button>
+      <button class="pm-cancel-go" type="button" data-pay="cancel">해지할게요</button></div>`);
+  const close = () => { $("#payModal").hidden = true; };
+  $('#payBody [data-pay="keep"]').onclick = close;
+  $('#payBody [data-pay="cancel"]').onclick = async (e) => {
+    e.target.disabled = true;
+    try { await planCancel(false); close(); }
+    catch (err) { $("#pmMsg").textContent = err.message; $("#pmMsg").hidden = false; e.target.disabled = false; }
+  };
+}
+// 해지 · 해지 취소 → 서버가 돌려준 새 구독 상태로 구독 관리 화면을 다시 그림
+async function planCancel(undo) {
+  plan.s = await authCall("/api/subscribe/cancel", { token: readLogin()?.access_token, body: { undo } });
+  renderMypage("plan");
 }
 async function planClick(act) {
   if (act === "buy") return payIntro("mypage");
   if (act === "manage") return renderMypage("plan");
+  if (act === "cancel") return planCancelAsk();
+  if (act === "undo") return planCancel(true).catch((e) => alert(e.message));
 }
 
 function myHome(me, offline) {

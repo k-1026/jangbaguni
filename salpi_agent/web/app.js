@@ -1591,7 +1591,7 @@ function renderSales() {
       <div class="sales-fold-row">
         <div class="sf-day">
           <span class="sf-dot${d.entered ? "" : " empty"}" aria-hidden="true"></span>
-          <div><b>${dayName}</b><small>${d.entered ? `저장됨${sales.savedAt ? ` ${SEP} ${sales.savedAt}` : ""} ${SEP} 내일 준비 반영` : "아직 안 넣었어요"}</small></div>
+          <div><b>${dayName}</b><small class="${d.entered ? "" : "todo"}">${d.entered ? `저장됨${sales.savedAt ? ` ${SEP} ${sales.savedAt}` : ""} ${SEP} 내일 준비 반영` : "아직 안 넣었어요"}</small></div>
         </div>
         ${d.entered ? `${stat("총 판매량", `${num(d.total)}그릇`)}${stat(isToday ? "오늘 매출" : "매출", won(d.sales_won), "money")}
           ${stat("판매 방식", `홀 ${num(hall)} ${SEP} 배달 ${num(deliv)}`)}` : ""}
@@ -1639,10 +1639,11 @@ function renderSales() {
       </aside>
     </div>`;
   salesTotals();
-  salesStatus(d.entered ? "saved" : d.last_sales_date ? "last" : "", d.entered ? sales.savedAt : null);
+  // 안 넣은 날: 초록 칸 맨 위 주황 칩 하나로 알림 (제목 옆 배지는 넓은 화면에서 숨김 — 같은 말이 두 번 나오지 않게)
+  salesStatus(d.entered ? "saved" : isToday ? "last" : "", d.entered ? sales.savedAt : null);
 }
 
-// 오른쪽 요약 맨 위 상태 칩: 저장하는 중 · ✓ 저장됨 · 저장 못 함(다시 시도) · 마지막으로 넣은 날
+// 오른쪽 요약 맨 위 상태 칩: 저장하는 중 · ✓ 저장됨 · 저장 못 함(다시 시도) · 아직 안 넣었어요(주황, 마지막으로 넣은 날)
 function salesStatus(kind, time) {
   const el = $("#salesStatus");
   if (!el) return;
@@ -1652,7 +1653,7 @@ function salesStatus(kind, time) {
   el.innerHTML = kind === "saving" ? "저장하는 중…"
     : kind === "saved" ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>${dayLabel(sales.data.date)} 저장됨`
     : kind === "failed" ? `저장 못 했어요 <button type="button" class="sales-retry" data-sales="retry">다시 시도</button>`
-    : kind === "last" ? `아직 안 넣었어요 ${SEP} 마지막 ${dayLabel(sales.data.last_sales_date)}`
+    : kind === "last" ? `아직 안 넣었어요${sales.data.last_sales_date ? ` ${SEP} 마지막 ${dayLabel(sales.data.last_sales_date)}` : ""}`
     : "";
 }
 

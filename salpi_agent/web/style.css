@@ -1165,6 +1165,11 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
   background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18); color: #E6F0DF; font-size: 12.5px; font-weight: 600; }
 .sales-panel .sales-status svg { width: 14px; height: 14px; fill: none; stroke: #CDE8BC; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .sales-panel .sales-status.saved { background: rgba(255,255,255,.12); }
+.sales-panel .sales-status { white-space: nowrap; }   /* 상태 문구는 한 줄 */
+.sales-panel .sales-status.last { background: var(--accent-container); border-color: var(--accent-container); color: #8A3510; }   /* 아직 안 넣었어요: 주황 칩 */
+.sf-day small.todo { color: #B4471A; font-weight: 700; }   /* 접었을 때 '아직 안 넣었어요'도 주황 */
+/* 제목 옆 '아직 안 넣었어요' 배지는 숨김 (요약 칸 주황 칩과 같은 말). 요약 칸이 표 아래로 내려가는 좁은 화면에서만 보여 줌 */
+@media (min-width: 761px) { #salesBadge { display: none; } }
 .sales-panel .sales-status.failed { background: #FFE3DF; border-color: #FFE3DF; color: #A32A1C; }
 .sales-retry { margin-left: 4px; min-height: 30px; padding: 0 10px; border: 1px solid #A32A1C; border-radius: 999px; background: #fff; color: #A32A1C; font: inherit; font-size: 12px; font-weight: 700; }
 .sp-label { margin: 0 0 2px; font-size: 13.5px; color: #D5E3CD; }
@@ -2550,6 +2555,8 @@ html[data-theme="dark"] .sales-grid tbody tr.has th, html[data-theme="dark"] .sa
 html[data-theme="dark"] .sales-in.bad { background: #4D3023; }
 html[data-theme="dark"] .sales-panel .sales-status { color: #C9DEBA; }
 html[data-theme="dark"] .sales-panel .sales-status svg { stroke: #C6E5B3; }
+html[data-theme="dark"] .sales-panel .sales-status.last { background: #4D3023; border-color: #4D3023; color: #FFD8C7; }
+html[data-theme="dark"] .sf-day small.todo { color: #EEA98B; }
 html[data-theme="dark"] .sales-panel .sales-status.failed { background: #4D3023; border-color: var(--outline-variant); color: #EC988E; }
 html[data-theme="dark"] .sales-retry { background: var(--surface); color: #EC988E; }
 html[data-theme="dark"] .sp-label { color: #C8DABE; }

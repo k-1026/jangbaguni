@@ -233,6 +233,12 @@
       v.dataset.sp = "1";
       v.innerHTML = v.innerHTML.replace(/\s+(\()/, "<br>$1");
     });
+    // 설명줄도 괄호에서 줄바꿈: '다음 주 평균 약 770원/kg' / '(이번 주 평균보다 3.0%↑)' — 괄호 안이 중간에서 끊기지 않게
+    document.querySelectorAll(".fc-strip .range:not([data-sp])").forEach((r) => {
+      r.dataset.sp = "1";
+      r.innerHTML = r.innerHTML.replace(/\s+(\(이번)/, "<br>$1");
+      r.querySelectorAll("br").forEach((b) => { b.nextSibling?.nodeType === 3 && (b.nextSibling.textContent = b.nextSibling.textContent.replace(/^\s+/, "")); });
+    });
   }, 150);
   // 보드(슬라이더) 높이 = 지금 보이는 장의 높이 (늘어난 '전체 시세' 장이 다른 장 아래 빈칸을 만들지 않게)
   setInterval(() => {

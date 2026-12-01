@@ -7,17 +7,12 @@ import android.os.SystemClock;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
-import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
-import com.getcapacitor.BridgeWebViewClient;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends BridgeActivity {
     private static final long MAX_AWAKE_MS = 3 * 60 * 1000;   // 웹이 꺼 주지 못해도 3분 뒤엔 화면 켜짐을 풀어 줌 (배터리)
@@ -55,15 +50,7 @@ public class MainActivity extends BridgeActivity {
             v.setLayoutParams(lp);
             return WindowInsetsCompat.CONSUMED;
         });
-        // 아래 메뉴(홈 · 식자재/마트 · 예측률 · 챗봇): 웹이 뜨는 때마다 assets/appnav.js 를 화면에 넣음 — 웹 배포를 기다리지 않음
-        String navJs = readAsset("appnav.js");
-        getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
-                if (!navJs.isEmpty() && url != null && url.startsWith("https://jangbaguni-ten.vercel.app")) view.evaluateJavascript(navJs, null);
-            }
-        });
+        // 아래 메뉴(홈 · 식자재/마트 · 예측률 · 챗봇)는 웹(web/appnav.js)이 폰 폭에서 직접 불러 옴 — 앱과 웹 폰이 같은 파일 하나를 씁니다 (여기서 따로 넣지 않음)
         // 웹 화면(app.js)이 AI 답변 · 영수증 분석 동안 SalpiNative.keepAwake(true/false) 로 화면이 꺼지지 않게 함
         getBridge().getWebView().addJavascriptInterface(new Object() {
             @JavascriptInterface
@@ -90,14 +77,6 @@ public class MainActivity extends BridgeActivity {
         s.animate().alpha(0f).setDuration(250).withEndAction(() -> {
             if (s.getParent() instanceof ViewGroup) ((ViewGroup) s.getParent()).removeView(s);
         }).start();
-    }
-
-    private String readAsset(String name) {
-        try (InputStream in = getAssets().open(name)) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            return "";
-        }
     }
 
     private void setAwake(boolean on) {

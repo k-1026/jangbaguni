@@ -2224,3 +2224,31 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .mart-modal ul { list-style: none; margin: 0; padding: 0; display: block; }
 .mart-modal li { display: flex; justify-content: space-between; gap: 10px; padding: 11px 2px; border-top: 1px solid var(--outline-variant); font-size: 15px; }
 .mart-modal li.mart-min span, .mart-modal li.mart-min b { color: #1D5FD6; font-weight: 700; }
+
+/* 터치 반응: 버튼 · 링크를 한 번 눌러도 바로 눌리게(더블탭 확대 대기 없애기). 시세보드 슬라이더는 위아래 보이지 않는 여백(±32px)이 있어 분류 탭 · 넘기기 버튼 위를 덮어 터치를 가로채던 것을 막음 */
+a, button, input, select, summary, label, [role="button"] { touch-action: manipulation; }
+@media (max-width: 700px) {
+  .slider-head { position: relative; z-index: 3; }
+  .slider { position: relative; z-index: 1; pointer-events: none; }
+  .slider .slide { pointer-events: auto; }
+  /* 영수증 분석 체험 카드: 배경은 하얀색, '한 달 무료' 버튼만 노랑 (앱 · 모바일 웹) */
+  .receipt-link { background: #fff; border-color: var(--outline-variant); }
+  .receipt-link:hover { background: #fff; }
+}
+
+/* 마이페이지 › 시세보드 설정: 분류마다 재료 칩 (눌러서 켜고 끈) */
+.bp-mine { margin: 4px 0 10px; }
+.bp-head { display: flex; justify-content: space-between; align-items: center; }
+.bp-head h4 { margin: 0; }
+.bp-all { border: 0; background: none; color: var(--primary); font-weight: 700; font-size: 13px; padding: 6px 8px; }
+.bp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.bp-chip { border: 1px solid var(--outline); background: var(--surface); border-radius: 999px; padding: 9px 15px; font-size: 14px; color: var(--ink); }
+.bp-chip.on { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+
+/* 폰 챗봇: 자주 묻는 질문을 카톡처럼 입력창 바로 위에 크게(가로로 넘기는 둥근 버튼) — 누르면 바로 질문 */
+@media (max-width: 700px) {
+  .quick-menu summary { display: none; }
+  .quick-menu .quick { position: static; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 10px 14px; border-radius: 0; box-shadow: none; animation: none; scrollbar-width: none; }
+  .quick-menu .quick::-webkit-scrollbar { display: none; }
+  .quick button { flex: none; white-space: nowrap; font-size: 14.5px; font-weight: 700; padding: 10px 15px; border-radius: 999px; border: 1px solid var(--primary); color: var(--primary); }
+}

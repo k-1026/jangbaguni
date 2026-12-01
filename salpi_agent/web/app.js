@@ -3385,7 +3385,7 @@ const scoreKinds = () => [...SCORE_KINDS, ...Object.keys(score.kinds).filter((k)
 const scoreFold = new Set(["good", "mid", "low"]);   // 재료 목록을 접은 묶음 — 처음엔 카드만 보이고 누르면 재료 이름
 // 펼치면: 묶음 카드 3개 나란히 (위 = 큰 묶음 이름 · 개수 · 기준, 누르면 그 아래 재료 목록 접기 · 펼치기)
 function scoreDetail() {
-  if (scoreKind === NO_DIR) return `<div class="score-detail" id="scoreDetail"><p class="muted small">수산물은 한 주 사이 값이 크게 움직이지 않아, 오를지 · 내릴지보다 가격 범위로 알려 드려요</p></div>`;
+  if (scoreKind === NO_DIR) return `<div class="score-detail" id="scoreDetail"><p class="muted small">수산물은 값이 잘 안 변해서 가격 범위만 알려 드려요</p></div>`;
   const shown = Object.entries(score.items).filter(([, v]) => (scoreKind === "전체" || v.kind === scoreKind) && v.kind !== NO_DIR && v.up_down_n >= SCORE_MIN)
     .sort((a, b) => b[1].up_down_hit_pct - a[1].up_down_hit_pct || b[1].up_down_n - a[1].up_down_n || a[0].localeCompare(b[0], "ko"));
   const cards = SCORE_GROUPS.map(([tier, name, range]) => {

@@ -14,6 +14,19 @@ const arrowPct = (v) => (v == null ? "-" : `${Math.abs(v).toFixed(1)}%${v > 0 ? 
 const cls = (v, band = 0) => (v == null ? "" : v > band ? "up" : v < -band ? "down" : "");
 const mmdd = (d) => `${d.slice(5, 7)}.${d.slice(8, 10)}`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// 서버 문구(오류 · 챗봇 답 · 예측 이유)의 가운뎃점 ' · ' → ', ' (화면 문구 규칙)
+const noDot = (s) => String(s ?? "").replace(/\s*·\s*/g, ", ");
+// 영수증에서 온 재료 이름 다듬기 (실제 영수증 줄 예): '*양송이버섯 팩(200g)(국산' → '양송이버섯 팩(200g)' · '엄선) 무말랭이' → '무말랭이'
+// · '어묵200G*2' → '어묵200G×2' (숫자 앞 별표는 개수). 다 지워지면 원래 이름
+const cleanName = (s) => String(s ?? "").replace(/^\*+|\*+$/g, "").replace(/\*(?=\d)/g, "×").replace(/\*/g, "")
+  .replace(/\([^)]*$/, "").replace(/^[^()]*\)\s*/, "").trim() || String(s ?? "");
+// 목록 전체를 다듬되, 다듬은 이름이 다른 재료와 겹치면 다듬은 쪽에 '(영수증)'을 붙여 구분 ('*양파(국산' → '양파 (영수증)', 기본 '양파'는 그대로)
+function cleanNames(list, key) {
+  const flat = (t) => t.replace(/\s/g, ""), clean = list.map((i) => cleanName(i[key])), n = {};
+  clean.forEach((c) => { n[flat(c)] = (n[flat(c)] || 0) + 1; });
+  list.forEach((i, k) => { i[key] = n[flat(clean[k])] > 1 && clean[k] !== i[key] ? `${clean[k]} (영수증)` : clean[k]; });
+  return list;
+}
 
 // 사러 가기: 판매처 고르기 창. 살피는 팔지 않고 연결만 함 (재료 페이지에서 열면 그 재료 검색 결과로, 첫 화면에서 열면 각 사이트 첫 화면으로)
 // 쿠팡 파트너스 제휴 주소는 서버(price/seller_links.py)가 바꿔 줌 — 키는 .env COUPANG_ACCESS_KEY · COUPANG_SECRET_KEY
@@ -106,7 +119,7 @@ async function authCall(url, { method = "POST", body, token } = {}) {
   const r = await fetch(url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(data.detail || "잠시 뒤 다시 해 주세요."), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(noDot(data.detail) || "잠시 뒤 다시 해 주세요."), { status: r.status });
   return data;
 }
 // 로그아웃: 서버에서 로그인 표를 무효로 하고 · 이 브라우저 기억을 지우고 첫 화면으로 (나의 가게처럼 로그인이 필요한 페이지에 남지 않게)
@@ -378,7 +391,7 @@ async function getJSON(url) {
   const token = SIGNED_IN ? readLogin()?.access_token : null;
   const r = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
   const body = await r.json();
-  if (!r.ok) throw Object.assign(new Error(body.detail || "데이터를 불러오지 못했어요"), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(noDot(body.detail) || "데이터를 불러오지 못했어요"), { status: r.status });
   return body;
 }
 // 불러오기 실패 공통 문구 (spec 공통 규칙). 개발자용 오류 글자는 화면 대신 콘솔에만
@@ -428,13 +441,14 @@ const isReason = (x) => !x.factor.startsWith("품목 특성");
 const midPrice = (base, exp) => (base ? Math.round((base * (1 + (exp || 0) / 100)) / 10) * 10 : null);
 // 예측이 무엇을 맞히나: 주 평균 모델(11/25~)은 '다음 주 평균', 예전 · 고정 공식은 '7일 뒤'
 const fcWhen = (f) => (f?.week_change_pct != null ? "다음 주 평균" : "7일 뒤");
-// 예측 한마디: 오를 / 떨어질 / 유지될 — 주 평균 모델은 4% 넘게 움직일 때만 방향을 말함 (direction_code: up · down · unsure)
+// 예측 한마디: 그래프 예측선과 같은 '오늘 값 → 다음 주' 기준으로 오를 / 내릴 / 비슷 (2% 기준)
+// 서버 direction(이번 주 평균 → 다음 주 평균, 채점 기준)을 그대로 쓰면 오늘 값이 튄 날 선은 내려가는데 '오를'이라 말함
+// 채점 기준과 다른 점은 재료 페이지 '주간 평균 정답률' 이름 · '평소보다 오르거나 내릴 이유' 한 줄로 밝힘
 function verdict(f) {
-  if (f?.direction_code) return { kind: { up: "up", down: "down" }[f.direction_code] || "flat", text: f.direction };
   const e = f?.expected_change_pct ?? 0;
-  if (e >= 2) return { kind: "up", text: "다음 주 오를 가능성이 있어요" };
-  if (e <= -2) return { kind: "down", text: "다음 주 떨어질 가능성이 있어요" };
-  return { kind: "flat", text: "다음 주 유지될 가능성이 커요" };
+  if (e >= 2) return { kind: "up", text: "다음 주 시세가 오를 것 같아요" };
+  if (e <= -2) return { kind: "down", text: "다음 주 시세가 내릴 것 같아요" };
+  return { kind: "flat", text: "다음 주 시세는 비슷할 것 같아요" };
 }
 
 // ---------------------------------------------------------------
@@ -600,7 +614,7 @@ function salpiSays(prices, f, idx = 0) {
   const crossed = (m === "up" && v.kind === "down") || (m === "down" && v.kind === "up");
   if (crossed) {
     return { kind: v.kind, crossed,
-      text: `최근 ${m === "up" ? "올랐지만" : "내렸지만"} 다음 주엔 ${v.kind === "up" ? "오를" : "떨어질"} 가능성이 있어요`,
+      text: `최근 ${m === "up" ? "올랐지만" : "내렸지만"} 다음 주엔 ${v.kind === "up" ? "오를" : "내릴"} 것 같아요`,
       say: v.kind === "down" ? "오른 값에 급히 사지 말고 며칠 기다려 보세요" : "내린 지금 필요한 만큼 사 두세요",
       pose: `alert_flat${(idx % 2) + 1}` };
   }
@@ -1000,8 +1014,8 @@ async function itemScoreLine(name) {
   if (!s || !box) return;
   const p = s.up_down_hit_pct, few = !(s.up_down_n >= SCORE_MIN);
   const text = few ? "정확한 예측을 위한 횟수가 부족해요"
-    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}방향 정답률 ${p}%`
-    : `<b>방향 정답률 ${p}%</b>${SEP}오를지 내릴지 ${s.up_down_n}번 중 ${scoreHits(s)}번`;
+    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}주간 평균 정답률 ${p}%`
+    : `<b>주간 평균 정답률 ${p}%</b>${SEP}오를지 내릴지 ${s.up_down_n}번 중 ${scoreHits(s)}번`;
   box.insertAdjacentHTML("beforeend", `<p class="item-score${few || p < 50 ? " muted" : ""}">${text}</p>`);
 }
 
@@ -1191,11 +1205,16 @@ function renderForecast(f, history = [], unit = "kg") {
   const still = reasons.filter((x) => !big(x));
   const [lo, hi] = f.expected_kg_price_range || [];
   const mid = midPrice(f.base_kg_price, f.expected_change_pct);
+  const say = salpiSays(history.map((h) => h.kg_price), f).say;   // 조언은 살피 말풍선과 같은 말 (서버 suggestion 은 이번 주 평균 기준이라 안 씀)
+  // 이유 카드는 '이번 주 평균 대비'라 오늘 값이 튄 날엔 한마디(오늘 대비)와 반대 → 그날만 한 줄로 설명
+  const w = f.week_change_pct;
+  const crossNote = w == null ? "" : v.kind === "down" && w > 0 ? "오늘 값이 올라서 다음 주엔 오늘보다 내리지만, 평소보다는 비쌀 것 같아요"
+    : v.kind === "up" && w < 0 ? "오늘 값이 내려서 다음 주엔 오늘보다 오르지만, 평소보다는 쌀 것 같아요" : "";
   $("#forecastCard").className = `card forecast-card fc-${v.kind}`;   // up · down 이름은 전체 글자색 규칙과 겹쳐서 fc- 를 붙임
   $("#forecastCard").innerHTML = `
     <div class="fc-summary">
       <p class="dir">${esc(v.text)}</p>
-      <p class="tip">${esc(f.suggestion)}</p>
+      <p class="tip">${esc(say)}</p>
       ${fcSpark(history, lo, hi)}
       <div class="fc-range">
         <div><small>지금 (${esc(unit)}당)</small><b>${won(f.base_kg_price)}</b></div>
@@ -1204,13 +1223,14 @@ function renderForecast(f, history = [], unit = "kg") {
       </div>
     </div>
     <div class="fc-reasons">
-      <h4>이렇게 본 이유</h4>
+      <h4>평소보다 오르거나 내릴 이유</h4>
+      ${crossNote ? `<p class="muted">${crossNote}</p>` : ""}
       <div class="reason-grid">${moved.map((x) => `<div class="reason ${x.effect_pct > 0 ? "r-up" : "r-down"}">
         <span class="reason-icon" aria-hidden="true">${x.effect_pct > 0 ? "▲" : "▼"}</span>
-        <div><b>${esc(factorName(x.factor))}</b><small>${esc(x.detail)}</small></div>
+        <div><b>${esc(factorName(x.factor))}</b><small>${esc(noDot(x.detail))}</small></div>
         <strong>${pct(x.effect_pct)}</strong>
       </div>`).join("") || `<p class="muted">뚜렷하게 오르거나 내릴 이유가 없어요</p>`}</div>
-      ${still.length ? `<p class="reason-still"><span>영향 없음</span>${still.map((x) => `<em title="${esc(x.detail)}">${esc(factorName(x.factor))}</em>`).join("")}</p>` : ""}
+      ${still.length ? `<p class="reason-still"><span>영향 없음</span>${still.map((x) => `<em title="${esc(noDot(x.detail))}">${esc(factorName(x.factor))}</em>`).join("")}</p>` : ""}
       ${monthRange(history, f.base_kg_price)}
     </div>`;
 }
@@ -1283,7 +1303,7 @@ async function salesPut(body) {
   const r = await fetch("/api/sales", { method: "PUT", body: JSON.stringify(body),
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   const out = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(out.detail || "잠시 뒤 다시 해 주세요"), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(noDot(out.detail) || "잠시 뒤 다시 해 주세요"), { status: r.status });
   return out;
 }
 
@@ -1693,7 +1713,7 @@ async function loadDemand() {
           </div>
           <p class="demand-legend"><span><i class="same"></i>지난 ${d.target_weekday}요일</span><span><i class="next"></i>내일</span></p>
           ${m.ingredients?.length && m.predicted ? `<div class="dm-ing"><h4>내일 필요한 재료</h4>
-            <ul>${m.ingredients.map((g) => `<li><span>${esc(g.item)}</span><b>${ingQty(g.qty, g.unit)}</b></li>`).join("")}</ul></div>` : ""}
+            <ul>${m.ingredients.map((g) => `<li><span>${esc(cleanName(g.item))}</span><b>${ingQty(g.qty, g.unit)}</b></li>`).join("")}</ul></div>` : ""}
         </div>
       </div>`;
     }).join("")}</div>`;
@@ -1806,7 +1826,7 @@ async function openStock() {
   let d;
   try { d = await getJSON("/api/inventory"); }
   catch (e) { box.innerHTML = `<p class="rc-warn">${esc(e.message)}</p>`; return; }
-  stock = { items: d.items.map((i) => ({ ...i, was: i.on_hand })), catalog: d.catalog || [], tab: "야채", edit: false, adding: null };
+  stock = { items: cleanNames(d.items.map((i) => ({ ...i, was: i.on_hand })), "item"), catalog: d.catalog || [], tab: "야채", edit: false, adding: null };
   drawStock();
 }
 
@@ -2007,7 +2027,7 @@ async function sendJSON(url, method, body) {
   const r = await fetch(url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body && JSON.stringify(body) });
   const out = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(out.detail || "잠시 뒤 다시 해 주세요");
+  if (!r.ok) throw new Error(noDot(out.detail) || "잠시 뒤 다시 해 주세요");
   return out;
 }
 
@@ -2481,7 +2501,7 @@ function costPlan(m) {
       what: p && `<s>${won(m.price)}</s><i aria-label="에서">→</i><b>${won(p.price)}</b>`,
       key: p?.basis === "다음 주 예상 원가" ? "남는 금액(다음 주 원가로 계산)" : "남는 금액", val: p && won(p.new_margin) },
     { kind: "swap", label: "대체 재료", ratio: s?.new_ratio_pct, none: "바꿀 만한 재료가 없어요",
-      what: s && `${esc(s.from)} ${s.share_pct}%<i aria-label="대신">→</i><b>${esc(s.to)}</b>`,
+      what: s && `${esc(cleanName(s.from))} ${s.share_pct}%<i aria-label="대신">→</i><b>${esc(s.to)}</b>`,
       key: "1인분", val: s && `${won(s.saving_per_serving)} 절약` },
     { kind: "menu", label: "메뉴 제안", ratio: k?.cost_ratio_pct, none: "원가율이 괜찮은 다른 메뉴가 없어요",
       what: k && `<b>${esc(k.menu)} 판매 늘리기</b>`, key: "남는 금액", val: k && won(k.margin) },
@@ -2592,6 +2612,7 @@ async function openMenuEditor(menuId) {
   modal.hidden = false;
   try { menuData = (menuFetch && await menuFetch) || await getJSON("/api/menus"); }
   catch (e) { box.innerHTML = `<p class="rc-warn">${esc(e.message)}</p>`; return; }
+  cleanNames(menuData.items, "name");   // 저장은 번호(영수증 줄은 raw_name)로 해서 보이는 이름만 다듬음
   menuForm(menuId ? menuData.menus.find((x) => x.id === +menuId) : null);
 }
 
@@ -2677,6 +2698,16 @@ function menuForm(m) {
     const btn = $("#mfSave"), msg = $("#mfMsg");
     btn.disabled = true; btn.textContent = "저장하는 중"; msg.hidden = true;
     try {
+      // 다른 창에서 이 메뉴를 먼저 고쳤으면 덮어쓰기 전에 물어봄 (창을 연 때의 메뉴와 지금 서버의 메뉴를 비교)
+      if (!add) {
+        const now = (await getJSON("/api/menus")).menus.find((x) => x.id === m.id);
+        const key = (x) => JSON.stringify([x.name, x.price, x.active, x.recipe.map((r) => [r.item_id, r.qty, r.loss]).sort()]);   // 재료 줄 순서는 서버가 안 정해서 정렬
+        if (now && key(now) !== key(m)
+            && !confirm(`'${m.name}' 메뉴를 다른 창에서 먼저 고쳤어요.\n\n[확인] 지금 이 창 내용으로 저장\n[취소] 저장하지 않고 바뀐 내용 다시 불러오기`)) {
+          menusStale();
+          return openMenuEditor(m.id);
+        }
+      }
       const r = await sendJSON(add ? "/api/menus" : `/api/menus/${m.id}`, add ? "POST" : "PUT",
         { name: $("#mfName").value.trim(), price: parseInt($("#mfPrice").value, 10) || null, recipe,
           ...(add ? {} : { base: { name: m.name, price: m.price, recipe: m.recipe } }) });   // base: 창을 열었을 때 본 메뉴 (다른 창이 먼저 고쳤으면 서버가 거절)
@@ -3358,7 +3389,7 @@ const chatSession = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}
 
 function md(text) {
   // 굵게 · 목록 · 줄바꿈만 지원하는 간단한 변환
-  const lines = esc(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n/);
+  const lines = esc(noDot(text)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n/);
   let html = "", inList = false;
   for (const raw of lines) {
     const line = raw.trim();
@@ -3543,7 +3574,7 @@ async function send(text) {
       body: JSON.stringify({ message: text, history, session: chatSession }) });
     if (!r.ok) {   // 너무 자주 물으면 429 (악용 막기) → 서버 안내 문구를 그대로 보여 줌
       const d = await r.json().catch(() => ({}));
-      throw Object.assign(new Error(d.detail || "끊김"), { friendly: !!d.detail });
+      throw Object.assign(new Error(noDot(d.detail) || "끊김"), { friendly: !!d.detail });
     }
     // 답이 한 줄(JSON)씩 옴: {s: 지금 하는 일} {t: 글자 조각} ... {done, reply}. 첫 조각이 오면 "살펴보는 중" 말풍선을 답으로 바꿔 채움
     const reader = r.body.getReader(), dec = new TextDecoder();
@@ -3551,7 +3582,7 @@ async function send(text) {
     const onLine = (line) => {
       if (!line.trim()) return;
       const m = JSON.parse(line);
-      if (m.s && !shown) typing.textContent = m.s;   // 지금 하는 일 (답 글자가 나오기 전까지만)
+      if (m.s && !shown) typing.textContent = noDot(m.s);   // 지금 하는 일 (답 글자가 나오기 전까지만)
       if (m.t) {
         shown += m.t;
         typing.classList.remove("typing");

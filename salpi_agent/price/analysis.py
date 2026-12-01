@@ -325,11 +325,11 @@ def weather_summary(days=7):
 
 # 과거 자료로 채점해 정한 계수 (salpi_agent/price/backtest.py 로 다시 잴 수 있음, 2026-11-12)
 #   - '최근 2주 흐름'(오르면 더 오른다)은 뺌: 농산물 2021~2026 채점에서 정반대로 맞힌 비율 40%, '그대로'라고 한 것보다 오차가 큼
-#   - 대신 '평균과의 차이'(평소보다 비싸면 내려오고 싸면 올라옴): 고를 때 안 쓴 2025~26 에서 정반대 41.5% → 26.1%
+#   - 대신 '평균과의 차이'(평소보다 비싸면 내려오고 싸면 올라옴): 고를 때 안 쓴 2025~26 에서 오답률(정반대) 41.5% → 26.1%
 FORMULA_VERSION = "2026-11-12"   # 예측 공식 버전: 계수를 바꾸면 날짜를 바꿈 → forecast_log 에서 버전별로 따로 채점
 VEG_REVERSION = (0.3, 15)     # 농산물: 4주 평균과의 차이 × −0.3, 최대 ±15%
 VEG_VOLUME = (-0.1, 6)        # 농산물: 반입량 변화율 × −0.1, 최대 ±6% (예전 −0.25 는 채점에서 더 나빴음)
-FRUIT_REVERSION = (0.2, 15)   # 과일: 4주 평균과의 차이 × −0.2 (2025~26 정반대 27.7% → 20.1%)
+FRUIT_REVERSION = (0.2, 15)   # 과일: 4주 평균과의 차이 × −0.2 (2025~26 오답률(정반대) 27.7% → 20.1%)
 FRUIT_VOLUME = (-0.05, 6)     # 과일: 반입량 × −0.05. 대구 날씨는 과일 채점에서 더 나빠져 안 씀
 EXTRA_REVERSION = (0.2, 4)    # 수산물 · 육류: 한 달 평균과의 차이 × −0.2, 최대 ±4% (값이 잘 안 움직여 약하게)
 
@@ -491,8 +491,8 @@ def _with_ai(out, item_name, series):
             "expected_kg_price_range": [round(base * (1 + lo / 100)), round(base * (1 + hi / 100))],
             "direction": direction, "suggestion": tip, "factors": ai["factors"], "version": ai["version"],
             "confidence": "보통" if hi - lo < 20 else "낮음",
-            "method": f"AI 학습 모델(부스팅, 매일 새벽 다시 학습). 최근 1년 시험: 정반대 {m.get('opposite_pct')}% · "
-                      f"평균 오차 {m.get('mae_pp')}%p · 범위 적중 {m.get('range_hit_pct')}%",
+            "method": f"AI 학습 모델(부스팅, 매일 새벽 다시 학습). 최근 1년 시험: 오답률(정반대) {m.get('opposite_pct')}% · "
+                      f"평균 오차 {m.get('mae_pp')}%p · 범위 적중률 {m.get('range_hit_pct')}%",
             "model": {"version": ai["version"], "metrics": m}}
 
 
@@ -520,7 +520,7 @@ def _with_week_ai(out, ai):
             "confidence": "보통" if code != "unsure" else "낮음",
             "method": f"AI 학습 모델(부스팅, 매일 새벽 다시 학습)이 다음 주 평균값을 예측. 최근 1년 시험: "
                       f"말한 방향 정답률 {m.get('stated_hit_pct')}% (예측의 {m.get('stated_share_pct')}%에서 방향을 말함) · "
-                      f"정반대 {m.get('opposite_pct')}% · 평균 오차 {m.get('mae_pp')}%p",
+                      f"오답률(정반대) {m.get('opposite_pct')}% · 평균 오차 {m.get('mae_pp')}%p",
             "model": {"version": ai["version"], "metrics": m}}
 
 

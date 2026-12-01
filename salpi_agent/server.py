@@ -802,6 +802,7 @@ class MenuIn(BaseModel):
     name: str = ""
     price: int | None = None
     recipe: list[dict] = []
+    base: dict | None = None   # 고치기 창을 열었을 때 본 메뉴 {name, price, recipe} → 그사이 다른 창이 고쳤으면 거절
 
 
 def _menu_changed(result, store, target=receipts.TARGET_RATIO):

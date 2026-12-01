@@ -1567,6 +1567,7 @@ body.chat-open .fab-count { display: none; }
 .theme-seg button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 /* 개인 설정 카드: 제목만 크고 굵게, 줄 이름은 보통 굵기 + 옆에 작은 회색 설명 (모두 한 줄) */
 .my-settings h4 { margin: 2px 0 6px; font-size: 19px; font-weight: 800; }
+.my-settings { padding-bottom: 2px; }   /* 마지막 줄(화면 밝기) 아래 빈칸이 카드 여백(16px)만큼 더 넓어 보이던 것 → 다른 줄과 같은 간격으로 */
 .my-settings .my-link, .my-settings .my-theme { font-weight: 500; }
 .my-settings .my-link span { min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .my-settings .my-link small { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--muted); }

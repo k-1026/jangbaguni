@@ -18,12 +18,11 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import requests
-from google import genai
-from google.genai import errors, types
 
 from sources import supabase_db as db
 from store import inventory
 from sources.data_sources import ApiError, ApiKeyMissing
+from chat import gemini_rest as G   # 제미나이를 SDK 없이 직접 부름 (12/1: 영수증 읽기 예비 경로도 직접 구현으로)
 
 KST = timezone(timedelta(hours=9))
 MODELS = [os.getenv("GEMINI_MODEL", "gemini-3.8-flash")] + [
@@ -187,21 +186,15 @@ def _ai_read(key, images, items):
         return data, f"groq:{GROQ_VISION_MODEL}"
     # 25초 넘게 답이 없으면 다음 모델로 · 같은 모델 재시도 · 쉬는 시간 없음 (11/25: 예전 60초 × 재시도 2번 + 1초씩 쉬기 → 붐비면 몇 분)
     # 앞의 두 모델에 동시에 보내고 먼저 온 맞는 답을 씀 (하나가 붐벼 느려도 기다리지 않게)
-    client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=25_000, retry_options=types.HttpRetryOptions(attempts=1)))
-    contents = [*(types.Part.from_bytes(data=b, mime_type=m) for b, m in images), _prompt(items, len(images))]
+    contents = [{"role": "user", "parts": [
+        *({"inlineData": {"mimeType": m or "image/jpeg", "data": base64.b64encode(b).decode()}} for b, m in images),
+        {"text": _prompt(items, len(images))}]}]
 
     def one(model):
         try:
-            r = client.models.generate_content(model=model, contents=contents,
-                                               config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0))
-            data = json.loads(r.text)
-            if isinstance(data, list):   # 예비 모델이 품목 목록만 [..] 으로 줄 때가 있음 (11/24 OCR 20장 시험에서 6장)
-                data = {"items": data[0].get("items", data) if len(data) == 1 and isinstance(data[0], dict) and "items" in data[0] else data}
-            if not isinstance(data, dict):
-                raise ValueError("영수증 답 모양이 이상해요")
-            return data, model
-        except errors.APIError as e:
-            _COOL[model] = time.time() + (1800 if e.code == 429 else 120 if e.code in (503, 504) else 0)
+            return _as_dict(json.loads(G.generate(key, model, contents, temperature=0, json_mode=True, timeout=25))), model
+        except G.GeminiError as e:
+            _COOL[model] = time.time() + (1800 if e.code == 429 else 120 if e.code in (503, 504, None) else 0)   # None = 시간 초과 · 연결 끊김
             raise
         except Exception:   # 시간 초과 · 연결 끊김 · 이상한 답
             _COOL[model] = time.time() + 120
@@ -219,8 +212,8 @@ def _ai_read(key, images, items):
             for f in as_completed(futs):
                 try:
                     data, model = f.result()
-                except errors.APIError as e:
-                    if 400 <= e.code < 500 and e.code not in (404, 429):
+                except G.GeminiError as e:
+                    if e.code and 400 <= e.code < 500 and e.code not in (404, 429):
                         raise
                     last = e
                     continue
@@ -238,7 +231,24 @@ def _ai_read(key, images, items):
     raise RuntimeError("지금 AI 서버가 바빠서 영수증을 읽지 못했어요. 잠시 뒤 다시 해 주세요.") from last
 
 
+QTY_HIGH, QTY_LOW = 8, 3   # 어림한 양으로 낸 kg 값이 도매 시세의 8배 넘거나 1/3 아래면 양을 믿지 않음 (소매 소포장은 도매의 3 ~ 5배까지 흔함)
+QTY_CHECK = "영수증에 무게가 없어서 양을 알 수 없는 줄이 있어요. 노란 줄의 양을 직접 적어 주세요."
+
+
+def _qty_unsure(it, qty_base, amount, wholesale):
+    """어림한 양(무게 없는 줄을 1개로 계산 · AI 어림 · 예전에 저장된 짝)인지: 그 양으로 낸 kg 값이 도매 시세와 터무니없이 다르면 True → 양을 비워 사장님이 적게 함
+    (12/1: '친환경주머니양파' 1봉 3,980원을 0.22kg 로 어림 → kg당 18,091원 → 제육볶음 원가율 42.6% → 57.0%).
+    shortcut: 첫 화면 시세에 있는 야채 · 과일(kg)만 봄, 고기 · 양념까지 보려면 소매 시세(price_judge._market)와 비교하도록 바꿀 것"""
+    if not (qty_base and amount and wholesale) or it["base_unit"] != "kg":
+        return False
+    return not wholesale / QTY_LOW <= amount / qty_base <= wholesale * QTY_HIGH
+
+
 def _rows_from(data, items, model, n_photos):
+    try:
+        market = {k: f.get("base_kg_price") for k, f in (FORECASTS() if FORECASTS else {}).items()}
+    except Exception:
+        market = {}
 
     # 전에 저장한 '영수증 이름 → 재료' 짝이 있으면 그걸 우선 (사장님이 고친 값)
     by_name = {i["name"]: i for i in items}
@@ -260,7 +270,10 @@ def _rows_from(data, items, model, n_photos):
             qty_base, how = _num(x.get("qty_base")), "AI 추정"
             if it and qty:
                 qty_base = _piece_qty(it["name"], str(x.get("raw_name") or ""), qty, qty_base)
-        rows.append({"raw_name": str(x.get("raw_name") or "").strip(), "qty": qty, "amount": _num(x.get("amount")),
+        unsure = bool(it) and _qty_unsure(it, qty_base, amt, market.get(it["name"]))
+        if unsure:
+            qty_base = None
+        rows.append({"raw_name": str(x.get("raw_name") or "").strip(), "qty": qty, "amount": _num(x.get("amount")), "qty_check": unsure,
                      "item_id": it["id"] if it else None, "item": it["name"] if it else None,
                      "base_unit": it["base_unit"] if it else None, "qty_base": qty_base, "matched_by": how if it else None})
         # AI 는 못 읽은 글자를 null 로 줌 (프롬프트 규칙) → 이름 · 금액이 비면 '못 읽은 줄' (spec F1 예외 C)
@@ -273,7 +286,8 @@ def _rows_from(data, items, model, n_photos):
             "items_list": [{"id": i["id"], "name": i["name"], "base_unit": i["base_unit"]} for i in items],
             "total_matches": total is None or abs(total - line_sum) < 1,   # 줄 금액 합 = 합계인지 (틀리면 다시 보라고 안내)
             "line_sum": line_sum, "model": model, "photos": n_photos,
-            "unclear_msg": UNREADABLE if any(r["unclear"] for r in rows) else None}
+            "unclear_msg": UNREADABLE if any(r["unclear"] for r in rows) else None,
+            "qty_msg": QTY_CHECK if any(r["qty_check"] for r in rows) else None}
 
 
 def _piece_qty(item, raw_name, qty, ai_qty_base):

@@ -201,7 +201,9 @@ def _guard(fn):
     try:
         return fn()
     except (ApiKeyMissing, ApiError) as e:
-        raise HTTPException(503, f"{e}. 잠시 뒤 새로고침해 주세요.")
+        # 내부 문구("Supabase purchases 읽기 실패" 등)는 서버 기록에만, 화면에는 쉬운 말만 (12/1)
+        print(f"[503] {type(e).__name__}: {e}", flush=True)
+        raise HTTPException(503, "자료를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.")
 
 
 @app.get("/")
@@ -1338,7 +1340,10 @@ def _answer(body, on_text=None, on_status=None, ctx=(supabase_db.DEMO_STORE, rec
 
 
 def _chat_limit(body, request):
-    """버튼 질문은 AI 를 안 써서 세지 않음. 직접 친 질문만 접속한 곳마다 1분 8번 · 하루 150번."""
+    """버튼 질문은 AI 를 안 써서 세지 않음. 직접 친 질문만 접속한 곳마다 1분 8번 · 하루 150번.
+    빈 글자는 AI 를 부르지 않고 바로 거절 (12/1: 빈 채팅도 AI 사용료가 나갔음)."""
+    if not body.message.strip():
+        raise HTTPException(400, "질문을 적어 주세요.")
     if button(body.message[:1000]) not in BUTTON_ROUTES:
         _limit(request, "chat")
 

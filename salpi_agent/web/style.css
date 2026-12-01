@@ -1312,6 +1312,7 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .cost-plan dd { margin: 0; white-space: nowrap; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
 .cost-plan dd.cp-money { color: var(--down); }
 .cp-none { margin: 0; font-size: 14px; color: var(--muted); }
+.cost-plan > .cp-none { margin-top: 6px; word-break: keep-all; }   /* 찾은 방법이 하나도 없을 때 안내 한 줄 */
 /* 화면이 좁으면 숫자 넷을 2줄 × 2칸으로 */
 @media (max-width: 760px) {
   .cost-card { padding: 16px; }

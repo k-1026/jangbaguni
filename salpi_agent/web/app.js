@@ -2774,7 +2774,8 @@ const swapExtra = (s) => (s?.others || []).length
   ? `<p class="swap-others">다른 후보: ${s.others.map((o) => `${esc(o.to)} (1인분 ${won(o.saving_per_serving)} 절약, 원가율 ${o.new_ratio_pct}%)`).join(", ")}</p>` : "";
 
 // 원가율 40% 이상(지금 또는 다음 주): 원가율 낮추는 방법(가격 · 재료 · 메뉴)을 함께 보여 줌 — 고르는 건 사장님 (유저플로우 v2)
-// 방법마다 카드 하나: 종류 칩 · 바꾸는 것 · 원가율 · 남는 금액(또는 아끼는 돈) — 세 카드는 똑같이 (고르는 건 사장님)
+// 방법마다 카드 하나: 종류 칩 · 바꾸는 것 · 원가율 · 남는 금액(또는 아끼는 돈) — 고르는 건 사장님
+// 찾은 방법만 카드로 (12/2: '바꿀 만한 재료가 없어요' 같은 빈 카드는 할 게 없어서 뺌). 하나도 없으면 안내 한 줄
 function costPlan(m) {
   const p = m.price_up, s = m.swap, k = m.push_menu;
   const opts = [
@@ -2787,9 +2788,12 @@ function costPlan(m) {
     { kind: "menu", label: "메뉴 제안", ratio: k?.cost_ratio_pct, none: "원가율이 괜찮은 다른 메뉴가 없어요",
       what: k && `<b>${esc(k.menu)} 판매 늘리기</b>`, key: "남는 금액", val: k && won(k.margin) },
   ];
+  const found = opts.filter((o) => o.ratio != null);
+  if (!found.length) return `<div class="cost-plan"><b class="cp-title">원가율 낮추는 방법</b>
+    <p class="cp-none">지금은 원가율을 낮출 방법을 찾지 못했어요. 재료를 사는 곳을 바꾸거나 양을 조정해 보세요.</p></div>`;
   return `<div class="cost-plan">
     <b class="cp-title">원가율 낮추는 방법</b>
-    <ol>${opts.map((o) => `<li class="cp-${o.kind}">
+    <ol>${found.map((o) => `<li class="cp-${o.kind}">
       <div class="cp-head"><span class="cp-chip">${o.label}</span>${o.kind === "swap" && o.ratio != null ? cpOrigin(s) : ""}${o.ratio == null ? "" : `<p class="cp-what">${o.what}</p>`}</div>
       ${o.ratio == null ? `<p class="cp-none">${o.none}</p>` : `<dl><dt>원가율</dt><dd class="cp-ratio">${o.ratio}%</dd><dt>${o.key}</dt><dd class="cp-money">${o.val}</dd></dl>`}
       ${o.kind === "swap" ? swapExtra(s) : ""}

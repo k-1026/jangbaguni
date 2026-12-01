@@ -43,6 +43,7 @@
     #martGrid .mart-go { padding: 8px 2px; gap: 2px; white-space: nowrap; overflow: hidden; font-size: clamp(11px, 3.3vw, 14px); }   /* 한 줄에 들어가는 선에서 최대한 크게 */
     #martGrid .mart-go .ext { width: 1em; height: 1em; flex: none; }
     #martGrid .mart-chains { display: none; }   /* 판매처별 가격은 카드를 누르면 뜨는 창에서 */
+    .mart-hint { display: none !important; }   /* 웹(폰)이 넣는 안내 문구는 앱에서는 아래 #appMartHint 를 쓰므로 숨김 */
     #appMartHint { margin: 0 2px 10px; font-size: 13px; color: #5B645E; }
     /* 판매처별 가격 비교가 있는 제품(2곣 이상 조사): 가격 오른쪽에 파란 원 */
     .blue-dot, #martGrid .mart-item:has(.mart-chains ul) .mart-low::after { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #1D5FD6; flex: none; }

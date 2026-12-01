@@ -2100,3 +2100,63 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .sk-step button { width: 26px; height: 18px; padding: 0; border: 0; border-radius: 5px; background: none; font-size: 10px; line-height: 1; color: var(--muted); cursor: pointer; touch-action: none; user-select: none; }
 .sk-step button:hover { background: rgba(0, 0, 0, .06); color: var(--ink); }
 .sk-step button:active { background: var(--primary-container); color: var(--primary); }
+
+/* ===== 폰 화면(폭 700px 이하) 시세보드 · 대형마트 (안드로이드 앱과 같은 모양, 12/1 앱 모양을 웹 반응형에 적용) — 맨 아래라 위 규칙보다 우선 ===== */
+.m-br, .mart-hint { display: none; }
+@media (max-width: 700px) {
+  * { -webkit-tap-highlight-color: transparent; }   /* 터치할 때 눌린 칸 모양 하이라이트 끄기 */
+  /* 홈: 살피 인사말 → 시세보드 → 오른/내린 야채 → 영수증 분석 → 식자재 구매 순서 */
+  .hero-inner { display: flex; flex-direction: column; gap: 14px; }
+  .hero-text { display: contents; }
+  .hero-title { order: 0; } .hero-board { order: 1; } .hero-text > :not(.hero-title) { order: 2; }
+  .hero-text > .buy-link:not(.receipt-link) { order: 3; margin-bottom: 28px; }
+  /* 시세보드 위줄: 기준 문구 / 아래줄: 왼쪽 종류 칩(야채 · 과일 · 수산물 · 육류) · 오른쪽 넘기기 버튼 */
+  .slider-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 10px; }
+  .slider-title { display: contents; }
+  .slider-head .basis { grid-area: 1 / 1 / 2 / 3; }
+  .slider-head .board-tabs { grid-area: 2 / 1; justify-self: start; max-width: 100%; }
+  .slider-head .slider-nav { grid-area: 2 / 2; justify-self: end; }
+  /* 보드 세로를 줄임 · 손가락으로 좌우 넘기기(세로 스크롤은 그대로) */
+  .slider { touch-action: pan-y; align-items: flex-start; }
+  .slide { height: 390px; }
+  .slide.card { padding: 14px 16px; }
+  .slide .chart-head { gap: 6px; } .slide .chart-head h3 { font-size: 18px; }
+  .slide.card .legend span { padding: 2px 7px; font-size: 11px; }
+  .slide[data-item=""] { height: auto; }   /* 전체 시세: 품목 수만큼 세로로 늘림 (스크롤 없이) */
+  .slide[data-item=""] .chart-box { flex: none; }
+  .slide[data-item=""] .legend { display: none; }   /* 전체 시세: 오른쪽=오름 · 왼쪽=내림 이라 범례 불필요 */
+  /* 예측 설명 칸: 줄바꿈 · 살피는 칸 위에 서서 말함(발끝을 칸 아래변에) · 말풍선은 살피 왼쪽 빈 자리, 꼬리는 오른쪽 */
+  .m-br { display: inline; }
+  .slide .fc-strip { padding: 8px 84px 8px 18px; }
+  .slide .fc-strip .verdict, .slide .fc-strip .range { word-break: keep-all; }
+  .slide .fc-strip .range .sep { display: block; width: 0; height: 0; margin: 0; background: none; border: 0; }
+  .slide .fc-strip .advice { --kit: 64px; right: 2px; bottom: calc(4px - (240 - var(--foot)) * var(--h) / 240); }
+  .slide .fc-strip .say { display: block; left: auto; bottom: auto; top: -22px; right: calc(var(--side) * var(--h) / 240 + 14px); font-size: 12.5px; padding: 6px 11px; }
+  .slide .fc-strip .say::after { right: -7px; top: 14px; bottom: auto; border-width: 6px 0 6px 8px; border-color: transparent transparent transparent var(--surface); }
+  /* 대형마트 판매가: 가로 3칸 카드 · 카드를 누르면 판매처별 가격 창 · 비교가 있는 제품은 가격 옆에 파란 원 */
+  .mart-hint { display: block; margin: 0 2px 10px; font-size: 13px; color: var(--muted); }
+  .mart-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; align-items: start; gap: 8px; }
+  .mart-item { padding: 10px 8px; gap: 3px; border-radius: 14px; cursor: pointer; }
+  .mart-item h3, .mart-item h3.long { min-height: 0; height: auto; font-size: 13px; line-height: 1.3; display: block; }
+  .mart-item h3 .mart-name, .mart-item h3 .mart-spec { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; display: block; margin: 0; }
+  .mart-item h3 .mart-spec { font-size: 11px; font-weight: 400; }
+  .mart-low b { font-size: 15px; }
+  .mart-go { padding: 8px 2px; gap: 2px; white-space: nowrap; overflow: hidden; font-size: clamp(11px, 3.3vw, 14px); }
+  .mart-go .ext { width: 1em; height: 1em; flex: none; }
+  .mart-chains { display: none; }
+  .mart-item.has-cmp .mart-low { display: flex; align-items: center; gap: 6px; }
+  .mart-item.has-cmp .mart-low::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #1D5FD6; flex: none; }
+}
+.mart-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(16, 22, 18, .5); }
+.mart-modal .box { position: relative; width: 100%; max-width: 420px; max-height: 82vh; overflow-y: auto; padding: 26px 20px 20px; border-radius: 24px; background: var(--surface); box-shadow: var(--e3); }
+.mart-modal .x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--primary-container); color: var(--on-primary-container); }
+.mart-modal .x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.mart-modal h3 { margin: 0 44px 0 0; font-size: 22px; line-height: 1.3; word-break: keep-all; min-height: 0; }
+.mart-modal h3 .mart-name, .mart-modal h3 .mart-spec { display: block; white-space: normal; }
+.mart-modal h3 .mart-spec { margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--muted); }
+.mart-modal .mart-low { margin: 14px 0 0; } .mart-modal .mart-low b { font-size: 30px; color: var(--on-primary-container); }
+.mart-modal .mart-go { font-size: 16px; padding: 14px 8px; }
+.mart-modal h4 { margin: 20px 0 6px; font-size: 15px; }
+.mart-modal ul { list-style: none; margin: 0; padding: 0; display: block; }
+.mart-modal li { display: flex; justify-content: space-between; gap: 10px; padding: 11px 2px; border-top: 1px solid var(--outline-variant); font-size: 15px; }
+.mart-modal li.mart-min span, .mart-modal li.mart-min b { color: #1D5FD6; font-weight: 700; }

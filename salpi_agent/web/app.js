@@ -1377,11 +1377,11 @@ function renderForecast(f, history = [], unit = "kg") {
   const say = salpiSays(history.map((h) => h.kg_price), f).say;   // 조언은 살피 말풍선과 같은 말 (서버 suggestion 은 이번 주 평균 기준이라 안 씀)
   // 이유 카드는 '이번 주 평균 대비'라 오늘 값이 튄 날엔 한마디(오늘 대비)와 반대 → 그날만 한 줄로 설명
   const w = f.week_change_pct;
-  // 이번 주 평균과 2% 안쪽 차이면 '비쌀 · 쌀'이 아니라 평소 수준으로 돌아온다고 말함
-  const crossNote = w == null ? "" : v.kind === "down" && w > 0 ? (w >= 2 ? "오늘 값이 올라서 다음 주엔 오늘보다 내리지만, 평소보다는 비쌀 것 같아요"
-      : "오늘 값이 올라서 다음 주엔 오늘보다 내려 평소 수준으로 돌아올 것 같아요")
-    : v.kind === "up" && w < 0 ? (w <= -2 ? "오늘 값이 내려서 다음 주엔 오늘보다 오르지만, 평소보다는 쌀 것 같아요"
-      : "오늘 값이 내려서 다음 주엔 오늘보다 올라 평소 수준으로 돌아올 것 같아요") : "";
+  // 참고 상자: 굵은 말(오늘 값이 이번 주 평균보다 높아요 · 낮아요) + 한 문장. 2% 안쪽 차이면 '비싸요 · 싸요'가 아니라 평균 수준으로 돌아온다고 말함
+  // '평소'라고 쓰면 아래 '한 달 평균보다 −15%' 와 부딪혀 보여서 무엇과 견주는지 그대로 적음
+  const crossNote = w == null ? null
+    : v.kind === "down" && w > 0 ? ["오늘 값이 이번 주 평균보다 높아요", w >= 2 ? "다음 주엔 오늘보다 내리지만 이번 주 평균보다는 비싸요" : "다음 주엔 오늘보다 내려 이번 주 평균 수준으로 돌아와요"]
+    : v.kind === "up" && w < 0 ? ["오늘 값이 이번 주 평균보다 낮아요", w <= -2 ? "다음 주엔 오늘보다 오르지만 이번 주 평균보다는 싸요" : "다음 주엔 오늘보다 올라 이번 주 평균 수준으로 돌아와요"] : null;
   $("#forecastCard").className = `card forecast-card fc-${v.kind}`;   // up · down 이름은 전체 글자색 규칙과 겹쳐서 fc- 를 붙임
   $("#forecastCard").innerHTML = `
     <div class="fc-summary">
@@ -1395,9 +1395,8 @@ function renderForecast(f, history = [], unit = "kg") {
       </div>
     </div>
     <div class="fc-reasons">
-      <h4>가격 변동 요인</h4>
-      <p class="fc-cap">숫자는 그 요인이 다음 주 값을 올리거나 내리는 정도예요</p>
-      ${crossNote ? `<p class="fc-note">${crossNote}</p>` : ""}
+      <div class="fc-hd"><h4>가격 변동 요인</h4><small>다음 주 값에 주는 영향</small></div>
+      ${crossNote ? `<p class="fc-note n-${v.kind}"><b>${crossNote[0]}</b><span>${crossNote[1]}</span></p>` : ""}
       <div class="reason-grid">${moved.map((x) => `<div class="reason ${x.effect_pct > 0 ? "r-up" : "r-down"}">
         <span class="reason-icon" aria-hidden="true">${x.effect_pct > 0 ? "▲" : "▼"}</span>
         <div><b>${esc(factorName(x.factor))}</b><small>${esc(noDot(x.detail))}</small></div>

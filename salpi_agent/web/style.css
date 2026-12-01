@@ -432,9 +432,15 @@ body.store-view .store-btn { color: #fff; background: var(--primary); }
 .forecast-card.fc-up .fc-range div:last-child b { color: var(--up); } .forecast-card.fc-down .fc-range div:last-child b { color: var(--down); }
 .fc-range i { font-style: normal; font-size: 18px; color: var(--muted); }
 .fc-reasons h4 { margin: 4px 0 12px; font-size: 15px; color: var(--ink); }
-.fc-cap { margin: -8px 0 12px; font-size: 13px; color: var(--muted); }   /* 요인 카드 오른쪽 % 가 무엇인지 한 줄 */
-.fc-cap + .fc-note { margin-top: 0; }
-.fc-note { margin: -4px 0 14px; font-size: 14px; line-height: 1.5; color: var(--muted); word-break: keep-all; }   /* 제목 바로 아래 한 줄 설명: 아래 요인 카드와 띄움 */
+/* 제목 줄: 제목 옆에 숫자(%)가 무엇인지 작게 */
+.fc-hd { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 12px; }
+.fc-reasons .fc-hd h4 { margin: 0; }
+.fc-hd small { font-size: 13px; color: var(--muted); }
+/* 참고 상자 (오늘 값이 튄 날만): 굵은 말 + 한 문장, 내릴 때 연한 파랑 · 오를 때 연한 빨강 */
+.fc-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #E8F0FD;
+  font-size: 14px; line-height: 1.5; color: var(--ink); word-break: keep-all; }
+.fc-note b { flex: none; font-size: 13px; color: var(--down); }
+.fc-note.n-up { background: #FFF0EE; } .fc-note.n-up b { color: var(--up); }
 .reason-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .reason { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 12px;
   background: var(--surface); border: 1px solid var(--outline-variant); color: var(--ink); }

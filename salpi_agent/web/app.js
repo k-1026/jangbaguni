@@ -3377,6 +3377,7 @@ const SCORE_KINDS = ["야채", "과일", "육류", "수산물"];   // 탭 순서
 const SCORE_MIN = 3;
 const NO_DIR = "수산물";   // 12/1: 수산물 공식은 오를지 · 내릴지가 '그대로' 찍기보다 나을 게 없어 방향 정답률을 안 보여 줌 (범위 적중만)
 let score = null, scoreKind = "전체";   // 12/1: 접기 버튼 없앰 → 품목 묶음은 늘 보임
+let scoreBasis = "range";   // 12/1: 아래 재료 칸을 나누는 기준 — 위 숫자 칸(가격 범위 / 가격 등락)을 눌러 고름
 const scoreHits = (s) => Math.round((s.up_down_n * s.up_down_hit_pct) / 100);
 const scoreTier = (p) => (p >= 70 ? "good" : p >= 50 ? "mid" : "low");   // 사장님이 이 품목 예측을 얼마나 믿어도 되는지
 // 카드 아래 작은 줄: "(기준)" 대신 말로 풀어 계산된 예측률과 헷갈리지 않게 (12/1)
@@ -3384,25 +3385,28 @@ const SCORE_GROUPS = [["good", "예측 정확", "70% 이상 맞힌 재료"], ["m
 const scoreKinds = () => [...SCORE_KINDS, ...Object.keys(score.kinds).filter((k) => !SCORE_KINDS.includes(k))].filter((k) => score.kinds[k]?.n);
 const scoreFold = new Set(["good", "mid", "low"]);   // 재료 목록을 접은 묶음 — 처음엔 카드만 보이고 누르면 재료 이름
 // 펼치면: 묶음 카드 3개 나란히 (위 = 큰 묶음 이름 · 개수 · 기준, 누르면 그 아래 재료 목록 접기 · 펼치기)
-function scoreDetail() {
-  if (scoreKind === NO_DIR) return `<div class="score-detail" id="scoreDetail"><p class="muted small">수산물은 값이 잘 안 변해서 가격 범위만 알려 드려요</p></div>`;
-  const shown = Object.entries(score.items).filter(([, v]) => (scoreKind === "전체" || v.kind === scoreKind) && v.kind !== NO_DIR && v.up_down_n >= SCORE_MIN)
-    .sort((a, b) => b[1].up_down_hit_pct - a[1].up_down_hit_pct || b[1].up_down_n - a[1].up_down_n || a[0].localeCompare(b[0], "ko"));
+function scoreDetail(basis) {
+  const rng = basis === "range", P = rng ? "in_range_pct" : "up_down_hit_pct", N = rng ? "range_n" : "up_down_n", word = rng ? "가격 범위" : "가격 등락";
+  // 수산물은 가격 범위로만 채점 (등락 기준일 땐 뺌)
+  const shown = Object.entries(score.items).filter(([, v]) => (scoreKind === "전체" || v.kind === scoreKind) && (rng || v.kind !== NO_DIR) && v[N] >= SCORE_MIN)
+    .sort((a, b) => b[1][P] - a[1][P] || b[1][N] - a[1][N] || a[0].localeCompare(b[0], "ko"));
   const cards = SCORE_GROUPS.map(([tier, name, range]) => {
-    const g = shown.filter(([, v]) => scoreTier(v.up_down_hit_pct) === tier);
-    const open = !scoreFold.has(tier);
+    const g = shown.filter(([, v]) => scoreTier(v[P]) === tier);
+    const open = !scoreFold.has(tier), sub = `${word} ${range}`;
     // 해당 재료가 없으면 제목만 흐리게 (누를 것 없음)
-    if (!g.length) return `<div class="score-group ${tier} empty"><div class="score-group-head"><b>${name}</b><small>${range}</small></div></div>`;
+    if (!g.length) return `<div class="score-group ${tier} empty"><div class="score-group-head"><b>${name}</b><small>${sub}</small></div></div>`;
     return `<div class="score-group ${tier}">
       <button type="button" class="score-group-head" data-sfold="${tier}" aria-expanded="${open}" aria-controls="scoreNames-${tier}">
-        <b>${name}</b><span class="score-count">${g.length}개</span><small>${range}</small>
+        <b>${name}</b><span class="score-count">${g.length}개</span><small>${sub}</small>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       ${open ? `<div class="score-names" id="scoreNames-${tier}">${g.map(([item, v]) =>
-        `<a href="/?item=${encodeURIComponent(item)}" title="방향 정답률 ${v.up_down_hit_pct}% (${v.up_down_n}번 예측해서 ${scoreHits(v)}번 맞혔어요)"><span>${esc(item)}</span></a>`).join("")}</div>` : ""}
+        `<a href="/?item=${encodeURIComponent(item)}" title="${word} ${v[P]}% (${v[N]}번 중 ${Math.round((v[N] * v[P]) / 100)}번 맞혔어요)"><span>${esc(item)}</span></a>`).join("")}</div>` : ""}
     </div>`;
   }).join("");
-  return `<div class="score-detail" id="scoreDetail">
+  // 위 고른 숫자 칸과 붙는 판 (첫 칸을 고르면 왼쪽 위 모서리를 각지게)
+  return `<div class="score-detail${rng ? " first" : ""}" id="scoreDetail">
     ${shown.length ? `<div class="score-groups">${cards}</div>` : `<p class="muted small">품목별로 보여 줄 만큼 채점한 예측이 아직 없어요</p>`}
+    ${scoreKind === NO_DIR ? `<p class="score-note">수산물은 값이 잘 안 변해서 가격 범위만 알려 드려요</p>` : ""}
   </div>`;
 }
 // 최근 1년 시험 성적: 전체 = 야채 · 과일을 건수로 가중 평균, 육류 · 수산물(고정 공식)은 시험 성적 없음 → 실전 숫자만
@@ -3440,18 +3444,19 @@ function renderScore() {
   const ten = (p) => (p == null ? "—" : Math.round(p / 10));
   // 무엇을 채점했나는 제목 옆 한 줄로 (쉬운 말), 정확한 날짜 · 건수는 마우스를 올리면
   Object.assign($("#scoreWhere"), { textContent: `${big.where} 동안 한 예측의 성적이에요`, title: big.tip });
-  // 12/1: 한 줄 = 숫자 두 칸(이름 위, 큰 숫자 옆 "10번 중 N번 적중") | 종류 탭 · 접기(오른쪽)
+  // 12/1: 숫자 칸 두 개 = 아래 재료 칸 기준 고르기 (고른 칸은 아래 판과 붙어 한 덩어리) | 오른쪽 종류 탭
+  const basis = label === NO_DIR ? "range" : scoreBasis;
+  const pick = (b, name, pct, tip) => `<button type="button" class="score-num${b === basis ? " on" : ""}" data-sbasis="${b}" aria-pressed="${b === basis}" aria-controls="scoreDetail">
+        <span>${name}</span><p><b title="${tip}">${pctOr(pct)}</b><small>10번 중 ${ten(pct)}번 적중</small></p></button>`;
   $("#scoreCard").innerHTML = `<div class="score-top">
-      <div class="score-nums">
-        <div class="score-num"><span>가격 범위</span><p><b title="그냥 지금 값 그대로 찍으면 ${pctOr(big.rangeGuess)}">${pctOr(big.range)}</b>
-          <small title="실제 값이 살피가 말한 범위 안에 든 횟수">10번 중 ${ten(big.range)}번 적중</small></p></div>
-        ${label === NO_DIR ? "" : `<div class="score-num"><span>가격 등락</span><p><b title="그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}">${pctOr(big.ud)}</b>
-          <small title="오를지 내릴지 맞힌 횟수">10번 중 ${ten(big.ud)}번 적중</small></p></div>`}
+      <div class="score-nums" role="group" aria-label="아래 재료를 나누는 기준">
+        ${pick("range", "가격 범위", big.range, `그냥 지금 값 그대로 찍으면 ${pctOr(big.rangeGuess)}`)}
+        ${label === NO_DIR ? "" : pick("ud", "가격 등락", big.ud, `그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}`)}
       </div>
       <div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
         `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>
     </div>
-    ${scoreDetail()}`;
+    ${scoreDetail(basis)}`;
 }
 async function loadScore() {
   try { score = await getJSON("/api/forecast-score"); }
@@ -3459,6 +3464,8 @@ async function loadScore() {
   renderScore();
 }
 $("#scoreCard").onclick = (e) => {
+  const sb = e.target.closest("[data-sbasis]");
+  if (sb) { scoreBasis = sb.dataset.sbasis; renderScore(); return $(`#scoreCard [data-sbasis="${scoreBasis}"]`)?.focus(); }
   const k = e.target.closest("[data-skind]");
   if (k) { scoreKind = k.dataset.skind; renderScore(); $(`#scoreCard [data-skind="${CSS.escape(scoreKind)}"]`)?.focus(); }   // 다시 그려도 누른 탭에 그대로
   const f = e.target.closest("[data-sfold]");

@@ -1638,22 +1638,30 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
 .pattern-zone { position: relative; isolation: isolate; padding-bottom: 40px; }
 .pattern-zone::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; margin-left: -50vw; z-index: -1;
   background: var(--bg) url("/static/img/mart_pattern.svg?v=3") 0 0 / 240px; }   /* 페이지 바탕색 그대로 + 무늬만 은은하게 */
-/* 살피 예측률: 큰 숫자 두 칸, 그 아래 한 줄 = 종류 탭(왼쪽) · 접기(오른쪽), 펼치면 묶음 카드 (도형 없이 글자 · 얇은 선만) */
-.score-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
-/* 12/1 시안 A: 숫자 두 칸 (이름 · 큰 숫자 · 한 문장), 사이에 얇은 세로 선. 아래 한 줄 = 무엇을 채점했나 */
-.score-nums { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; }
-.score-num { display: grid; gap: 2px; }
-.score-num + .score-num { padding-left: 24px; border-left: 1px solid var(--outline-variant); }
+/* 살피 예측률: 윗줄 = 숫자 칸 두 개(왼쪽) · 종류 탭(오른쪽), 아래 = 재료 칸 판
+   12/1 숫자 칸 = 아래 재료 칸 기준 고르기. 두 칸 다 버튼 테두리, 고른 칸은 판과 같은 연한 초록으로 아래로 내려와 붙음 (서류철 탭) */
+.score-top { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.score-nums { display: flex; align-items: flex-end; gap: 8px; }
+.score-num { position: relative; display: grid; gap: 2px; margin-bottom: 8px; padding: 10px 18px 12px; border: 1.5px solid var(--outline); border-radius: 14px;
+  background: var(--surface); font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
+.score-num:hover { background: #F7FAF3; border-color: #B9C8AE; }
+.score-num:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.score-num.on { z-index: 1; margin-bottom: -1.5px; padding-bottom: 20px; border-color: #C9DFB3; border-bottom-color: #F3F8EE; border-radius: 14px 14px 0 0;
+  background: #F3F8EE; cursor: default; }
 .score-num span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.score-num.on span { color: #1F4304; }
 .score-num p { display: flex; align-items: baseline; gap: 8px; margin: 0; }
-.score-num b { font-size: 32px; font-weight: 900; line-height: 1.1; letter-spacing: -.02em; color: var(--primary); font-variant-numeric: tabular-nums; cursor: help; }
+.score-num b { font-size: 32px; font-weight: 900; line-height: 1.1; letter-spacing: -.02em; color: var(--primary); font-variant-numeric: tabular-nums; }
+.score-num:not(.on) b { color: #5E8A3A; }   /* 안 고른 칸은 숫자를 조금 연하게 */
 .score-num small { font-size: 13px; color: var(--muted); white-space: nowrap; }
-.score-tabs { display: flex; gap: 2px; margin-left: auto; padding: 3px; border-radius: 10px; background: var(--surface-variant); }
+.score-tabs { display: flex; gap: 2px; margin-bottom: 14px; padding: 3px; border-radius: 10px; background: var(--surface-variant); }
 .score-tabs button { padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .score-tabs button:hover { color: var(--ink); }
 .score-tabs button.active { background: var(--surface); color: var(--primary); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .score-tabs button:focus-visible { outline: 2px solid var(--primary); }
-.score-detail { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--outline-variant); }
+.score-detail { padding: 16px; border: 1.5px solid #C9DFB3; border-radius: 14px; background: #F3F8EE; }
+.score-detail.first { border-top-left-radius: 0; }   /* 첫 숫자 칸과 붙는 모서리 */
+.score-note { margin: 12px 2px 0; font-size: 13px; color: var(--muted); }
 /* 묶음 카드 3개 나란히: 위 색 선(초록 · 주황 · 회색) + 큰 묶음 이름 · 개수 · 기준, 아래 재료 목록 (머리를 누르면 접기 · 펼치기) */
 .score-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .score-group { border: 1px solid var(--outline-variant); border-top: 3px solid var(--primary); border-radius: 12px; background: var(--surface); }
@@ -1679,11 +1687,13 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
 .score-names a:hover { color: var(--primary); }
 .score-names a:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; border-radius: 4px; }
 @media (max-width: 720px) {
-  .score-nums { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }   /* 좁으면 숫자 두 칸 나란히 · 아래 줄에 탭 */
-  .score-num + .score-num { padding-left: 16px; }
+  .score-top { flex-direction: column-reverse; align-items: stretch; }   /* 좁으면 종류 탭이 위, 숫자 칸 두 개가 아래 판 바로 위 */
+  .score-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .score-num { padding: 8px 12px 10px; } .score-num.on { padding-bottom: 16px; }
   .score-num p { flex-wrap: wrap; gap: 0 6px; }   /* 칸이 좁으면 "10번 중 N번 적중"은 숫자 밑으로 */
-  .score-num b { font-size: 28px; }
-  .score-tabs { flex: 1 1 0; min-width: 0; overflow-x: auto; }   /* 좁으면 탭은 옆으로 밀어 보기, 접기는 같은 줄 오른쪽 */
+  .score-num b { font-size: 26px; }
+  .score-detail { padding: 12px; }
+  .score-tabs { margin-bottom: 12px; overflow-x: auto; }   /* 좁으면 탭은 옆으로 밀어 보기 */
   .score-tabs button { flex: none; padding: 6px 10px; white-space: nowrap; }   /* 탭 글씨는 한 줄로 */
   .score-groups { grid-template-columns: 1fr; gap: 10px; }   /* 좁으면 묶음 카드를 세로로 쌓음 */
 }

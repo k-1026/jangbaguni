@@ -72,13 +72,16 @@ def _from_receipt(store_id, raw_name):
 
 def editor_data(store_id):
     """입력 창에 필요한 것: 재료 목록(+ 최근 영수증 단가) · 메뉴(판매 중 · 중지) · 자주 쓰는 메뉴 틀."""
-    rows = db.select("items", select="id,name,category,base_unit,note", order="category,name")
-    mine = set(inventory._stock(store_id))   # 재고 창에서 직접 넣은 재료는 우리 가게 재고에 있는 것만 (다른 가게 것은 안 보이게)
+    # 서로 상관없는 읽기 5개를 동시에 (12/1 속도: 차례로 부르면 3 ~ 5초)
+    rows, stock, price_rows, menus, extra = db.together(
+        lambda: db.select("items", select="id,name,category,base_unit,note", order="category,name"),
+        lambda: inventory._stock(store_id),
+        lambda: db.select("v_latest_purchase_price", store_id=f"eq.{store_id}", select="item_id,unit_price_base"),
+        lambda: db.select("menus", store_id=f"eq.{store_id}", select="id,name,price,is_active", order="id"),
+        lambda: unlisted(store_id))
+    mine = set(stock)   # 재고 창에서 직접 넣은 재료는 우리 가게 재고에 있는 것만 (다른 가게 것은 안 보이게)
     items = [i for i in rows if i.get("note") != inventory.OWN_NOTE or i["id"] in mine]
-    prices = {p["item_id"]: float(p["unit_price_base"]) for p in
-              db.select("v_latest_purchase_price", store_id=f"eq.{store_id}", select="item_id,unit_price_base")
-              if p["unit_price_base"] is not None}
-    menus = db.select("menus", store_id=f"eq.{store_id}", select="id,name,price,is_active", order="id")
+    prices = {p["item_id"]: float(p["unit_price_base"]) for p in price_rows if p["unit_price_base"] is not None}
     recipes = db.select("recipe_items", menu_id=f"in.({','.join(str(m['id']) for m in menus) or 0})",
                         select="menu_id,item_id,qty_per_serving,loss_rate")
     by_name = {i["name"]: i for i in items}
@@ -93,7 +96,7 @@ def editor_data(store_id):
     flat = lambda t: t.replace(" ", "")
     have = {flat(i["name"]) for i in items}
     from_receipt = [{"id": -n, "name": u["raw_name"], "raw_name": u["raw_name"], "category": RECEIPT_GROUP,
-                     "unit": u["unit"], "price": u["price"]} for n, u in enumerate(unlisted(store_id), 1)
+                     "unit": u["unit"], "price": u["price"]} for n, u in enumerate(extra, 1)
                     if flat(u["raw_name"]) not in have]
     return {
         "items": [{"id": i["id"], "name": i["name"], "category": i["category"], "unit": i["base_unit"],

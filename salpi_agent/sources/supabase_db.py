@@ -31,6 +31,14 @@ def store_of(meta):
     return DEMO_STORE if (meta.get("login_id") or "").lower() in DEMO_ACCOUNTS else meta.get("store_id")
 
 
+def together(*fns):
+    """서로 기다릴 필요 없는 읽기를 동시에 → 결과를 같은 순서로 (12/1 속도: DB 왕복 하나가 0.3 ~ 0.9초라 차례로 부르면 그대로 쌓임).
+    하나가 실패하면 그 오류를 그대로 올림."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=len(fns)) as pool:
+        return [f.result() for f in [pool.submit(fn) for fn in fns]]
+
+
 def _base():
     url, key = os.getenv("SUPABASE_URL", "").strip().rstrip("/"), os.getenv("SUPABASE_SECRET_KEY", "").strip()
     if not url or not key:

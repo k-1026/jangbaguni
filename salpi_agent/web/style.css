@@ -1659,7 +1659,7 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
 .score-tabs button.active { background: var(--surface); color: var(--primary); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .score-tabs button:focus-visible { outline: 2px solid var(--primary); }
 .score-detail { padding: 16px; border: 1.5px solid #C9DFB3; border-radius: 0 14px 14px 14px; background: #F3F8EE; }   /* 왼쪽 위는 탭이 붙는 자리라 각지게 */
-.score-note { align-self: center; margin: 0 0 0 8px; font-size: 14px; color: var(--muted); word-break: keep-all; }   /* 수산물: 가격 등락 칸 자리에 안내 한 줄 */
+.score-note { align-self: center; margin: 0 0 0 8px; font-size: 14px; color: var(--muted); word-break: keep-all; }   /* 수산물: 방향 정답률 칸 자리에 안내 한 줄 */
 /* 묶음 카드 3개 나란히: 위 색 선(초록 · 주황 · 회색) + 큰 묶음 이름 · 개수 · 기준, 아래 재료 목록 (머리를 누르면 접기 · 펼치기) */
 .score-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .score-group { border: 1px solid var(--outline-variant); border-top: 3px solid var(--primary); border-radius: 12px; background: var(--surface); }

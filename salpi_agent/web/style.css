@@ -302,8 +302,6 @@ button.chip:hover { background: #F7FAF3; }
   font: inherit; font-size: 15px; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .head-sub-btn:hover { background: var(--accent-hover); box-shadow: var(--e1); }
 .head-sub-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.head-sub-btn.on { background: var(--primary-container); color: var(--on-primary-container); }   /* 구독 중: 누를 일 없는 표시라 차분하게 */
-.head-sub-btn.on:hover { background: var(--primary-container); box-shadow: none; }
 
 /* 날짜별 표 + 예측 이유 */
 body.item-view .home-only, body.store-view .home-only { display: none; }

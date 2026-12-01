@@ -2850,9 +2850,7 @@ $("#receiptFile").onchange = (e) => {
 // 영수증 분석 한 달 무료 (로그인한 사장님마다, 처음 읽은 날부터 30일 — 서버 account/trial.py)
 // - 첫 화면 체험 버튼: 한 달 무료 → (시작 전) · 무료 D-n → · 끝나면 구독하기 →
 // - 다 쓰면 나의 가게 영수증 분석 칸 전체를 흐리게 하고 안내 글을 띄움 (안의 버튼은 눌리지 않게)
-let trialNow = null;   // 마지막으로 받은 무료 기간 상태 (구독 중이면 구독하기 버튼이 결제창을 안 엶)
 function setTrial(t) {
-  if (t) trialNow = t;
   const locked = !!t?.locked;
   $("#receipt").classList.toggle("locked", locked);
   $("#receiptLock").hidden = !locked;
@@ -2864,9 +2862,8 @@ function setTrial(t) {
   const go = $(".receipt-link .receipt-go");
   if (go && t) go.textContent = t.paid ? "→" : locked ? "구독하기 →" : t.since ? `무료 D-${t.left} →` : "한 달 무료 →";
   $(".receipt-link")?.classList.toggle("used-up", locked);   // 다 쓰면 카드는 회색, 구독하기 버튼만 노랑
-  // 제목 옆 구독 버튼: 늘 보임 (상태를 못 받아도). 구독한 사장님은 '구독 중' 표시로 (누르면 안내창은 그대로)
-  const sub = $("#receiptHeadSub");
-  if (t?.paid) { sub.textContent = "살피 플러스 구독 중"; sub.classList.add("on"); }
+  // 제목 옆 구독 버튼: 상태를 못 받아도 보임. 구독한 사장님에게는 숨김
+  $("#receiptHeadSub").hidden = !!t?.paid;
 }
 if (SIGNED_IN) authCall("/api/receipt/trial", { method: "GET", token: readLogin()?.access_token }).then(setTrial).catch(() => {});
 // ---------------------------------------------------------------
@@ -3001,7 +2998,7 @@ function payIntro(from) {
 
 // [월 19,900원으로 구독하기]: 영수증 분석 잠금 · 판매율 분석 잠금(나중에 그려지는 칸이라 문서에서 받음)
 $("#receiptSubBtn").onclick = () => payIntro("receipt");
-$("#receiptHeadSub").onclick = () => { if (!trialNow?.paid) payIntro("receipt"); };   // 구독 중이면 결제창을 다시 열지 않음
+$("#receiptHeadSub").onclick = () => payIntro("receipt");
 document.addEventListener("click", (e) => { if (e.target.closest(".sales-sub-btn")) payIntro("sales"); });
 $("#payClose").onclick = payClose;
 $("#payModal").onclick = (e) => { if (e.target.id === "payModal") payClose(); };

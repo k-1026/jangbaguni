@@ -181,7 +181,12 @@
     score: () => (home() ? screen("score") : location.assign("/#score")),
     chat: () => (home() ? screen("chat") : location.assign("/#chat")),
   };
-  nav.addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) act[b.dataset.tab](); });
+  nav.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-tab]");
+    if (!b) return;
+    if (document.getElementById("mypage")?.classList.contains("open") && typeof closeMypage === "function") closeMypage();   // 마이페이지가 열려 있어도 메뉴를 누르면 닫고 이동
+    act[b.dataset.tab]();
+  });
   // 아래 메뉴는 키보드를 열어도 · 닫아도 안 없어짐 (예전에 글자 입력 중 숨기며 'kb' 클래스를 썼는데, 키보드를 뒤로가기로 내리면 focusout 이 안 와 메뉴가 안 돌아왔음)
   // ‘전체 ○○ 시세’ 막대차트: 사람 이름이 좌우로 겹치는 것을 세로로 세워 쓴다 (차트가 그려진 뒤에 고침 — 웹 코드는 그대로)
   setInterval(() => {
@@ -205,9 +210,9 @@
           indexAxis: "y", maintainAspectRatio: false, onClick: click,
           plugins: { legend: { display: false }, tooltip: { callbacks: { label: tip } } },
           scales: {
-            x: { min: -lim, max: lim, position: "top", grid: { color: (g) => (g.tick.value === 0 ? "#1F2622" : "#F0EDE6") },
-              ticks: { color: "#8A918C", font: { size: 11 }, stepSize: lim / 2, callback: (v) => `${v}%` } },
-            y: { grid: { display: false }, ticks: { color: "#1F2622", font: { size: 12, weight: "700" }, autoSkip: false } },
+            x: { min: -lim, max: lim, position: "top", grid: { color: (g) => (g.tick.value === 0 ? cssVar("--chart-ink") : cssVar("--chart-grid")) },
+              ticks: { color: cssVar("--chart-tick"), font: { size: 11 }, stepSize: lim / 2, callback: (v) => `${v}%` } },
+            y: { grid: { display: false }, ticks: { color: cssVar("--chart-ink"), font: { size: 12, weight: "700" }, autoSkip: false } },
           },
         },
         plugins: [{ id: "vals", afterDatasetsDraw(ch) {
@@ -215,7 +220,7 @@
           ch.getDatasetMeta(0).data.forEach((b, i) => {
             const v = vals[i];
             ctx.save();
-            ctx.fillStyle = "#1F2622"; ctx.font = "700 11px Noto Sans KR"; ctx.textBaseline = "middle"; ctx.textAlign = v >= 0 ? "left" : "right";
+            ctx.fillStyle = cssVar("--chart-ink"); ctx.font = "700 11px Noto Sans KR"; ctx.textBaseline = "middle"; ctx.textAlign = v >= 0 ? "left" : "right";
             ctx.fillText(`${v > 0 ? "+" : ""}${v.toFixed(1)}%`, b.x + (v >= 0 ? 4 : -4), b.y);
             ctx.restore();
           });

@@ -933,6 +933,19 @@ const extraBars = () => extraRows().map((r) => ({
   tip: ` 1주 ${pct(r.week_change_pct)}, ${won(r.price)}/${r.unit}, ${basisName(r)}` }));
 
 // 폰(폭 700px 이하): '전체 시세' 막대를 90도 눕힘 — 이름은 왼쪽에 쫑 나열, 0% 는 가운데(오른 것은 오른쪽 · 내린 것은 왼쪽). 품목 수만큼 세로로 늘어 스크롤 없이 다 보임
+// 그래프 글자 · 눈금선 색: style.css 의 --chart-* (다크 모드면 밝은 글자)
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+// 화면 모드 (마이페이지 › 개인 설정): light(지금 모양) · dark · system(폰 설정을 따름). 첫 그리기 전 모드는 index.html 맨 위에서 정함
+const THEME_KEY = "salpi_theme";
+const themePref = () => { try { return localStorage.getItem(THEME_KEY) || "light"; } catch (e) { return "light"; } };
+const darkMQ = matchMedia("(prefers-color-scheme: dark)");
+function applyTheme() {
+  const p = themePref(), dark = p === "dark" || (p === "system" && darkMQ.matches);
+  if ((document.documentElement.dataset.theme === "dark") === dark) return;
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  if (overview.length || !PRODUCE(boardTab)) renderSlides();   // 시세보드 그래프를 새 글자색으로 다시 그림
+}
+darkMQ.addEventListener("change", applyTheme);   // 시스템 설정: 폰을 다크 모드로 바꾸면 바로 따라감
 function IS_PHONE() { return matchMedia("(max-width: 700px)").matches; }   // const 가 아니라 함수 선언: 로그인 화면 코드(위쪽)가 이 줄보다 먼저 불러도 오류가 나지 않게
 function drawOverviewChartH(canvas, rows) {
   const labels = rows.map((r) => r.name), vals = rows.map((r) => r.value);
@@ -948,9 +961,9 @@ function drawOverviewChartH(canvas, rows) {
       indexAxis: "y", maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: (x) => rows[x.dataIndex].tip } } },
       scales: {
-        x: { min: -lim, max: lim, position: "top", grid: { color: (g) => (g.tick.value === 0 ? "#1F2622" : "#F0EDE6") },
-          ticks: { color: "#8A918C", font: { size: 11 }, stepSize: lim / 2, callback: (v) => `${v}%` } },
-        y: { grid: { display: false }, ticks: { color: "#1F2622", font: { size: 12, weight: "700" }, autoSkip: false } },
+        x: { min: -lim, max: lim, position: "top", grid: { color: (g) => (g.tick.value === 0 ? cssVar("--chart-ink") : cssVar("--chart-grid")) },
+          ticks: { color: cssVar("--chart-tick"), font: { size: 11 }, stepSize: lim / 2, callback: (v) => `${v}%` } },
+        y: { grid: { display: false }, ticks: { color: cssVar("--chart-ink"), font: { size: 12, weight: "700" }, autoSkip: false } },
       },
       onClick: (_e, els) => { if (els.length) showItem(rows[els[0].index].name); },
     },
@@ -958,7 +971,7 @@ function drawOverviewChartH(canvas, rows) {
       const { ctx } = ch;
       ch.getDatasetMeta(0).data.forEach((b, i) => {
         ctx.save();
-        ctx.fillStyle = "#1F2622"; ctx.font = "700 11px Noto Sans KR"; ctx.textBaseline = "middle"; ctx.textAlign = vals[i] >= 0 ? "left" : "right";
+        ctx.fillStyle = cssVar("--chart-ink"); ctx.font = "700 11px Noto Sans KR"; ctx.textBaseline = "middle"; ctx.textAlign = vals[i] >= 0 ? "left" : "right";
         ctx.fillText(`${vals[i] > 0 ? "+" : ""}${vals[i].toFixed(1)}%`, b.x + (vals[i] >= 0 ? 4 : -4), b.y);
         ctx.restore();
       });
@@ -989,8 +1002,8 @@ function drawOverviewChart(canvas, bars) {
       plugins: { legend: { display: false },
         tooltip: { callbacks: { label: (c) => rows[c.dataIndex].tip } } },
       scales: {
-        x: { grid: { display: false }, ticks: { color: "#1F2622", font: (c) => ({ size: labelSize(c), weight: "700" }), autoSkip: false, maxRotation: 0 } },
-        y: { grid: { color: "#F0EDE6" }, ticks: { color: "#8A918C", font: { size: 11 }, callback: (v) => `${v}%` } },
+        x: { grid: { display: false }, ticks: { color: cssVar("--chart-ink"), font: (c) => ({ size: labelSize(c), weight: "700" }), autoSkip: false, maxRotation: 0 } },
+        y: { grid: { color: cssVar("--chart-grid") }, ticks: { color: cssVar("--chart-tick"), font: { size: 11 }, callback: (v) => `${v}%` } },
       },
       onClick: (_e, els) => { if (els.length) showItem(rows[els[0].index].name); },
     },
@@ -1093,8 +1106,8 @@ function drawItemChart(canvas, d, label = "도매 kg당", produce = true) {
         },
       },
       scales: {
-        x: { grid: { display: false }, ticks: { maxTicksLimit: 7, color: "#8A918C", font: { size: 11 } } },
-        y: { position: "right", grid: { color: "#F0EDE6" }, ticks: { color: "#8A918C", font: { size: 11 }, callback: (v) => won(v) } },
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 7, color: cssVar("--chart-tick"), font: { size: 11 } } },
+        y: { position: "right", grid: { color: cssVar("--chart-grid") }, ticks: { color: cssVar("--chart-tick"), font: { size: 11 }, callback: (v) => won(v) } },
         rain: { position: "left", display: false, min: 0, max: Math.max(40, ...rain.filter(Boolean)) * 4 },
       },
     },
@@ -4503,8 +4516,11 @@ function myHome(me, offline) {
     ${offline ? `<p class="muted small my-offline">서버에 연결하지 못해 기억해 둔 정보만 보여 드려요.</p>` : ""}
     <section class="my-card mc" id="myCost">${costCard()}</section>
     <section class="my-card">
-      <button class="my-link" type="button" data-view="board"><span>시세보드 설정 <small>(보고 싶은 재료)</small></span><i>›</i></button>
+      <h4>개인 설정</h4>
       <button class="my-link" type="button" data-view="settings"><span>알림 설정 <small>(권한)</small></span><i>›</i></button>
+      <button class="my-link" type="button" data-view="board"><span>시세보드 설정 <small>(보고 싶은 재료)</small></span><i>›</i></button>
+      <div class="my-theme"><span>화면 모드</span><div class="mc-pick" role="group" aria-label="화면 모드">${[["light", "라이트 모드"], ["dark", "다크 모드"], ["system", "시스템 설정"]]
+        .map(([k, n]) => `<button type="button" data-theme-pick="${k}" aria-pressed="${themePref() === k}">${n}</button>`).join("")}</div></div>
     </section>
     <section class="my-card my-account">
       <button class="my-link" type="button" data-account="logout"><span>로그아웃</span><i>›</i></button>
@@ -5113,6 +5129,12 @@ $("#mypageBody").onclick = (e) => {
   if (boardPickClick(e)) return;
   if (profClick(e)) return;
   if (costClick(e)) return;
+  const th = e.target.closest("[data-theme-pick]");
+  if (th) {
+    try { localStorage.setItem(THEME_KEY, th.dataset.themePick); } catch (err) { /* 저장 못 함: 이번 화면에만 */ }
+    th.parentNode.querySelectorAll("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", b === th));
+    return applyTheme();
+  }
   const acc = e.target.closest("[data-account]");
   if (acc?.dataset.account === "logout") return logout();
   if (acc?.dataset.account === "leave") return openLeave();

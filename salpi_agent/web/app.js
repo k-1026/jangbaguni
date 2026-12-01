@@ -4030,9 +4030,9 @@ function findAll(word) {
   const key = squash(word);
   const items = [
     ...overview.filter((r) => searchMatch(r.item, word))
-      .map((r) => ({ name: r.item, note: r.wholesale_kg ? `${won(r.wholesale_kg)}/kg (${kindOf(r)} 도매)` : kindOf(r) })),   // 가격 먼저, 어떤 값인지는 괄호로 (가격 안의 쉼표와 헷갈리지 않게)
+      .map((r) => ({ name: r.item, note: r.wholesale_kg ? `${won(r.wholesale_kg)}/kg (도매)` : kindOf(r) })),   // 가격 먼저, 도매 · 소매만 괄호로 (종류는 이름으로 알 수 있어 뺌, 아래 마트 값과 헷갈리지 않게 도매 · 소매는 남김)
     ...extraList().filter((r) => r.price && (searchMatch(r.item, word) || otherNameMatch(SEARCH_WORDS[r.item], word)))
-      .map((r) => ({ name: r.item, note: `${won(r.price)}/${r.unit} (${r.group} ${r.price_basis === "중도매" ? "도매" : "소매"})` })),   // 검색 목록은 도매 · 소매 한 단어만 (정확한 출처는 재료 페이지에)
+      .map((r) => ({ name: r.item, note: `${won(r.price)}/${r.unit} (${r.price_basis === "중도매" ? "도매" : "소매"})` })),   // 검색 목록은 도매 · 소매 한 단어만 (정확한 출처는 재료 페이지에)
   ].sort(startsFirst(word));
   const marts = martItems().filter((x) => searchMatch(x.name, word)).sort(startsFirst(word));
   const seen = new Set();

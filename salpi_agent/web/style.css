@@ -1397,6 +1397,12 @@ body.chat-open .fab-count { display: none; }
 .my-plan-link { flex: none; white-space: nowrap; padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; }
 .my-plan-link:hover { color: var(--ink); }
 .my-plan-link.manage { text-decoration: none; font-weight: 700; color: var(--ink); }
+/* 구독 중: 카드를 연두색으로 + 체크 → 다른 카드 사이에서 한눈에 */
+.my-plan:has(.my-plan-on) { background: linear-gradient(135deg, #E4F2D4, #F4FAEE); box-shadow: var(--e1), inset 0 0 0 1px #CFE3B8; }
+.my-plan-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 16px; font-weight: 800; }
+.my-plan > .my-plan-on { flex: 1; white-space: normal; }
+.my-plan-on b { display: block; font-size: 15px; color: #1F4304; }
+.my-plan-on em { font-style: normal; font-size: 13px; color: #3E5A25; }
 /* 구독 관리 화면: 정보 줄 · 최근 결제 */
 .my-card .pm-rows { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0; font-size: 14px; }
 .pm-rows div { display: flex; justify-content: space-between; gap: 12px; }

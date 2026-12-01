@@ -4130,7 +4130,9 @@ function planCard() {
   if (!plan) return `<p class="muted small">구독 정보를 불러오는 중이에요</p>`;
   if (plan.err) return `<p class="muted small">구독 정보를 불러오지 못했어요. ${esc(plan.err)}</p>`;
   const { s, t } = plan;
-  if (s.paid) return `<div><b>살피 플러스</b><small>${mmdd(s.until)}까지${s.cancel_at_end ? " (해지 예정)" : ""}</small></div>
+  if (s.paid) return `<span class="my-plan-ic" aria-hidden="true">✓</span>
+    <div class="my-plan-on"><b>살피 플러스 ${s.cancel_at_end ? "해지 예정" : "구독 중"}</b>
+      <em>${mmdd(s.until)}까지 ${s.cancel_at_end ? "쓸 수 있고, 그 뒤 무료로 바뀌어요" : "모든 기능을 쓸 수 있어요"}</em></div>
     <button class="my-plan-link manage" type="button" data-plan="manage">관리 ›</button>`;
   // 끝났으면 '무료 이용 중 (무료 기간 끝)'처럼 앞뒤가 어긋나지 않게 제목 자체를 바꿈
   if (t?.locked) return `<div><b>무료 체험이 끝났어요</b></div>

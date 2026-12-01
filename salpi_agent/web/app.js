@@ -2041,10 +2041,9 @@ function drawStock() {
     return `<li class="sk-row">${del}
       <span class="sk-name"><span><b>${esc(i.item)}</b>${chip}</span>${s.edit ? "" : `<small class="${a.old ? "old" : ""}">${a.text}</small>`}</span>${qty}</li>`;
   };
-  const what = s.tab === "기타" ? "기타 재료" : s.tab;
   const p = s.adding?.pick;
-  const add = s.edit ? "" : !s.adding
-    ? `<button type="button" class="sk-add" data-add>+ ${what} 추가</button>`
+  // 재료를 고르는 중일 때만 목록 맨 아래에 고르기 칸 ([+ 재료 추가] 버튼은 아래 줄 왼쪽)
+  const add = s.edit || !s.adding ? ""
     : p
       ? `<div class="sk-adding"><b>${esc(p.item)}</b>
           ${p.new ? `<select id="skAddUnit" aria-label="단위">${["kg", "개", "모", "L"].map((u) => `<option${u === p.unit ? " selected" : ""}>${u}</option>`).join("")}</select>` : ""}
@@ -2054,7 +2053,7 @@ function drawStock() {
           <ul class="sk-pick">${stockPicks()}</ul>
           <button type="button" class="sk-add-x text" data-add-x>취소</button></div>`;
   box.innerHTML = `<div class="sk-head"><h3>재고 입력</h3>
-      <button type="button" class="sk-edit${s.edit ? " on" : ""}" data-edit>${s.edit ? "완료" : "편집"}</button></div>
+      <button type="button" class="sk-edit${s.edit ? " on" : ""}" data-edit>${s.edit ? "완료" : "재고 수정"}</button></div>
     <p class="sk-sub">${sub}</p>
     <div class="sk-tabs" role="tablist">${STOCK_TABS.map(([t]) => `<button type="button" role="tab" aria-selected="${t === s.tab}" data-tab="${t}">${t}
       <small>${s.items.filter((i) => stockTab(i.category) === t).length}</small></button>`).join("")}</div>
@@ -2062,7 +2061,9 @@ function drawStock() {
       : `<div class="sk-empty"><b>아직 ${s.tab} 재료가 없어요</b><p>메뉴에 들어가거나 영수증으로 사면<br>여기에 생겨요</p></div>`}
     ${add}</div>
     <p class="rc-warn" id="skMsg" hidden></p>
-    <button type="button" class="sk-save${s.edit ? " done" : ""}" id="skSave"${s.edit || stockDirty() ? "" : " hidden"}>${s.edit ? "편집 완료" : "저장"}</button>`;
+    <div class="sk-foot">${s.edit || s.adding ? "<span></span>" : `<button type="button" class="sk-add" data-add>+ 재료 추가</button>`}
+      <span class="sk-foot-r"><button type="button" class="sk-cancel" data-cancel>취소</button>
+      <button type="button" class="sk-save${s.edit ? " done" : ""}" id="skSave"${s.edit || stockDirty() ? "" : " disabled"}>${s.edit ? "편집 완료" : "저장"}</button></span></div>`;
   ($("#skAddQ") || $("#skAddQty"))?.focus();
 }
 
@@ -2083,7 +2084,7 @@ const stockMsg = (t) => { const m = $("#skMsg"); m.textContent = t; m.hidden = !
 $("#stockModalBody").addEventListener("input", (e) => {
   if (!stock) return;
   const id = e.target.dataset.id;
-  if (id) { stock.items.find((i) => i.item_id === +id).on_hand = e.target.value; $("#skSave").hidden = !stockDirty(); }
+  if (id) { stock.items.find((i) => i.item_id === +id).on_hand = e.target.value; $("#skSave").disabled = !stockDirty(); }
   if (e.target.id === "skAddQ") {
     stock.adding.q = e.target.value;   // 띄어쓰기를 치는 중일 수 있어 그대로 (쓸 때 trim)
     $("#stockModalBody .sk-pick").innerHTML = stockPicks();
@@ -2116,6 +2117,7 @@ $("#stockModalBody").addEventListener("click", async (e) => {
   if (b.dataset.tab) { s.tab = b.dataset.tab; s.adding = null; return drawStock(); }
   if ("edit" in b.dataset || (b.id === "skSave" && s.edit)) { s.edit = !s.edit; s.adding = null; return drawStock(); }
   if ("add" in b.dataset) { s.adding = { q: "", pick: null }; return drawStock(); }
+  if ("cancel" in b.dataset) { if (s.edit) { s.edit = false; return drawStock(); } return closeStock(); }   // 고친 숫자는 버림 (다시 열면 서버 값)
   if ("addX" in b.dataset) { s.adding = null; return drawStock(); }
   if (b.dataset.pick) { s.adding.pick = s.catalog.find((c) => c.item_id === +b.dataset.pick); return drawStock(); }
   if ("new" in b.dataset) { s.adding.pick = { item: s.adding.q.trim(), unit: "kg", new: true }; return drawStock(); }

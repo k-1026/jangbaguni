@@ -1395,6 +1395,21 @@ body.chat-open .fab-count { display: none; }
 .pm-rows dd { margin: 0; font-weight: 700; }
 .pm-pays { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
 .pm-pays li { display: grid; grid-template-columns: 56px 1fr auto; gap: 8px; }
+/* 구독 해지: 맨 아래 작은 글씨 링크 → 확인창(환불 안 됨 한 줄) → 해지 예정 표시 + 해지 취소 */
+.pm-quiet { display: block; margin: 14px auto 0; padding: 6px 10px; background: none; border: 0; font: inherit; font-size: 14px; color: var(--muted);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pm-quiet:hover { color: var(--ink); }
+.pm-tag { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #FFF0EE; color: var(--up); font-size: 12px; font-weight: 800; vertical-align: 2px; }
+.pm-undo { width: 100%; margin-top: 12px; padding: 11px; border: 1.5px solid var(--primary); border-radius: 12px; background: var(--surface);
+  color: var(--primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.pm-undo:hover { background: var(--primary-container); }
+.pm-cancel h3 { margin: 0; font-size: 20px; font-weight: 800; }
+.pm-notice { width: 100%; margin: 6px 0 0; padding: 12px 14px; border-radius: 12px; background: #FFF0EE; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.pm-notice b { color: var(--up); }
+.pm-cancel .pay-btn { margin-top: 8px; }
+.pm-cancel-go { width: 100%; min-height: 46px; border: 1.5px solid var(--outline); border-radius: 12px; background: var(--surface);
+  color: var(--up); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pm-cancel-go:hover { border-color: var(--up); }
 
 .my-card.profile img { width: 56px; height: 56px; border-radius: 50%; background: var(--surface-variant); object-fit: cover; }
 .my-card.profile b { display: block; font-size: 17px; } .my-card.profile small { color: var(--muted); }

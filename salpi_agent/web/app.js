@@ -4126,7 +4126,7 @@ function planCard() {
   if (!plan) return `<p class="muted small">구독 정보를 불러오는 중이에요</p>`;
   if (plan.err) return `<p class="muted small">구독 정보를 불러오지 못했어요. ${esc(plan.err)}</p>`;
   const { s, t } = plan;
-  if (s.paid) return `<div><b>살피 플러스</b><small>${mmdd(s.until)}까지</small></div>
+  if (s.paid) return `<div><b>살피 플러스</b><small>${mmdd(s.until)}까지${s.cancel_at_end ? " (해지 예정)" : ""}</small></div>
     <button class="my-plan-link manage" type="button" data-plan="manage">관리 ›</button>`;
   // 끝났으면 '무료 이용 중 (무료 기간 끝)'처럼 앞뒤가 어긋나지 않게 제목 자체를 바꿈
   if (t?.locked) return `<div><b>무료 체험이 끝났어요</b></div>
@@ -4141,17 +4141,43 @@ function planManage() {
   if (!s?.paid) return `<p class="muted">지금 구독 중이 아니에요.</p>`;
   const pays = (s.payments || []).map((p) => `<li><span>${mmdd((p.approved_at || "").slice(0, 10))}</span>
     <span class="muted">${p.mode === "mock" ? "모의 결제" : esc(p.method || "카드")}</span><b>${won(p.amount)}</b></li>`).join("");
+  const off = s.cancel_at_end;   // 해지 예약: 이용 기간 끝까지 쓰고 무료로 (서버 subscription.cancel)
   return `<section class="my-card">
-      <h4>살피 플러스</h4>
+      <h4>살피 플러스${off ? ` <span class="pm-tag">해지 예정</span>` : ""}</h4>
       <dl class="pm-rows">
-        <div><dt>요금</dt><dd>월 ${won(s.price)}</dd></div>
-        <div><dt>이용 기간</dt><dd>${mmdd(s.until)}까지</dd></div>
-      </dl></section>
-    ${pays ? `<section class="my-card"><h4>최근 결제</h4><ul class="pm-pays">${pays}</ul></section>` : ""}`;
+        ${off ? "" : `<div><dt>요금</dt><dd>월 ${won(s.price)}</dd></div>`}
+        <div><dt>이용 기간</dt><dd>${mmdd(s.until)}까지${off ? " (이후 무료)" : ""}</dd></div>
+      </dl>
+      ${off ? `<button class="pm-undo" type="button" data-plan="undo">해지 취소하기</button>` : ""}</section>
+    ${pays ? `<section class="my-card"><h4>최근 결제</h4><ul class="pm-pays">${pays}</ul></section>` : ""}
+    ${off ? "" : `<button class="pm-quiet" type="button" data-plan="cancel">구독 해지하기</button>`}`;
+}
+// 해지 확인창 (결제창 틀을 빌려 씀): 환불 안 됨 한 줄 → [계속 쓸래요] · [해지할게요]
+function planCancelAsk() {
+  payShow(`<div class="pay-card pm-cancel">
+      <h3>구독을 해지할까요?</h3>
+      <p class="pm-notice"><b>환불은 되지 않고</b>, ${mmdd(plan.s.until)}까지 쓴 뒤 무료로 바뀌어요.</p>
+      <p class="rc-warn" id="pmMsg" hidden></p>
+      <button class="pay-btn pay-go" type="button" data-pay="keep">계속 쓸래요</button>
+      <button class="pm-cancel-go" type="button" data-pay="cancel">해지할게요</button></div>`);
+  const close = () => { $("#payModal").hidden = true; };
+  $('#payBody [data-pay="keep"]').onclick = close;
+  $('#payBody [data-pay="cancel"]').onclick = async (e) => {
+    e.target.disabled = true;
+    try { await planCancel(false); close(); }
+    catch (err) { $("#pmMsg").textContent = err.message; $("#pmMsg").hidden = false; e.target.disabled = false; }
+  };
+}
+// 해지 · 해지 취소 → 서버가 돌려준 새 구독 상태로 구독 관리 화면을 다시 그림
+async function planCancel(undo) {
+  plan.s = await authCall("/api/subscribe/cancel", { token: readLogin()?.access_token, body: { undo } });
+  renderMypage("plan");
 }
 async function planClick(act) {
   if (act === "buy") return payIntro("mypage");
   if (act === "manage") return renderMypage("plan");
+  if (act === "cancel") return planCancelAsk();
+  if (act === "undo") return planCancel(true).catch((e) => alert(e.message));
 }
 
 function myHome(me, offline) {

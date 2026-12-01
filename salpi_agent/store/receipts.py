@@ -246,6 +246,9 @@ def _rows_from(data, items, model, n_photos):
     rows = []
     for x in data.get("items") or []:
         qty = _num(x.get("qty"))
+        amt = _num(x.get("amount"))
+        if (amt is not None and amt <= 0) or (qty is not None and qty <= 0):
+            continue   # 할인 · 반품처럼 음수 · 0 인 줄은 뺌 (12/1: 음수 양 · 금액이 저장됐음. 저장 때도 한 번 더 거름)
         a = aliases.get(_norm(x.get("raw_name")))
         if a and qty:
             it, qty_base, how = by_id.get(a["item_id"]), qty * float(a["base_qty_per_unit"]), "저장된 짝"
@@ -299,14 +302,52 @@ def _num(v):
 # 2) 저장: 사장님이 확인 · 수정한 내용 → Supabase, 저장 전후 원가율 비교
 # ---------------------------------------------------------------
 
+MAX_AMOUNT, MAX_QTY = 100_000_000, 100_000   # 한 줄 금액 1억 원 · 양 10만(kg · 개)까지
+
+
+def _pos(v, name, what, top):
+    """양 · 금액은 0보다 큰 숫자만 (12/1: 음수 양 · 음수 금액이 저장됐음). 빈칸이면 None."""
+    if v is None or v == "":
+        return None
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        raise ValueError(f"'{name}'의 {what}은 숫자로 적어 주세요")
+    if x != x or x <= 0:
+        raise ValueError(f"'{name}'의 {what}은 0보다 크게 적어 주세요")
+    if x > top:
+        raise ValueError(f"'{name}'의 {what}이 너무 커요. 다시 확인해 주세요")
+    return x
+
+
+def _checked_day(text):
+    """영수증 날짜: 2026-11-24 형식 · 오늘까지 · 2020년 이후 (12/1: 이상한 날짜가 DB 오류(503)로 나갔음). 빈칸이면 오늘."""
+    today = datetime.now(KST).date()
+    if not text:
+        return str(today)
+    try:
+        d = datetime.strptime(str(text)[:10], "%Y-%m-%d").date()
+    except ValueError:
+        raise ValueError("영수증 날짜는 2026-11-24 형식으로 적어 주세요")
+    if d > today:
+        raise ValueError("오늘보다 뒤 날짜는 넣을 수 없어요")
+    if d.year < 2020:
+        raise ValueError("영수증 날짜를 다시 확인해 주세요")
+    return str(d)
+
+
 def _checked_rows(data):
-    """금액 있는 줄만, 재료를 고른 줄은 양이 있어야 함."""
-    rows = [r for r in data.get("items") or [] if r.get("raw_name") and r.get("amount")]
+    """금액 있는 줄만, 재료를 고른 줄은 양이 있어야 함. 양 · 금액은 0보다 큰 숫자."""
+    rows = [r for r in data.get("items") or [] if isinstance(r, dict) and r.get("raw_name") and r.get("amount")]
     if not rows:
         raise ValueError("저장할 품목이 없어요")
     for r in rows:
-        if r.get("item_id") and not r.get("qty_base"):
+        _pos(r.get("amount"), r["raw_name"], "금액", MAX_AMOUNT)
+        _pos(r.get("qty"), r["raw_name"], "수량", MAX_QTY)
+        if r.get("item_id") and not _pos(r.get("qty_base"), r["raw_name"], "양", MAX_QTY):
             raise ValueError(f"'{r['raw_name']}'의 양(기준 단위)을 적어 주세요")
+        if not r.get("item_id"):
+            _pos(r.get("qty_base"), r["raw_name"], "양", MAX_QTY)
     return rows
 
 
@@ -357,7 +398,7 @@ def save(store_id, data, images=()):
     rows = _checked_rows(data)
     if len(images) > MAX_PHOTOS:
         raise ValueError(f"사진은 한 번에 {MAX_PHOTOS}장까지 올릴 수 있어요")
-    day = data.get("date") or str(datetime.now(KST).date())
+    day = _checked_day(data.get("date"))
     if _is_duplicate(store_id, day, data.get("supplier"), rows):
         raise ValueError("이미 업로드 완료된 영수증이에요")
     before = {m["menu_id"]: m for m in cost_report(store_id)["menus"]}
@@ -391,7 +432,7 @@ def edit(store_id, purchase_id, data):
     before = {m["menu_id"]: m for m in cost_report(store_id)["menus"]}
     fields = {"supplier": data.get("supplier"), "total_amount": int(sum(float(r["amount"]) for r in rows))}
     if data.get("date"):
-        fields["purchased_on"] = data["date"]
+        fields["purchased_on"] = _checked_day(data["date"])
     if not db.update("purchases", fields, id=f"eq.{purchase_id}", store_id=f"eq.{store_id}"):
         raise ValueError("영수증을 찾지 못했어요")
     # 줄은 통째로 바꿈 (빠진 줄 · 더한 줄 모두 반영). 새 줄을 먼저 넣고 예전 줄을 지워서, 중간에 실패해도 줄이 사라지지 않게

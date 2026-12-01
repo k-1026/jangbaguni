@@ -1748,14 +1748,15 @@ $("#salesCard").addEventListener("click", async (e) => {
   if (act === "unfold") { sales.open = true; renderSales(); $("#salesCard .sales-in")?.focus(); }
   if (act === "costs") openMypage();   // 마이페이지 첫 화면에 가게 비용 칸
 });
-// 영업시간 고르기: 시(00 ~ 23) · 분(10분 단위) 목록 두 개 — 칸 어디를 눌러도 목록이 뜨고 오전 · 오후가 없음 (12/1, 예전: 시계 그림을 눌러야 뜨던 type=time)
+// 영업시간 고르기: '시:분'(10분 단위) 목록 하나 — 칸 어디를 눌러도 시 · 분이 함께 뜸, 오전 · 오후 없음
+// (12/1: 예전엔 시 · 분 목록이 따로라 두 번 눌러야 했음 · 그 전엔 시계 그림을 눌러야 뜨던 type=time)
 const p2 = (n) => String(n).padStart(2, "0");
 function timePick(id, v, label) {
-  const [h, m] = v.split(":").map(Number), mm = Math.floor((m || 0) / 10) * 10;
-  const opts = (n, step, cur) => Array.from({ length: n }, (_, i) => i * step).map((x) => `<option${x === cur ? " selected" : ""}>${p2(x)}</option>`).join("");
-  return `<span class="time-pick" id="${id}"><select aria-label="${label} 시">${opts(24, 1, h || 0)}</select><b>:</b><select aria-label="${label} 분">${opts(6, 10, mm)}</select></span>`;
+  const [h, m] = v.split(":").map(Number), cur = `${p2(h || 0)}:${p2(Math.floor((m || 0) / 10) * 10)}`;
+  const opts = Array.from({ length: 144 }, (_, i) => `${p2(Math.floor(i / 6))}:${p2((i % 6) * 10)}`);
+  return `<select class="time-pick" id="${id}" aria-label="${label} 시각">${opts.map((t) => `<option${t === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
 }
-const timeVal = (id) => [...$(`#${id}`).querySelectorAll("select")].map((s) => s.value).join(":");
+const timeVal = (id) => $(`#${id}`).value;
 // 영업시간 저장 → 영업일 기준 '오늘'이 바뀌면(자정 넘어 마감으로 바꿈 등) 그날로 다시 불러옴
 async function salesHours() {
   const o = timeVal("salesOpen"), c = timeVal("salesClose"), d = sales.data;
@@ -2676,8 +2677,8 @@ function fitCpWhat() {
     el.classList.remove("wrap");
     if (!el.clientWidth) return;   // 숨겨진 칸은 폭을 잴 수 없음
     let size = parseFloat(getComputedStyle(el).fontSize);
-    while (el.scrollWidth > el.clientWidth + 1 && size > 13) { size -= 0.5; el.style.fontSize = `${size}px`; }
-    // 13px로도 안 들어가는 좁은 화면(휴대폰 등)은 글자가 잘리지 않게 원래 크기로 두 줄
+    while (el.scrollWidth > el.clientWidth + 1 && size > 10) { size -= 0.5; el.style.fontSize = `${size}px`; }
+    // 10px로도 안 들어가는 아주 좁은 화면만 글자가 잘리지 않게 원래 크기로 두 줄 (12/1: 13px → 10px, 휴대폰도 한 줄로)
     if (el.scrollWidth > el.clientWidth + 1) { el.style.fontSize = ""; el.classList.add("wrap"); }
   });
 }
@@ -3558,15 +3559,7 @@ function renderScore() {
       <div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
         `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>
     </div>
-    ${newModelLine(label)}
     ${scoreDetail(basis)}`;
-}
-// 12/1: 새 모델(다음 주 평균) 첫 실전 성적 한 줄 — 위 큰 숫자 · 아래 재료 묶음(~ 11/25 고정)과 따로, 잠정이면 그렇게 밝힘
-function newModelLine(label) {
-  const nm = score.new_model, s = label === "전체" ? nm?.all : nm?.kinds?.[label];
-  if (!s?.scored || label === NO_DIR) return "";
-  const nums = [s.in_range_pct != null && `범위 적중률 ${s.in_range_pct}%`, s.up_down_hit_pct != null && `방향 정답률 ${s.up_down_hit_pct}%`].filter(Boolean).join(" · ");
-  return `<p class="muted small" title="${scoreDay(nm.since)} ~ ${scoreDay(nm.until)} 예측 ${s.scored}건">새 예측 방식 첫 성적${nm.confirmed ? "" : " (잠정, 다음 주가 다 차면 다시 채점)"}: ${nums} · ${s.scored}건</p>`;
 }
 async function loadScore() {
   try { score = await getJSON("/api/forecast-score"); }

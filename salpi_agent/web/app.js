@@ -3518,10 +3518,32 @@ const chatEl = $("#chat"), body = $("#chatBody");
 if (IS_PHONE()) {   // 폰: 자주 묻는 질문은 펼친 채로 시작하고, 손잡이(가운데 막대)를 위아래로 끌어 펼치고 접음 (누르면 토글)
   const qm = $("#quickMenu"), sum = qm.querySelector("summary");
   qm.open = true;
-  let y0 = null, dragged = false;
-  sum.addEventListener("pointerdown", (e) => { y0 = e.clientY; dragged = false; sum.setPointerCapture?.(e.pointerId); });
-  sum.addEventListener("pointermove", (e) => { if (y0 != null && Math.abs(e.clientY - y0) > 18) { dragged = true; qm.open = e.clientY < y0; y0 = e.clientY; } });   // 위로 끌면 펼침 · 아래로 끌면 접음
-  sum.addEventListener("pointerup", () => { y0 = null; });
+  // 끌는 동안 손가락을 따라 패널 높이가 부드럽게 바뀜 → 놓으면 반 넘었는지에 따라 끝까지 펼치거나 접히며 마무리 (짧게 눌러만 주면 기본 토글)
+  const q = qm.querySelector(".quick");
+  let y0 = null, h0 = 0, full = 0, started = false, dragged = false;
+  const setH = (h) => { q.style.height = `${Math.max(0, Math.min(full, h))}px`; };
+  sum.addEventListener("pointerdown", (e) => { y0 = e.clientY; started = false; sum.setPointerCapture?.(e.pointerId); });
+  sum.addEventListener("pointermove", (e) => {
+    if (y0 == null) return;
+    if (!started) {
+      if (Math.abs(e.clientY - y0) < 6) return;   // 손 떨림은 탭으로 봄
+      const was = qm.open;
+      q.style.transition = "none"; q.style.height = "auto"; qm.open = true;
+      full = q.offsetHeight; h0 = was ? full : 0;   // 펼친 높이 · 시작 높이
+      q.style.overflow = "hidden"; setH(h0); started = true; dragged = true;
+    }
+    setH(h0 + (y0 - e.clientY));   // 위로 끌수록 높아짐
+  });
+  const end = () => {
+    if (y0 == null) return;
+    y0 = null;
+    if (!started) return;
+    const open = q.offsetHeight > full / 2;
+    q.style.transition = "height .18s ease-out"; setH(open ? full : 0);
+    setTimeout(() => { qm.open = open; q.style.cssText = ""; }, 190);
+  };
+  sum.addEventListener("pointerup", end);
+  sum.addEventListener("pointercancel", end);
   sum.addEventListener("click", (e) => { if (dragged) { e.preventDefault(); dragged = false; } });   // 끌었을 때는 기본 토글 동작을 막음
 }
 const history = [];   // 지난 대화 (서버가 기억하지 않으므로 화면이 보관해서 매번 보냄)

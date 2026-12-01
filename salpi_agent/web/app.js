@@ -92,7 +92,8 @@ const kindOf = (r) => r.kind || "야채";
 // 시세보드 재료 설정 (마이페이지 › 시세보드 설정): 분류(야채 · 과일 · 수산물 · 육류)마다 보고 싶은 재료만 고름. 안 고른 분류 · 고른 게 하나도 없는 분류는 전부 보임 (이 기기에 기억)
 const BOARD_PICK_KEY = "salpi_board_items";
 const boardPick = () => { try { return JSON.parse(localStorage.getItem(BOARD_PICK_KEY) || "{}") || {}; } catch (e) { return {}; } };
-const pickRows = (kind, rows) => { const p = boardPick()[kind]; const got = p?.length ? rows.filter((r) => p.includes(r.item)) : rows; return got.length ? got : rows; };
+// 로그아웃 상태에서는 고른 재료와 상관없이 전부 보여 줌 (고른 재료는 이 기기에 남아 있어 로그인하면 다시 적용)
+const pickRows = (kind, rows) => { const p = SIGNED_IN ? boardPick()[kind] : null; const got = p?.length ? rows.filter((r) => p.includes(r.item)) : rows; return got.length ? got : rows; };
 const produceRows = (kind = boardTab) => pickRows(kind, overview.filter((r) => kindOf(r) === kind && r.wholesale_kg && (r.history || []).length >= 8));
 let vegBasis = "";          // 농산물 탭의 기준 문구 (다른 탭에 갔다 돌아올 때 되돌림)
 const charts = {};          // 슬라이드별 차트 (보이는 슬라이드만 그림)
@@ -212,10 +213,12 @@ window.salpiKakaoDone = async (idToken, accessToken, err) => {
   const next = encodeURIComponent(LOGIN_NEXT);
   if (err === "cancel") return;          // 사장님이 취소
   if (err === "web") return kakaoWeb();   // 앱에 카카오 키가 없음 → 웹 로그인으로
+  document.querySelectorAll("#loginKakao, #suKakao").forEach((b) => { b.disabled = true; b.textContent = "로그인하는 중이에요…"; });   // 서버 답을 기다리는 동안 멈춘 것처럼 보이지 않게
   try {
     if (err) throw new Error(err);
-    const s = await authCall("/api/auth/kakao/native", { body: { id_token: idToken, access_token: accessToken } });
-    location.assign(`/?page=oauth&next=${next}#access_token=${encodeURIComponent(s.access_token)}&refresh_token=${encodeURIComponent(s.refresh_token)}&expires_at=${s.expires_at || ""}`);
+    // 서버 답에 사장님 · 가게 정보(user)까지 들어 있어 내 정보를 한 번 더 묻지 않음 → 중간 화면 없이 바로 메인으로
+    const r = await authCall("/api/auth/kakao/native", { body: { id_token: idToken, access_token: accessToken } });
+    kakaoSignedIn({ ...r, expires_at: Number(r.expires_at) || Math.floor(Date.now() / 1000) + 3600 });
   } catch (e) { location.replace(`/?page=login&next=${next}&err=${encodeURIComponent(e.message)}`); }
 };
 // 이미 로그인한 사장님이 마이페이지 '카카오로 연결'(카카오톡 메시지 동의)로 돌아올 때도 여기를 지나야 카카오 표가 저장됨 (11/18 고침)
@@ -233,10 +236,14 @@ if (!ITEM && PAGE === "oauth") (async () => {
     catch (e) { linkErr = e.message; }
   } else linkErr = "카카오가 메시지 권한 표를 보내 주지 않았어요 ('카카오톡 메시지 전송' 동의를 확인해 주세요)";
   try { if (sessionStorage.getItem("salpi_kakao_link")) { sessionStorage.removeItem("salpi_kakao_link"); if (linkErr) sessionStorage.setItem("salpi_kakao_err", linkErr); } } catch (e) {}
+  kakaoSignedIn(s);
+})();
+// 카카오 로그인 마무리 (웹 · 앱 같이): 가게가 있으면 로그인, 처음이면 가게 정보만 받는 가입 화면으로
+function kakaoSignedIn(s) {
   if (s.user.store_id) { saveLogin(sessionToLogin(s), true); return location.replace(LOGIN_NEXT); }
   try { sessionStorage.setItem(OAUTH_KEY, JSON.stringify(s)); } catch (e) {}
   location.replace(`/?page=signup&kakao=1&next=${encodeURIComponent(LOGIN_NEXT)}`);
-})();
+}
 
 // 로그인 · 회원가입 카드에서 같이 쓰는 것: 안내 한 줄, 비밀번호 보기 눈 버튼, 아직 연결 전인 버튼(data-soon)
 function authMsg(box) {
@@ -957,15 +964,18 @@ function drawOverviewChart(canvas, bars) {
   // 이웃한 이름끼리 겹치지 않는 글자 크기: 막대 한 칸 너비 ÷ (가장 긴 이웃 두 이름의 평균 글자 수 + 띄움 0.5자)
   const longestPair = Math.max(1, ...rows.slice(1).map((r, i) => (r.name.length + rows[i].name.length) / 2));
   const labelSize = (c) => Math.max(9, Math.min(14, Math.floor((c.chart.width - 48) / rows.length / (longestPair + 0.5))));
+  // 시세보드 설정으로 재료를 적게 고르면 막대가 너무 굵어짐 → 10개일 때 막대 굵기까지만 (기본 barPercentage 0.9 × categoryPercentage 0.8)
+  const maxBar = (w) => Math.max(1, ((w - 48) / 10) * 0.9 * 0.8);
   return new Chart(canvas.getContext("2d"), {
     type: "bar",
     data: {
       labels: rows.map((r) => r.name),
-      datasets: [{ data: rows.map((r) => r.value), borderRadius: 4,
+      datasets: [{ data: rows.map((r) => r.value), borderRadius: 4, maxBarThickness: maxBar(canvas.parentNode.clientWidth),
         backgroundColor: rows.map((r) => (r.value >= 0 ? "#E2453C" : "#1E9E7A")) }],
     },
     options: {
       maintainAspectRatio: false,
+      onResize: (c, size) => { c.data.datasets[0].maxBarThickness = maxBar(size.width); },
       plugins: { legend: { display: false },
         tooltip: { callbacks: { label: (c) => rows[c.dataIndex].tip } } },
       scales: {
@@ -996,7 +1006,9 @@ const overlayPlugin = {
     (opts.holidays || []).forEach(({ i, name }) => {
       const px = x.getPixelForValue(i);
       ctx.beginPath(); ctx.moveTo(px, a.top + 9); ctx.lineTo(px, a.bottom); ctx.stroke();
-      ctx.fillText(name, px + 3, a.top + 20);
+      const left = px + 3 + ctx.measureText(name).width > a.right;   // 오른쪽 끝(예측 구간)에서는 글자가 잘려서 점선 왼쪽에 씀
+      ctx.textAlign = left ? "right" : "left";
+      ctx.fillText(name, px + (left ? -3 : 3), a.top + 20);
     });
     ctx.restore();
   },
@@ -1005,6 +1017,7 @@ const overlayPlugin = {
 function drawItemChart(canvas, d, label = "도매 kg당") {
   const h = d.history || [];
   const f = d.forecast;
+  const hols = h.map((r, i) => (r.holiday ? { i, name: r.holiday } : null)).filter(Boolean);
   const labels = h.map((r) => mmdd(r.date));
   const price = h.map((r) => r.kg_price);
   const fcLine = h.map(() => null), lo = h.map(() => null), hi = h.map(() => null);
@@ -1013,7 +1026,10 @@ function drawItemChart(canvas, d, label = "도매 kg당") {
     fcLine[h.length - 1] = lo[h.length - 1] = hi[h.length - 1] = base;
     const start = new Date(h.at(-1).date);
     for (let k = 1; k <= 7; k++) {
-      labels.push(mmdd(new Date(start.getTime() + k * 864e5).toISOString().slice(0, 10)));
+      const day = new Date(start.getTime() + k * 864e5).toISOString().slice(0, 10);
+      const hol = (f.holidays || []).find((x) => x.date === day);   // 예측 구간(앞으로 7일) 공휴일
+      if (hol) hols.push({ i: labels.length, name: hol.name });
+      labels.push(mmdd(day));
       price.push(null);
       fcLine.push(k === 7 ? base * (1 + f.expected_change_pct / 100) : null);
       lo.push(k === 7 ? f.expected_kg_price_range[0] : null);
@@ -1022,7 +1038,6 @@ function drawItemChart(canvas, d, label = "도매 kg당") {
   }
   const rain = labels.map((_, i) => h[i]?.rain_mm ?? null);
   const eventCounts = labels.map((_, i) => h[i]?.events.length ?? 0);
-  const hols = h.map((r, i) => (r.holiday ? { i, name: r.holiday } : null)).filter(Boolean);
   const ctx = canvas.getContext("2d");
   const grad = ctx.createLinearGradient(0, 0, 0, 260);
   grad.addColorStop(0, "rgba(91, 194, 54, 0.30)");
@@ -1053,7 +1068,9 @@ function drawItemChart(canvas, d, label = "도매 kg당") {
             label: (c) => c.dataset.label === "강수량(mm)" ? ` 비 ${c.raw}mm` : ` ${c.dataset.label} ${won(c.raw)}`,
             afterBody: (items) => {
               const r = h[items[0].dataIndex];
-              if (!r) return f && !f.error ? [`${fcWhen(f)} ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 안팎`] : [];
+              const fh = hols.find((x) => x.i === items[0].dataIndex);
+              if (!r) return [...(f && !f.error ? [`${fcWhen(f)} ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 안팎`] : []),
+                              ...(fh ? [`공휴일: ${fh.name}`] : [])];
               const out = [];
               if (r.max_temp != null) out.push(`기온 ${r.min_temp}~${r.max_temp}℃`);
               if (r.holiday) out.push(`공휴일: ${r.holiday}`);
@@ -4212,9 +4229,12 @@ function closeMypage() {
 async function renderMypage(view) {
   const box = $("#mypageBody");
   $("#mypageBack").hidden = view === "home";
-  $("#mypageTitle").textContent = { home: "마이페이지", receipts: "나의 영수증", settings: "알림 설정", plan: "구독 관리", board: "시세보드 설정" }[view];
+  const title = { home: "마이페이지", receipts: "나의 영수증", settings: "알림 설정", plan: "구독 관리", board: "시세보드 설정" }[view];
+  if ($("#mypageTitle").textContent !== title) box.scrollTop = 0;   // 다른 화면으로 넘어가면 맨 위부터 (같은 화면을 다시 그릴 때는 그대로)
+  $("#mypageTitle").textContent = title;
   if (view === "board") {   // 시세보드 설정: 분류마다 보고 싶은 재료만 고름 → 시세보드에 그것들만 보임
     if (!extra) { box.innerHTML = `<p class="muted">불러오는 중이에요</p>`; await loadExtra(); }
+    bpDraft = boardPick();   // 고르는 동안은 임시로만 바꾸고 [저장]을 눌러야 반영
     box.innerHTML = boardSettings();
     return;
   }
@@ -4362,28 +4382,35 @@ async function planClick(act) {
 const BOARD_GROUPS = ["야채", "과일", "수산물", "육류"];
 const boardNames = (g) => (PRODUCE(g) ? overview.filter((r) => kindOf(r) === g && r.wholesale_kg && (r.history || []).length >= 8)
   : extraList().filter((r) => r.group === g && r.price)).map((r) => r.item);
+let bpDraft = {};
 function boardSettings() {
-  const pick = boardPick();
+  const pick = bpDraft;
   return `<p class="muted small">시세보드에 보고 싶은 재료만 골라 두세요. 아무것도 안 고르면 전부 보여 드려요.</p>
     ${myItems?.size ? `<button class="btn bp-mine" type="button" data-bp-mine>내 메뉴 재료로 채우기</button>` : ""}
     ${BOARD_GROUPS.map((g) => { const names = boardNames(g), on = new Set(pick[g] || []);
       return `<section class="my-card bp-group"><div class="bp-head"><h4>${g} 재료</h4>
         <span><button type="button" class="bp-all" data-bp-all="${g}">전체</button><button type="button" class="bp-all" data-bp-none="${g}">비우기</button></span></div>
         <div class="bp-chips">${names.length ? names.map((n) => `<button type="button" class="bp-chip${on.has(n) ? " on" : ""}" aria-pressed="${on.has(n)}" data-bp="${esc(g)}|${esc(n)}">${esc(n)}</button>`).join("")
-          : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></section>`; }).join("")}`;
+          : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></section>`; }).join("")}
+    <div class="bp-actions"><button class="btn" type="button" data-bp-cancel>취소</button><button class="btn primary" type="button" data-bp-save>저장</button></div>`;
 }
 function boardPickClick(e) {
+  if (e.target.closest("[data-bp-cancel]")) { renderMypage("home"); return true; }
+  if (e.target.closest("[data-bp-save]")) {
+    try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(bpDraft)); } catch (err) { /* 저장 못 함 */ }
+    // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
+    Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
+    renderMypage("home");
+    return true;
+  }
   const chip = e.target.closest("[data-bp]"), all = e.target.closest("[data-bp-all]"), none = e.target.closest("[data-bp-none]"), mine = e.target.closest("[data-bp-mine]");
   if (!chip && !all && !none && !mine) return false;
-  const pick = boardPick();
+  const pick = bpDraft;
   if (chip) { const [g, n] = chip.dataset.bp.split("|"); const set = new Set(pick[g] || []); set.has(n) ? set.delete(n) : set.add(n); pick[g] = [...set]; }
   if (all) pick[all.dataset.bpAll] = boardNames(all.dataset.bpAll);
   if (none) pick[none.dataset.bpNone] = [];
   if (mine) BOARD_GROUPS.forEach((g) => { const m = boardNames(g).filter((n) => myItems.has(n)); if (m.length) pick[g] = m; });
-  try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(pick)); } catch (err) { /* 저장 못 함 */ }
   $("#mypageBody").innerHTML = boardSettings();   // 다시 그려 칩 모양 바꾸기
-  // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
-  Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
   return true;
 }
 

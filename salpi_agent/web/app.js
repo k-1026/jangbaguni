@@ -199,7 +199,21 @@ const LOGIN_READY = (async () => {
 
 // 카카오에서 돌아옴 (/?page=oauth#access_token=...): 가게가 있으면 바로 로그인, 처음이면 가게 정보만 받는 가입 화면으로
 const OAUTH_KEY = "salpi_oauth";   // 가게 정보를 받기 전까지 카카오 로그인 표를 잠깐 보관 (이 창에서만)
-const kakaoStart = () => location.assign(`/api/auth/kakao?next=${encodeURIComponent(LOGIN_NEXT)}`);
+const kakaoWeb = () => location.assign(`/api/auth/kakao?next=${encodeURIComponent(LOGIN_NEXT)}`);
+// 안드로이드 앱(카카오 SDK 를 넣은 12/1 뒤 앱): 카카오톡 앱이 열려 바로 로그인 — 앱 안 화면에서 웹 로그인을 열면 아이디 · 비밀번호를 물어서
+// 예전 앱 · 웹 브라우저에는 SalpiNative.kakaoLogin 이 없어 지금처럼 웹 로그인으로 감
+const kakaoStart = () => (window.SalpiNative?.kakaoLogin ? window.SalpiNative.kakaoLogin() : kakaoWeb());
+// 앱이 카카오 로그인을 마치고 부름: 카카오 표 → 서버가 살피 로그인 표로 바꿈 → 웹 로그인과 같은 길(/?page=oauth#표)로 마무리
+window.salpiKakaoDone = async (idToken, accessToken, err) => {
+  const next = encodeURIComponent(LOGIN_NEXT);
+  if (err === "cancel") return;          // 사장님이 취소
+  if (err === "web") return kakaoWeb();   // 앱에 카카오 키가 없음 → 웹 로그인으로
+  try {
+    if (err) throw new Error(err);
+    const s = await authCall("/api/auth/kakao/native", { body: { id_token: idToken, access_token: accessToken } });
+    location.assign(`/?page=oauth&next=${next}#access_token=${encodeURIComponent(s.access_token)}&refresh_token=${encodeURIComponent(s.refresh_token)}&expires_at=${s.expires_at || ""}`);
+  } catch (e) { location.replace(`/?page=login&next=${next}&err=${encodeURIComponent(e.message)}`); }
+};
 // 이미 로그인한 사장님이 마이페이지 '카카오로 연결'(카카오톡 메시지 동의)로 돌아올 때도 여기를 지나야 카카오 표가 저장됨 (11/18 고침)
 if (!ITEM && PAGE === "oauth") (async () => {
   const h = new URLSearchParams(location.hash.slice(1));

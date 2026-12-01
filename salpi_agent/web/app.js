@@ -92,7 +92,8 @@ const kindOf = (r) => r.kind || "야채";
 // 시세보드 재료 설정 (마이페이지 › 시세보드 설정): 분류(야채 · 과일 · 수산물 · 육류)마다 보고 싶은 재료만 고름. 안 고른 분류 · 고른 게 하나도 없는 분류는 전부 보임 (이 기기에 기억)
 const BOARD_PICK_KEY = "salpi_board_items";
 const boardPick = () => { try { return JSON.parse(localStorage.getItem(BOARD_PICK_KEY) || "{}") || {}; } catch (e) { return {}; } };
-const pickRows = (kind, rows) => { const p = boardPick()[kind]; const got = p?.length ? rows.filter((r) => p.includes(r.item)) : rows; return got.length ? got : rows; };
+// 로그아웃 상태에서는 고른 재료와 상관없이 전부 보여 줌 (고른 재료는 이 기기에 남아 있어 로그인하면 다시 적용)
+const pickRows = (kind, rows) => { const p = SIGNED_IN ? boardPick()[kind] : null; const got = p?.length ? rows.filter((r) => p.includes(r.item)) : rows; return got.length ? got : rows; };
 const produceRows = (kind = boardTab) => pickRows(kind, overview.filter((r) => kindOf(r) === kind && r.wholesale_kg && (r.history || []).length >= 8));
 let vegBasis = "";          // 농산물 탭의 기준 문구 (다른 탭에 갔다 돌아올 때 되돌림)
 const charts = {};          // 슬라이드별 차트 (보이는 슬라이드만 그림)

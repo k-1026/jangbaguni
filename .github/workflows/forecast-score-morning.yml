@@ -17,6 +17,8 @@ jobs:
   score:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      JOBS_SECRET: ${{ secrets.JOBS_SECRET }}   # Vercel 환경 변수 JOBS_SECRET 과 같은 값
     steps:
       - name: 실제 사이트에서 예측 저장 · 채점
-        run: curl -fsS -X POST --max-time 280 "https://jangbaguni-ten.vercel.app/api/jobs/daily"
+        run: curl -fsS -X POST --max-time 280 -H "Authorization: Bearer $JOBS_SECRET" "https://jangbaguni-ten.vercel.app/api/jobs/daily"

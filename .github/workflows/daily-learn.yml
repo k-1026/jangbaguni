@@ -35,6 +35,7 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      JOBS_SECRET: ${{ secrets.JOBS_SECRET }}   # /api/jobs/* 를 부를 때 보내는 비밀 값 (Vercel 환경 변수 JOBS_SECRET 과 같은 값)
     steps:
       - uses: actions/checkout@v4
 
@@ -71,8 +72,8 @@ jobs:
 
       - name: 실제 사이트에 오늘 예측 저장 · 채점
         if: always()   # 학습이 실패해도 어제 모델(또는 고정 공식)로 기록은 남김
-        run: curl -fsS -X POST --max-time 280 "$SITE_URL/api/jobs/daily"
+        run: curl -fsS -X POST --max-time 280 -H "Authorization: Bearer $JOBS_SECRET" "$SITE_URL/api/jobs/daily"
 
       - name: 아침 시세 알림 (앱 알림 + 카카오톡, 켠 사람만 · 하루 한 번)
         if: always()
-        run: curl -fsS -X POST --max-time 280 "$SITE_URL/api/jobs/alerts" || echo "알림 실패 (다른 일에는 영향 없음)"
+        run: curl -fsS -X POST --max-time 280 -H "Authorization: Bearer $JOBS_SECRET" "$SITE_URL/api/jobs/alerts" || echo "알림 실패 (다른 일에는 영향 없음)"

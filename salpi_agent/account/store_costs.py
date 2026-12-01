@@ -29,8 +29,36 @@ def _num(v, top=MAX_MAN):
     return round(min(max(x, 0), top), 2)
 
 
+KNOWN = ("seats", "closed", "biz", "sales", "fixed", "extra", "material", "card", "tax", "delivery", "deliv")
+_SHAPE = {"fixed": dict, "deliv": dict, "extra": list, "closed": list}
+
+
+def _check(c):
+    """이상한 값은 저장 전에 거절 (12/1: 거절하지 않고 기존 비용 전체를 빈 값으로 덮어썼음)."""
+    bad = "비용 정보 모양이 올바르지 않아요. 다시 입력해 주세요."
+    if not isinstance(c, dict) or not any(k in c for k in KNOWN):
+        raise auth.AuthError(bad)
+    for k, t in _SHAPE.items():
+        if k in c and c[k] is not None and not isinstance(c[k], t):
+            raise auth.AuthError(bad)
+    nums = [("seats", c.get("seats")), ("sales", c.get("sales")), ("material", c.get("material")), ("card", c.get("card"))]
+    nums += [(k, v) for d in (c.get("fixed") or {}, c.get("deliv") or {}) for k, v in d.items()]
+    nums += [("extra", x.get("v")) for x in c.get("extra") or [] if isinstance(x, dict)]
+    for k, v in nums:
+        if v in (None, ""):
+            continue
+        try:
+            x = float(v)
+        except (TypeError, ValueError):
+            raise auth.AuthError("비용은 숫자로 적어 주세요.")
+        if x != x or x < 0 or isinstance(v, bool):
+            raise auth.AuthError("비용은 0 이상 숫자로 적어 주세요.")
+    if c.get("biz") not in (None, "") and c.get("biz") not in BIZ:
+        raise auth.AuthError("업종을 다시 골라 주세요.")
+
+
 def clean(c):
-    """화면 값 → 저장할 값. 모양이 틀린 칸은 버림 (사장님이 넣은 다른 칸은 그대로 살림)."""
+    """화면 값 → 저장할 값 (_check 를 통과한 값)."""
     if not isinstance(c, dict):
         raise auth.AuthError("비용 정보 모양이 올바르지 않아요.")
     fixed = c.get("fixed") if isinstance(c.get("fixed"), dict) else {}
@@ -70,7 +98,9 @@ def get(token):
 
 def save(token, costs):
     user = auth.user_of(token)
-    value = clean(costs)
+    _check(costs)
+    old = of(user) or {}
+    value = clean({**old, **{k: v for k, v in costs.items() if k in KNOWN}})   # 안 보낸 칸은 저장돼 있던 값 그대로
     meta = {**(user.get("user_metadata") or {}), "store_costs": value}
     r = auth._call("PUT", f"admin/users/{user['id']}", admin=True, json={"user_metadata": meta})
     if not r.ok:

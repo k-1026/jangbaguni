@@ -59,7 +59,9 @@ def set_hours(store_id, open_t, close_t):
     try:
         db.update("stores", {"open_time": open_t, "close_time": close_t}, id=f"eq.{store_id}")
     except ApiError:
-        raise ValueError("영업시간 칸이 아직 DB에 없어요. supabase/schema.sql 의 영업시간 줄을 먼저 실행해 주세요")
+        # DB stores 표에 open_time · close_time 칸이 없으면 여기로 옴 (supabase/schema.sql 의 영업시간 줄을 실행해야 함)
+        print("[영업시간] 저장 실패: stores.open_time · close_time 칸이 없거나 DB 오류", flush=True)
+        raise ValueError("영업시간을 저장하지 못했어요. 잠시 뒤 다시 해 주세요")
     return {"open_time": open_t, "close_time": close_t, "today": _today(store_id).isoformat()}
 
 

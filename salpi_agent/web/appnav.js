@@ -32,7 +32,8 @@
       width: 100% !important; height: auto !important; max-height: none !important; border-radius: 0 !important; transform: none !important; }
     body.app-chat .chat-min, body.app-chat .chat-close { display: none !important; }
     /* 대형마트 판매가: 가로 3칸 카드 · 판매처별 가격은 카드 안에서 표로 펼침 (웹 style.css 는 폰에서 1줄 1칸 + 위로 뜨는 말풍선) */
-    #martGrid.mart-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; align-items: start; gap: 8px; }
+    #martGrid.mart-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; align-items: stretch; gap: 8px; }   /* 카드 크기 모두 같게 (가장 큰 카드에 맞춤) */
+    #martGrid .mart-shop-row { margin-top: auto; }   /* 바로가기 버튼은 카드 맨 아래로 */
     #martGrid .mart-item { padding: 10px 8px; gap: 3px; border-radius: 14px; }
     #martGrid .mart-item h3, #martGrid .mart-item h3.long { min-height: 0; height: auto; font-size: 13px; line-height: 1.3; display: block; }
     #martGrid .mart-item h3 .mart-name, #martGrid .mart-item h3 .mart-spec { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; display: block; margin: 0; }

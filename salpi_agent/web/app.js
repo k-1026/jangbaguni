@@ -933,6 +933,19 @@ const extraBars = () => extraRows().map((r) => ({
   tip: ` 1주 ${pct(r.week_change_pct)}, ${won(r.price)}/${r.unit}, ${basisName(r)}` }));
 
 // 폰(폭 700px 이하): '전체 시세' 막대를 90도 눕힘 — 이름은 왼쪽에 쫑 나열, 0% 는 가운데(오른 것은 오른쪽 · 내린 것은 왼쪽). 품목 수만큼 세로로 늘어 스크롤 없이 다 보임
+// 그래프 글자 · 눈금선 색: style.css 의 --chart-* (다크 모드면 밝은 글자)
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+// 화면 모드 (마이페이지 › 개인 설정): light(지금 모양) · dark · system(폰 설정을 따름). 첫 그리기 전 모드는 index.html 맨 위에서 정함
+const THEME_KEY = "salpi_theme";
+const themePref = () => { try { return localStorage.getItem(THEME_KEY) || "light"; } catch (e) { return "light"; } };
+const darkMQ = matchMedia("(prefers-color-scheme: dark)");
+function applyTheme() {
+  const p = themePref(), dark = p === "dark" || (p === "system" && darkMQ.matches);
+  if ((document.documentElement.dataset.theme === "dark") === dark) return;
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  if (overview.length || !PRODUCE(boardTab)) renderSlides();   // 시세보드 그래프를 새 글자색으로 다시 그림
+}
+darkMQ.addEventListener("change", applyTheme);   // 시스템 설정: 폰을 다크 모드로 바꾸면 바로 따라감
 function IS_PHONE() { return matchMedia("(max-width: 700px)").matches; }   // const 가 아니라 함수 선언: 로그인 화면 코드(위쪽)가 이 줄보다 먼저 불러도 오류가 나지 않게
 function drawOverviewChartH(canvas, rows) {
   const labels = rows.map((r) => r.name), vals = rows.map((r) => r.value);
@@ -948,9 +961,9 @@ function drawOverviewChartH(canvas, rows) {
       indexAxis: "y", maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: (x) => rows[x.dataIndex].tip } } },
       scales: {
-        x: { min: -lim, max: lim, position: "top", grid: { color: (g) => (g.tick.value === 0 ? "#1F2622" : "#F0EDE6") },
-          ticks: { color: "#8A918C", font: { size: 11 }, stepSize: lim / 2, callback: (v) => `${v}%` } },
-        y: { grid: { display: false }, ticks: { color: "#1F2622", font: { size: 12, weight: "700" }, autoSkip: false } },
+        x: { min: -lim, max: lim, position: "top", grid: { color: (g) => (g.tick.value === 0 ? cssVar("--chart-ink") : cssVar("--chart-grid")) },
+          ticks: { color: cssVar("--chart-tick"), font: { size: 11 }, stepSize: lim / 2, callback: (v) => `${v}%` } },
+        y: { grid: { display: false }, ticks: { color: cssVar("--chart-ink"), font: { size: 12, weight: "700" }, autoSkip: false } },
       },
       onClick: (_e, els) => { if (els.length) showItem(rows[els[0].index].name); },
     },
@@ -958,7 +971,7 @@ function drawOverviewChartH(canvas, rows) {
       const { ctx } = ch;
       ch.getDatasetMeta(0).data.forEach((b, i) => {
         ctx.save();
-        ctx.fillStyle = "#1F2622"; ctx.font = "700 11px Noto Sans KR"; ctx.textBaseline = "middle"; ctx.textAlign = vals[i] >= 0 ? "left" : "right";
+        ctx.fillStyle = cssVar("--chart-ink"); ctx.font = "700 11px Noto Sans KR"; ctx.textBaseline = "middle"; ctx.textAlign = vals[i] >= 0 ? "left" : "right";
         ctx.fillText(`${vals[i] > 0 ? "+" : ""}${vals[i].toFixed(1)}%`, b.x + (vals[i] >= 0 ? 4 : -4), b.y);
         ctx.restore();
       });
@@ -989,8 +1002,8 @@ function drawOverviewChart(canvas, bars) {
       plugins: { legend: { display: false },
         tooltip: { callbacks: { label: (c) => rows[c.dataIndex].tip } } },
       scales: {
-        x: { grid: { display: false }, ticks: { color: "#1F2622", font: (c) => ({ size: labelSize(c), weight: "700" }), autoSkip: false, maxRotation: 0 } },
-        y: { grid: { color: "#F0EDE6" }, ticks: { color: "#8A918C", font: { size: 11 }, callback: (v) => `${v}%` } },
+        x: { grid: { display: false }, ticks: { color: cssVar("--chart-ink"), font: (c) => ({ size: labelSize(c), weight: "700" }), autoSkip: false, maxRotation: 0 } },
+        y: { grid: { color: cssVar("--chart-grid") }, ticks: { color: cssVar("--chart-tick"), font: { size: 11 }, callback: (v) => `${v}%` } },
       },
       onClick: (_e, els) => { if (els.length) showItem(rows[els[0].index].name); },
     },
@@ -1093,8 +1106,8 @@ function drawItemChart(canvas, d, label = "도매 kg당", produce = true) {
         },
       },
       scales: {
-        x: { grid: { display: false }, ticks: { maxTicksLimit: 7, color: "#8A918C", font: { size: 11 } } },
-        y: { position: "right", grid: { color: "#F0EDE6" }, ticks: { color: "#8A918C", font: { size: 11 }, callback: (v) => won(v) } },
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 7, color: cssVar("--chart-tick"), font: { size: 11 } } },
+        y: { position: "right", grid: { color: cssVar("--chart-grid") }, ticks: { color: cssVar("--chart-tick"), font: { size: 11 }, callback: (v) => won(v) } },
         rain: { position: "left", display: false, min: 0, max: Math.max(40, ...rain.filter(Boolean)) * 4 },
       },
     },
@@ -2041,10 +2054,9 @@ function drawStock() {
     return `<li class="sk-row">${del}
       <span class="sk-name"><span><b>${esc(i.item)}</b>${chip}</span>${s.edit ? "" : `<small class="${a.old ? "old" : ""}">${a.text}</small>`}</span>${qty}</li>`;
   };
-  const what = s.tab === "기타" ? "기타 재료" : s.tab;
   const p = s.adding?.pick;
-  const add = s.edit ? "" : !s.adding
-    ? `<button type="button" class="sk-add" data-add>+ ${what} 추가</button>`
+  // 재료를 고르는 중일 때만 목록 맨 아래에 고르기 칸 ([+ 재료 추가] 버튼은 아래 줄 왼쪽)
+  const add = s.edit || !s.adding ? ""
     : p
       ? `<div class="sk-adding"><b>${esc(p.item)}</b>
           ${p.new ? `<select id="skAddUnit" aria-label="단위">${["kg", "개", "모", "L"].map((u) => `<option${u === p.unit ? " selected" : ""}>${u}</option>`).join("")}</select>` : ""}
@@ -2054,7 +2066,7 @@ function drawStock() {
           <ul class="sk-pick">${stockPicks()}</ul>
           <button type="button" class="sk-add-x text" data-add-x>취소</button></div>`;
   box.innerHTML = `<div class="sk-head"><h3>재고 입력</h3>
-      <button type="button" class="sk-edit${s.edit ? " on" : ""}" data-edit>${s.edit ? "완료" : "편집"}</button></div>
+      <button type="button" class="sk-edit${s.edit ? " on" : ""}" data-edit>${s.edit ? "완료" : "재고 수정"}</button></div>
     <p class="sk-sub">${sub}</p>
     <div class="sk-tabs" role="tablist">${STOCK_TABS.map(([t]) => `<button type="button" role="tab" aria-selected="${t === s.tab}" data-tab="${t}">${t}
       <small>${s.items.filter((i) => stockTab(i.category) === t).length}</small></button>`).join("")}</div>
@@ -2062,7 +2074,9 @@ function drawStock() {
       : `<div class="sk-empty"><b>아직 ${s.tab} 재료가 없어요</b><p>메뉴에 들어가거나 영수증으로 사면<br>여기에 생겨요</p></div>`}
     ${add}</div>
     <p class="rc-warn" id="skMsg" hidden></p>
-    <button type="button" class="sk-save${s.edit ? " done" : ""}" id="skSave"${s.edit || stockDirty() ? "" : " hidden"}>${s.edit ? "편집 완료" : "저장"}</button>`;
+    <div class="sk-foot">${s.edit || s.adding ? "<span></span>" : `<button type="button" class="sk-add" data-add>+ 재료 추가</button>`}
+      <span class="sk-foot-r"><button type="button" class="sk-cancel" data-cancel>취소</button>
+      <button type="button" class="sk-save${s.edit ? " done" : ""}" id="skSave"${s.edit || stockDirty() ? "" : " disabled"}>${s.edit ? "편집 완료" : "저장"}</button></span></div>`;
   ($("#skAddQ") || $("#skAddQty"))?.focus();
 }
 
@@ -2083,7 +2097,7 @@ const stockMsg = (t) => { const m = $("#skMsg"); m.textContent = t; m.hidden = !
 $("#stockModalBody").addEventListener("input", (e) => {
   if (!stock) return;
   const id = e.target.dataset.id;
-  if (id) { stock.items.find((i) => i.item_id === +id).on_hand = e.target.value; $("#skSave").hidden = !stockDirty(); }
+  if (id) { stock.items.find((i) => i.item_id === +id).on_hand = e.target.value; $("#skSave").disabled = !stockDirty(); }
   if (e.target.id === "skAddQ") {
     stock.adding.q = e.target.value;   // 띄어쓰기를 치는 중일 수 있어 그대로 (쓸 때 trim)
     $("#stockModalBody .sk-pick").innerHTML = stockPicks();
@@ -2116,6 +2130,7 @@ $("#stockModalBody").addEventListener("click", async (e) => {
   if (b.dataset.tab) { s.tab = b.dataset.tab; s.adding = null; return drawStock(); }
   if ("edit" in b.dataset || (b.id === "skSave" && s.edit)) { s.edit = !s.edit; s.adding = null; return drawStock(); }
   if ("add" in b.dataset) { s.adding = { q: "", pick: null }; return drawStock(); }
+  if ("cancel" in b.dataset) { if (s.edit) { s.edit = false; return drawStock(); } return closeStock(); }   // 고친 숫자는 버림 (다시 열면 서버 값)
   if ("addX" in b.dataset) { s.adding = null; return drawStock(); }
   if (b.dataset.pick) { s.adding.pick = s.catalog.find((c) => c.item_id === +b.dataset.pick); return drawStock(); }
   if ("new" in b.dataset) { s.adding.pick = { item: s.adding.q.trim(), unit: "kg", new: true }; return drawStock(); }
@@ -4501,8 +4516,11 @@ function myHome(me, offline) {
     ${offline ? `<p class="muted small my-offline">서버에 연결하지 못해 기억해 둔 정보만 보여 드려요.</p>` : ""}
     <section class="my-card mc" id="myCost">${costCard()}</section>
     <section class="my-card">
-      <button class="my-link" type="button" data-view="board"><span>시세보드 설정 <small>(보고 싶은 재료)</small></span><i>›</i></button>
+      <h4>개인 설정</h4>
       <button class="my-link" type="button" data-view="settings"><span>알림 설정 <small>(권한)</small></span><i>›</i></button>
+      <button class="my-link" type="button" data-view="board"><span>시세보드 설정 <small>(보고 싶은 재료)</small></span><i>›</i></button>
+      <div class="my-theme"><span>화면 모드</span><div class="mc-pick" role="group" aria-label="화면 모드">${[["light", "라이트 모드"], ["dark", "다크 모드"], ["system", "시스템 설정"]]
+        .map(([k, n]) => `<button type="button" data-theme-pick="${k}" aria-pressed="${themePref() === k}">${n}</button>`).join("")}</div></div>
     </section>
     <section class="my-card my-account">
       <button class="my-link" type="button" data-account="logout"><span>로그아웃</span><i>›</i></button>
@@ -5111,6 +5129,12 @@ $("#mypageBody").onclick = (e) => {
   if (boardPickClick(e)) return;
   if (profClick(e)) return;
   if (costClick(e)) return;
+  const th = e.target.closest("[data-theme-pick]");
+  if (th) {
+    try { localStorage.setItem(THEME_KEY, th.dataset.themePick); } catch (err) { /* 저장 못 함: 이번 화면에만 */ }
+    th.parentNode.querySelectorAll("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", b === th));
+    return applyTheme();
+  }
   const acc = e.target.closest("[data-account]");
   if (acc?.dataset.account === "logout") return logout();
   if (acc?.dataset.account === "leave") return openLeave();

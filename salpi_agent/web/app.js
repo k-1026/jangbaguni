@@ -3424,6 +3424,7 @@ function withoutNoDir(a) {
 const pctOr = (v) => (v == null ? "—" : `${v}%`);
 const scoreDay = (d) => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
 const scorePeriod = () => `${scoreDay(score.since)} ~ ${scoreDay(score.until)}`;   // 예: 11/18 ~ 11/25
+const scoreWeeks = () => Math.max(1, Math.round(((Date.parse(score.until) - Date.parse(score.since)) / 864e5 + 1) / 7));   // 11/12 ~ 11/25 → 2
 function renderScore() {
   const a = score.all;
   if (!a?.n) { $("#scoreCard").innerHTML = `<p class="muted">아직 채점한 예측이 없어요. 예측하고 7일이 지나면 채점해요.</p>`; return; }
@@ -3434,10 +3435,11 @@ function renderScore() {
   const t = scoreTest(label);
   // 큰 숫자: 시험 성적이 있으면 그것(건수가 많아 안정), 없으면(육류 · 수산물) 실전 숫자
   // 12/1 시안 A: 숫자 + "10번 중 N번" 한 문장만. 찍기 값은 숫자에 마우스를 올릴 때만, 기준 폭 · (확정) 같은 말은 뺌
-  const big = t ? { range: t.range, rangeGuess: t.rangeGuess, ud: t.ud, udGuess: t.udGuess, where: `최근 1년 예측 ${t.n.toLocaleString("ko-KR")}건` }
-    : { range: s.in_range_pct, rangeGuess: s.range_guess_pct, ud: s.up_down_hit_pct, udGuess: s.up_down_guess_pct, where: `${scorePeriod()} 예측` };
+  const big = t ? { range: t.range, rangeGuess: t.rangeGuess, ud: t.ud, udGuess: t.udGuess, where: "최근 1년", tip: `최근 1년 예측 ${t.n.toLocaleString("ko-KR")}건` }
+    : { range: s.in_range_pct, rangeGuess: s.range_guess_pct, ud: s.up_down_hit_pct, udGuess: s.up_down_guess_pct, where: `지난 ${scoreWeeks()}주`, tip: scorePeriod() };
   const ten = (p) => (p == null ? "—" : Math.round(p / 10));
-  $("#scoreWhere").textContent = `${big.where}을 모두 1주 뒤 실제 시세로 채점했어요`;   // 무엇을 채점했나는 제목 아래 한 줄로
+  // 무엇을 채점했나는 제목 옆 한 줄로 (쉬운 말), 정확한 날짜 · 건수는 마우스를 올리면
+  Object.assign($("#scoreWhere"), { textContent: `${big.where} 동안 한 예측의 성적이에요`, title: big.tip });
   // 12/1: 한 줄 = 숫자 두 칸(이름 위, 큰 숫자 옆 "10번 중 N번 적중") | 종류 탭 · 접기(오른쪽)
   $("#scoreCard").innerHTML = `<div class="score-top">
       <div class="score-nums">

@@ -13,7 +13,7 @@
 from datetime import datetime, timedelta, timezone
 
 from price import units
-from store import inventory, menu_cost
+from store import inventory, menu_cost, receipts
 from sources import supabase_db as db
 
 MAX_NAME = 30
@@ -76,12 +76,12 @@ def editor_data(store_id):
     rows, stock, price_rows, menus, extra = db.together(
         lambda: db.select("items", select="id,name,category,base_unit,note", order="category,name"),
         lambda: inventory._stock(store_id),
-        lambda: db.select("v_latest_purchase_price", store_id=f"eq.{store_id}", select="item_id,unit_price_base"),
+        lambda: receipts._price_history(store_id),
         lambda: db.select("menus", store_id=f"eq.{store_id}", select="id,name,price,is_active", order="id"),
         lambda: unlisted(store_id))
     mine = set(stock)   # 재고 창에서 직접 넣은 재료는 우리 가게 재고에 있는 것만 (다른 가게 것은 안 보이게)
     items = [i for i in rows if i.get("note") != inventory.OWN_NOTE or i["id"] in mine]
-    prices = {p["item_id"]: float(p["unit_price_base"]) for p in price_rows if p["unit_price_base"] is not None}
+    prices = {k: h[-1][1] for k, h in price_rows.items() if h}   # 잘못 읽힌 영수증 값은 빠진 최근 단가
     recipes = db.select("recipe_items", menu_id=f"in.({','.join(str(m['id']) for m in menus) or 0})",
                         select="menu_id,item_id,qty_per_serving,loss_rate")
     by_name = {i["name"]: i for i in items}

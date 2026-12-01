@@ -12,6 +12,7 @@ import json
 import math
 import os
 import re
+import statistics
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -461,8 +462,20 @@ def edit(store_id, purchase_id, data):
 # 3) 원가율: 메뉴마다 최근 구매가로 1인분 재료비 · 원가율 · 많이 오른 재료 · 제안
 # ---------------------------------------------------------------
 
+MISREAD_X = 3   # 단가가 그 재료 기록 중간값의 3배 넘거나 1/3 아래면 '양을 잘못 읽은 영수증'으로 보고 원가 계산에서 뺌 (price_judge.SUSPECT_X 와 같은 배수)
+
+
+def _drop_misread(h):
+    """[(날짜, 단가)] 에서 잘못 읽힌 값 빼기 (12/1: 양파 0.22kg 3,980원 → kg당 18,091원 한 줄에 제육볶음 원가율 42.6% → 57.0%).
+    shortcut: 기록이 3개 미만이면 중간값을 믿을 수 없어 그대로 둠, 새 가게 첫 영수증까지 막으려면 소매 시세와 비교하도록 바꿀 것"""
+    if len(h) < 3:
+        return h
+    mid = statistics.median(v for _, v in h)
+    return [(d, v) for d, v in h if mid / MISREAD_X <= v <= mid * MISREAD_X]
+
+
 def _price_history(store_id):
-    """재료별 kg(모)당 구매가 기록 [(날짜, 단가)] — 오래된 것부터."""
+    """재료별 kg(모)당 구매가 기록 [(날짜, 단가)] — 오래된 것부터. 잘못 읽힌 값(_drop_misread)은 뺌."""
     purchases = {p["id"]: p for p in db.select("purchases", store_id=f"eq.{store_id}", select="id,purchased_on")}
     hist = {}
     for r in db.select("purchase_items", purchase_id=f"in.({','.join(map(str, purchases)) or 0})",
@@ -470,7 +483,7 @@ def _price_history(store_id):
         if r["item_id"] and r["unit_price_base"]:
             hist.setdefault(r["item_id"], []).append((purchases[r["purchase_id"]]["purchased_on"], float(r["unit_price_base"])))
     # 날짜로만 정렬 (같은 날은 나중에 넣은 줄이 뒤) → 마지막 값이 원가율 뷰(v_latest_purchase_price)의 최근 단가와 같음
-    return {k: sorted(v, key=lambda x: x[0]) for k, v in hist.items()}
+    return {k: _drop_misread(sorted(v, key=lambda x: x[0])) for k, v in hist.items()}
 
 
 def _wholesale(name, cache):
@@ -560,7 +573,7 @@ def cost_report(store_id=db.DEMO_STORE, forecasts=None, target=TARGET_RATIO):
     for m in menus:
         ratio = float(m["cost_ratio_pct"]) if m["cost_ratio_pct"] is not None else None
         cost = float(m["cost_per_serving"] or 0)
-        parts = []
+        parts, mine = [], 0.0   # mine: 걸러 낸 단가로 다시 계산한 1인분 재료비 (DB 뷰는 잘못 읽힌 영수증 값도 그대로 씀)
         for r in (x for x in recipes if x["menu_id"] == m["menu_id"]):
             h = hist.get(r["item_id"]) or []
             per = float(r["qty_per_serving"]) / (1 - float(r["loss_rate"]))
@@ -569,10 +582,13 @@ def cost_report(store_id=db.DEMO_STORE, forecasts=None, target=TARGET_RATIO):
                 cut = str(datetime.fromisoformat(h[-1][0]).date() - timedelta(28))
                 since, first = ([x for x in h if x[0] <= cut] or h[:1])[-1]
                 last = h[-1][1]
+                mine += per * last
                 parts.append({"item": r["items"]["name"], "unit": r["items"]["base_unit"], "cost": round(per * last),
                               "first_price": round(first), "latest_price": round(last), "since": since, "latest_date": h[-1][0],
                               "change_pct": round((last / first - 1) * 100, 1) if first else None,
                               "cost_up": round(per * (last - first)), "_per": per})   # 1인분 재료비가 얼마나 늘었나(원)
+        if parts and m["price"]:
+            cost, ratio = mine, round(mine / float(m["price"]) * 100, 1)
         parts.sort(key=lambda p: -p["cost"])
         risers = sorted((p for p in parts if p["cost_up"] >= 30), key=lambda p: -p["cost_up"])   # 1인분 30원 미만은 알릴 만큼 아님
         riser = risers[0] if risers else None

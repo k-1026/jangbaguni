@@ -4315,12 +4315,16 @@ async function loadJudge(id) {
     // 칩 바로 옆에 같은 줄로 금액만 (빨강 = 더 낸 돈, 초록 = 아낀 돈 · '과지출 · 절약' 글자는 합계 줄에만)
     const money = x.extra_paid ? `<b class="up">${won(x.extra_paid)}</b>` : x.saved ? `<b class="down">${won(x.saved)}</b>` : "";
     // 비싸게 산 재료는 '더 싼 곳' 버튼 → 누르면 그 줄 아래에 판매처 목록 (/api/cheaper)
+    // 버튼은 숨긴 채 그리고, 미리 찾아봐서 산 값보다 싼 곳이 있을 때만 보여 줌 (눌렀는데 '없어요'가 나오지 않게)
     const more = x.verdict === "평소보다 비싸요" && x.item && x.cheaper_ok !== false   // 비교 못 하는 재료(고기 · 양념 등)는 버튼 없음
-      ? `<button class="rc-cheaper-btn" type="button" data-item="${esc(x.item)}" data-paid="${x.unit_price || ""}" aria-expanded="false">더 싼 곳</button>` : "";
+      ? `<button class="rc-cheaper-btn" type="button" data-item="${esc(x.item)}" data-paid="${x.unit_price || ""}" aria-expanded="false" hidden>더 싼 곳</button>` : "";
     tr.querySelector(".rc-chip").outerHTML = `<span class="demand-chip rc-chip ${JUDGE_CHIP[x.verdict] || ""}" title="${esc(why)}">${esc(text)}</span>`
       + (money ? `<span class="rc-why">${money}</span>` : "") + more;
   }
-  document.querySelectorAll(".rc-cheaper-btn").forEach((b) => { b.onclick = () => toggleCheaper(b); });
+  document.querySelectorAll(".rc-cheaper-btn").forEach((b) => {
+    b.onclick = () => toggleCheaper(b);
+    cheaperOf(b).then((c) => { if (c.sellers?.length && b.isConnected) b.hidden = false; }).catch(() => {});   // 못 찾으면 버튼은 숨긴 채
+  });
   const extra = j.summary?.extra_paid || 0, saved = j.summary?.saved || 0;
   sum.innerHTML = [extra ? `<b class="up">${won(extra)} 과지출</b>` : "",
                    saved ? `<b class="down">${won(saved)} 절약</b>` : ""].filter(Boolean).join(", ")
@@ -4350,6 +4354,16 @@ function cheaperHTML(c) {
           <em>${s.saving_pct != null ? `−${Math.round(s.saving_pct)}%` : ""}</em></span>
       </a></li>`).join("")}</ul>`;
 }
+// 판매처 찾기 결과는 재료 · 산 값마다 한 번만 받음 (버튼을 보일지 미리 볼 때와 눌렀을 때 같이 씀)
+const cheaperMemo = new Map();
+function cheaperOf(btn) {
+  const key = `${btn.dataset.item}|${btn.dataset.paid || ""}`;
+  if (!cheaperMemo.has(key)) {
+    const paid = btn.dataset.paid ? `&paid=${btn.dataset.paid}` : "";
+    cheaperMemo.set(key, getJSON(`/api/cheaper?item=${encodeURIComponent(btn.dataset.item)}${paid}`).catch((e) => { cheaperMemo.delete(key); throw e; }));
+  }
+  return cheaperMemo.get(key);
+}
 async function toggleCheaper(btn) {
   const tr = btn.closest("tr"), open = btn.getAttribute("aria-expanded") === "true";
   tr.nextElementSibling?.classList.contains("rc-cheaper") && tr.nextElementSibling.remove();
@@ -4360,10 +4374,8 @@ async function toggleCheaper(btn) {
   row.innerHTML = `<td colspan="6"><div class="cs-box"><p class="cs-empty">판매처 가격을 찾는 중이에요</p></div></td>`;
   tr.after(row);
   const box = row.querySelector(".cs-box");
-  try {
-    const paid = btn.dataset.paid ? `&paid=${btn.dataset.paid}` : "";
-    box.innerHTML = cheaperHTML(await getJSON(`/api/cheaper?item=${encodeURIComponent(btn.dataset.item)}${paid}`));
-  } catch (e) { box.innerHTML = `<p class="cs-empty">판매처 가격을 불러오지 못했어요</p>`; }
+  try { box.innerHTML = cheaperHTML(await cheaperOf(btn)); }
+  catch (e) { box.innerHTML = `<p class="cs-empty">판매처 가격을 불러오지 못했어요</p>`; }
 }
 
 // 저장한 영수증 고치기: 왼쪽에 사진(있으면)을 띄워 두고 오른쪽 표에서 바로 고침

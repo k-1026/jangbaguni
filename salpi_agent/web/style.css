@@ -2304,7 +2304,9 @@ body:has(#appNav) .login-page { min-height: calc(100dvh - 65px - 64px); }   /* �
 @media (max-width: 520px) { .cp-tip { left: auto; right: 0; max-width: min(240px, 70vw); } }   /* 좁은 화면: 오른쪽 끝에 맞춰 화면 밖으로 안 나가게 */
 
 /* 살피 플러스 결제 완료 · 실패 (가운데 정렬 카드, 버튼은 영수증 체험 칸과 같은 노랑) */
-.modal-box.pay-box { width: min(440px, 100%); padding: 32px 24px 22px; }
+.modal-box.pay-box { width: min(440px, 100%); padding: 32px 24px 22px; scrollbar-width: none; }
+/* 구독 안내 · 결제 창: 스크롤바를 보이지 않게 (화면이 낮으면 마우스 휠 · 손가락으로는 그대로 내려감) */
+.modal-box.pay-box::-webkit-scrollbar { display: none; }
 .pay-card { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .pay-card p { margin: 0; }
 .pay-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; }
@@ -2325,7 +2327,7 @@ body:has(#appNav) .login-page { min-height: calc(100dvh - 65px - 64px); }   /* �
 /* ⓪ 구독 안내 (결제 전): 창 바탕은 베이지, 혜택 카드는 흰색 */
 /* 구독 안내창: 디자인 그대로, 화면 위아래 여백(16px씩)을 4px로 줄여 창을 더 길게 → 스크롤 없이 다 보이게 */
 .modal:has(.pay-intro) { padding-block: 4px; }
-.pay-box:has(.pay-intro) { background: #F3F1EC; max-height: calc(100vh - 8px); }
+.pay-box:has(.pay-intro) { background: #F3F1EC; max-height: calc(100vh - 8px); width: min(400px, 100%); }   /* 구독 안내 창은 조금 좁게 (결제 창 440px보다) */
 .pay-intro img { width: 120px; height: auto; }
 .pay-intro h3 { margin: 4px 0 0; font-size: 22px; font-weight: 800; white-space: nowrap; }
 .pay-top { align-self: flex-start; padding: 0; }
@@ -2337,6 +2339,16 @@ body:has(#appNav) .login-page { min-height: calc(100dvh - 65px - 64px); }   /* �
 .pay-ben b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); }
 .pay-ben span { font-size: 13px; color: var(--muted); }
 .pay-refund { margin: 4px 0 -4px; font-size: 12px; line-height: 1.3; color: #8A928C; }   /* 결제 버튼 바로 아래, 조용히 */
+/* 화면이 낮으면(노트북 등) 그림 · 간격만 조금 줄여서 스크롤 없이 결제 버튼까지 한눈에 (12/1 '환불 안 돼요' 줄이 더해져 낮은 화면에서 넘쳤음) */
+@media (max-height: 820px) {
+  .modal-box.pay-box:has(.pay-intro) { padding: 22px 22px 16px; }
+  .pay-intro.pay-card { gap: 6px; }
+  .pay-intro img { width: 72px; }
+  .pay-intro h3 { margin-top: 0; font-size: 20px; }
+  .pay-intro .pay-price b { font-size: 26px; }
+  .pay-intro .pay-ben { gap: 6px; margin-top: 2px; }
+  .pay-intro .pay-ben li { padding: 7px 12px; }
+}
 .pay-btn.pay-go { color: #fff; background: var(--primary); border-color: var(--primary); }
 .pay-btn.pay-go:hover { background: var(--primary-hover); }.sk-pick button.new { border-style: dashed; border-color: var(--primary); color: var(--primary); font-weight: 700; }
 .sk-adding select { padding: 8px 6px; border: 1px solid var(--outline); border-radius: 10px; font: inherit; font-size: 14px; background: var(--surface); }

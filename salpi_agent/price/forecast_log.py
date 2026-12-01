@@ -1,7 +1,7 @@
 """예측 기록 · 7일 뒤 채점 · 식봄 판매가 기록 (Supabase forecast_log · price_snapshots).
 
 - record: 그날 화면에 나간 7일 예측을 그대로 저장. 같은 날 · 품목은 처음 저장한 값을 바꾸지 않음
-- score : 기준 날짜에서 7일이 지난 예측을 실제 가격과 비교해 채점 (범위 안? 방향 맞음?)
+- score : 기준 날짜에서 7일이 지난 예측을 실제 가격과 비교해 채점 (범위 안? 방향 정답률?)
 - snapshot_shop: 식봄 재료별 상품 판매가를 하루 한 번 저장 (도매 시세보다 며칠 늦게 따라가는지 비교용)
 - scorecard: 최근 몇 주 채점 결과 요약 (화면 적중률 표시용, 품목 · 기준 날짜마다 한 번만 셈)
 
@@ -9,7 +9,7 @@
 채점 기준은 backtest.py 와 같음: 방향 ±2%, 실제 = 기준 날짜 + 7일 이후 첫 시세 날짜(3일 안).
 주 평균 모델(formula_version 'ai-week-…', 11/25~): 실제 = 기준 날짜 다음 날 ~ 7일 시세 평균, 기준 값 = 이번 주 평균.
   확신이 없어 방향을 말하지 않은 예측(화면 'unsure', 표에는 direction 'flat' 으로 저장 — 표의 check 제약 때문)은
-  방향 채점에서 빼고, 말한 비율을 따로 셈
+  방향 채점에서 빼고, 커버리지를 따로 셈
   다음 주 거래일이 WEEK_MIN_DAYS(2)일 이상 모이면 먼저 채점(잠정)하고, 7일이 다 차면 그 평균으로 다시 채점(확정)
   — 주 평균 모델 첫 채점을 12/2 오전에 보이게 (7일을 다 기다리면 시세가 하루 넘게 늦게 올라와 12/4 ~ 12/5)
 - scorecard: 야채 · 과일은 주 평균 모델 채점이 하나라도 있으면 그 종류는 주 평균 모델만 셈 (예전 '7일 뒤 하루 값' 모델과 섞지 않음)
@@ -24,7 +24,7 @@ KST = timezone(timedelta(hours=9))
 BAND = 2.0          # 오를 · 유지 · 내릴 기준 (화면 문구와 같음)
 LOOK_AHEAD = 3      # 7일 뒤 시세가 없으면 사흘 안의 첫 시세로 채점
 WEEK_MIN_DAYS = 2   # 주 평균 모델: 다음 주 거래일이 이만큼 모이면 먼저 채점 (잠정, 12/1: 4 → 2 — 새 모델 첫 성적을 바로 보이게)
-SURE_PCT = 8.0      # 확신 높은 예측: 예측 폭이 이만큼 이상 (11/27 실전 기록: 방향 맞음 83.3% · 예측의 14%, plan/forecast/1127_accuracy_80.md)
+SURE_PCT = 8.0      # 확신 높은 예측: 예측 폭이 이만큼 이상 (11/27 실전 기록: 방향 정답률 83.3% · 예측의 14%, plan/forecast/1127_accuracy_80.md)
 # 12/4 발표용 숫자 고정 (spec F9): 11/25 예측까지만 저장 · 12/3까지만 채점 → 예측률 카드는 '~ 11/25 예측률 (확정)'
 LOG_UNTIL = date(2026, 11, 25)
 SCORE_UNTIL = date(2026, 12, 3)
@@ -167,7 +167,7 @@ def _confirmed(r):
 
 
 def scorecard():
-    """~ LOG_UNTIL 예측 중 확정 채점된 것 요약: 종류별 · 품목별 방향 적중 · 범위 적중 · 정반대 비율 (숫자 고정)."""
+    """~ LOG_UNTIL 예측 중 확정 채점된 것 요약: 종류별 · 품목별 방향 정답률 · 범위 적중률 · 오답률(정반대) (숫자 고정)."""
     rows = supabase_db.select("forecast_log", run_date=f"lte.{LOG_UNTIL.isoformat()}", actual_price="not.is.null",
                               select="item,kind,base_date,run_date,direction,expected_change_pct,actual_change_pct,direction_hit,in_range,"
                                      "range_low,range_high,base_price,formula_version,actual_date")
@@ -219,7 +219,7 @@ def scorecard():
             "kinds": {k: summary(v) for k, v in by_kind.items()},
             "items": {k: {**summary(v), "kind": v[0]["kind"]} for k, v in by_item.items()},
             "week_model": weekly, "week_kinds": sorted(week_kinds),
-            "note": "화면 대표 숫자: 범위 적중(in_range_pct, 찍기 range_guess_pct · 평균 폭 ±range_half_pct%) · "
+            "note": "화면 대표 숫자: 범위 적중률(in_range_pct, 찍기 range_guess_pct · 평균 폭 ±range_half_pct%) · "
                     "방향 정답률(up_down_hit_pct = 오를 / 내릴, 찍기 up_down_guess_pct) — 모두 전부 채점. "
                     "채점은 기준 날짜 + 7일 이후 첫 시세와 비교, 주 평균 모델(ai-week)은 다음 주 평균과 비교. "
                     "참고: direction_hit_pct 는 오를 · 유지 · 내릴(±2%) 세 갈래, 방향을 말한 예측만"}

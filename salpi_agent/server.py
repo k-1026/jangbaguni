@@ -398,9 +398,9 @@ def model_status(days: int = 14):
 
 @app.get("/api/forecast-score")
 def forecast_score():
-    """~ 11/25 실제 화면 예측의 확정 채점 결과 (종류별 · 품목별 방향 적중 · 범위 적중 · 정반대). 숫자 고정 (spec F9)."""
+    """~ 11/25 실제 화면 예측의 확정 채점 결과 (종류별 · 품목별 방향 정답률 · 범위 적중률 · 오답률(정반대)). 숫자 고정 (spec F9)."""
     def build():
-        # + 최근 1년 시험 성적 (학습 때 안 본 기간, 매일 새벽 학습이 기록) — 화면 큰 숫자: 범위 적중 · 방향(오를 / 내릴), 찍기 · 범위 폭과 같이
+        # + 최근 1년 시험 성적 (학습 때 안 본 기간, 매일 새벽 학습이 기록) — 화면 큰 숫자: 범위 적중률 · 방향(오를 / 내릴), 찍기 · 범위 폭과 같이
         keys = ("n", "range_hit_pct", "range_guess_pct", "range_half_pct", "up_down_hit_pct", "up_down_guess_pct")
         test = {k: {x: m.blob["metrics"].get(x) for x in keys} for k, m in forecast_model.models().items()
                 if m.blob["metrics"].get("up_down_hit_pct") is not None}

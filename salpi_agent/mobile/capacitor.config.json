@@ -8,7 +8,8 @@
     "url": "https://jangbaguni-ten.vercel.app",
     "allowNavigation": [
       "jangbaguni-ten.vercel.app",
-      "*.kakao.com"
+      "*.kakao.com",
+      "*.supabase.co"
     ],
     "errorPath": "offline.html"
   },

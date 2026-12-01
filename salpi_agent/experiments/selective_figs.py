@@ -163,8 +163,98 @@ def fig4():
     return svg(W, H, body)
 
 
+# ---------------------------------------------------------------- ⑤ 관계도 가중치
+COLS5 = [("주산지 날씨", "7일 비"), ("주산지 날씨", "28일 비"), ("주산지 날씨", "7일 폭염일"), ("주산지 날씨", "7일 한파일"),
+         ("대체 품목", "7일 값 변화"), ("뉴스", "7일 기사 수"), ("뉴스", "7일 논조"), ("뉴스", "기사 급증")]
+
+
+def mix(a, b, t):
+    a, b = [int(a[i:i + 2], 16) for i in (1, 3, 5)], [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(a, b))
+
+
+SURE_PERM = 0.05   # 믿을 만한 관계: 섞어 보기 영향 0.05%p 이상 (모델 평균 오차 12%p의 0.4%, 임의 선) + 앞 · 뒤 반년 방향 같음
+
+
+def fig5():
+    OW = json.loads((RES / "ontology_weights.json").read_text(encoding="utf-8"))
+    cw, rh, x0 = 98, 34, 120
+    rows = [(k, n) for k in ("야채", "과일") for n in sorted(OW[k], key=lambda n: -max([e["perm_pp"] for e in OW[k][n]["edges"]] or [0]))]
+    W, top = x0 + cw * len(COLS5) + 30, 120
+    H = top + rh * len(rows) + 40 * 2 + 70
+    body = [t(W / 2, 30, "⑤ 관계도 가중치: 품목 ← 요인, 평소 → 많음일 때 다음 주 예측이 몇 %p 바뀌나 — 시험 1년", 17, weight="bold"),
+            t(W / 2, 52, "빨강 = 값 오를 쪽 · 파랑 = 내릴 쪽 (±4%p에서 가장 진함). 진한 칸 + ✓ = 믿을 만함 (영향 0.05%p 이상 + 앞 · 뒤 반년 방향 같음), 옅은 칸 = 그렇지 않음", 11, INK2),
+            t(W / 2, 70, "칸 아래 작은 글씨 = 영향이 가장 큰 관측소 · 대체 품목, 괄호 = 영향 크기(그 값을 섞으면 예측 오차가 커지는 %p). 회색 '·' = 영향 없음", 11, INK2)]
+    for j, (g, f) in enumerate(COLS5):
+        cx = x0 + cw * j + cw / 2
+        body += [t(cx, top - 26, g, 11, INK2), t(cx, top - 10, f, 12, INK, weight="bold")]
+    y = top
+    for k in ("야채", "과일"):
+        body.append(t(x0 - 10, y + 16, f"[{k}]", 13, INK, "end", "bold"))
+        y += 28
+        for kk, name in rows:
+            if kk != k:
+                continue
+            body.append(t(x0 - 10, y + rh / 2 + 4, name, 13, INK, "end"))
+            for j, (g, f) in enumerate(COLS5):
+                es = [e for e in OW[k][name]["edges"] if e["group"] == g and e["factor"] == f]
+                cx = x0 + cw * j
+                if not es or max(e["perm_pp"] for e in es) <= 0.005:
+                    body += [f'<rect x="{cx + 1}" y="{y + 1}" width="{cw - 2}" height="{rh - 2}" rx="3" fill="#f6f6f6"/>', t(cx + cw / 2, y + rh / 2 + 4, "·", 13, INK2)]
+                    continue
+                e = max(es, key=lambda e: e["perm_pp"])
+                v = e["effect_pp"]
+                sure = e["stable"] and e["perm_pp"] >= SURE_PERM
+                tt = min(abs(v) / 4, 1) * (1 if sure else 0.3)
+                fill = mix("#efefef", "#ec4647" if v > 0 else "#257de0", tt)
+                ink = "#ffffff" if tt > 0.65 else INK
+                body.append(f'<rect x="{cx + 1}" y="{y + 1}" width="{cw - 2}" height="{rh - 2}" rx="3" fill="{fill}"/>')
+                body.append(t(cx + cw / 2, y + 15, f"{v:+.1f}{' ✓' if sure else ''}", 12, ink, weight="bold" if sure else "normal"))
+                src = "" if g == "뉴스" else e["source"].split("(")[0] + " "
+                body.append(t(cx + cw / 2, y + 28, f"{src}({e['perm_pp']:.2f})", 9.5, ink if tt > 0.65 else INK2))
+            y += rh
+        y += 12
+    body.append(t(W / 2, H - 18, "읽는 법: 야채는 주산지 7일 비 · 대체 품목이 가장 진하고 자주 ✓. 과일은 28일 비가 크지만 방향이 자주 바뀜. 뉴스 칸은 거의 옅음 = 영향이 작음", 12, INK2))
+    return svg(W, H, body)
+
+
+# ---------------------------------------------------------------- ⑥ 종류별 지금 화면 기준 지표
+def fig6():
+    KS = json.loads((RES / "kinds_summary.json").read_text(encoding="utf-8"))
+    kinds = ["야채", "과일", "육류", "수산물"]
+    panels = [("정반대 (모든 예측 중)", "all_opp_pct", 20, 10, "목표 10% 이하", None),
+              ("강하게 말한 비율", "said_pct", 100, None, "", None),
+              ("말했을 때 맞음", "said_hit_pct", 100, None, "", None),
+              ("범위 적중 (80% 범위)", "range_hit_pct", 100, 80, "목표 80%", "range_guess_pct"),
+              ("평균 오차 (%p)", "mae_pp", 20, None, "", "mae_no_change_pp")]
+    pw, x0, W, H = 172, 36, 960, 400
+    body = [t(W / 2, 30, "⑥ 종류별 지표 — 지금 화면 문턱 (야채 · 과일 4%, 육류 · 수산물 2%), 시험 1년", 17, weight="bold"),
+            t(W / 2, 52, "점선 = 목표, 회색 눈금 = '지금 값 그대로' 찍기 (범위 · 평균 오차). 야채 · 과일은 AI 모델(다음 주 평균), 육류 · 수산물은 고정 공식(7일 뒤 값)", 12, INK2)]
+    y0, y1 = 320, 110
+    for i, (title, key, top, goal, glabel, tick) in enumerate(panels):
+        px = x0 + i * (pw + 10)
+        Y = lambda v, top=top: y0 - min(v, top) / top * (y0 - y1)
+        body.append(t(px + pw / 2, y1 - 22, title, 13, weight="bold"))
+        body += [line(px, Y(v), px + pw, Y(v)) for v in (0, top / 2, top)]
+        body.append(t(px + 2, Y(top) - 4, f"{top:g}", 10, INK2, "start"))
+        if goal is not None:
+            body += [line(px, Y(goal), px + pw, Y(goal), INK, 1, "5 4"), t(px + pw, Y(goal) - 5, glabel, 10, INK2, "end")] if key != "range_hit_pct" else [line(px, Y(goal), px + pw, Y(goal), INK, 1, "5 4"), t(px + pw, Y(goal) - 26, glabel, 10, INK2, "end")]
+        for k, (kind, col) in enumerate(zip(kinds, C)):
+            v = KS[kind][key]
+            cx, bw = px + 22 + k * 40, 30
+            body.append(f'<path d="M{cx - bw / 2:.1f},{y0} V{Y(v) + 3:.1f} q0,-3 3,-3 H{cx + bw / 2 - 3:.1f} q3,0 3,3 V{y0} Z" fill="{col}"/>')
+            body.append(t(cx, Y(max(v, KS[kind][tick]) if tick else v) - 7, f"{v:.1f}", 11, INK, weight="bold"))
+            body.append(t(cx, y0 + 16, kind, 10.5, INK2))
+            if tick:
+                body.append(line(cx - bw / 2 - 3, Y(KS[kind][tick]), cx + bw / 2 + 3, Y(KS[kind][tick]), "#999999", 3))
+        body.append(line(px, y0, px + pw, y0, INK2))
+    body.append(t(W / 2, 362, "읽는 법: 야채만 정반대 목표(10%)를 1.1%p 넘음. 육류 · 수산물은 거의 말하지 않아 정반대가 낮은 것. 범위는 육류가 찍기와 거의 같고 수산물은 찍기보다 낮음", 12, INK2))
+    body.append(t(W / 2, 382, "수산물은 말했을 때 맞음 16% · 평균 오차도 '그대로'(회색 눈금)보다 큼 → 공식이 보태는 것이 없음", 12, INK2))
+    return svg(W, H, body)
+
+
 if __name__ == "__main__":
     for name, f in (("1130_fig1_threshold_curve", fig1), ("1130_fig2_methods_80_10", fig2),
-                    ("1130_fig3_range_hit", fig3), ("1130_fig4_sample_size", fig4)):
+                    ("1130_fig3_range_hit", fig3), ("1130_fig4_sample_size", fig4), ("1130_fig5_ontology_weights", fig5), ("1201_fig6_kinds_summary", fig6)):
         (OUT / f"{name}.svg").write_text(f(), encoding="utf-8")
         print("→", OUT / f"{name}.svg")

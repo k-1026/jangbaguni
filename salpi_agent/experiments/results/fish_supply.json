@@ -1,0 +1,192 @@
+{
+ "auction_period": [
+  "2022-01-01",
+  "2026-10-31"
+ ],
+ "A": {
+  "7일": {
+   "n_test": 1593,
+   "test_period": [
+    "2025-11-12",
+    "2026-11-11"
+   ],
+   "filled_pct": {
+    "au_price": 88.5,
+    "au_amt": 88.5,
+    "au_n": 88.5,
+    "fx28": 100.0,
+    "ban_now": 100.0,
+    "ban_in": 100.0
+   },
+   "moved_pct": 21.3,
+   "그대로": {
+    "val_mae_pp": 1.059,
+    "test": {
+     "mae_pp": 1.527,
+     "said_pct": 0.0,
+     "n_said": 0,
+     "said_hit_pct": 0.0,
+     "all_opp_pct": 0.0
+    }
+   },
+   "variants": {
+    "지금 요인": {
+     "val_mae_pp": 1.059,
+     "test": {
+      "mae_pp": 1.528,
+      "said_pct": 0.0,
+      "n_said": 0,
+      "said_hit_pct": 0.0,
+      "all_opp_pct": 0.0
+     }
+    },
+    "+위판": {
+     "val_mae_pp": 1.06,
+     "test": {
+      "mae_pp": 1.528,
+      "said_pct": 0.0,
+      "n_said": 0,
+      "said_hit_pct": 0.0,
+      "all_opp_pct": 0.0
+     }
+    },
+    "+환율": {
+     "val_mae_pp": 1.059,
+     "test": {
+      "mae_pp": 1.528,
+      "said_pct": 0.0,
+      "n_said": 0,
+      "said_hit_pct": 0.0,
+      "all_opp_pct": 0.0
+     }
+    },
+    "+금어기": {
+     "val_mae_pp": 1.059,
+     "test": {
+      "mae_pp": 1.528,
+      "said_pct": 0.0,
+      "n_said": 0,
+      "said_hit_pct": 0.0,
+      "all_opp_pct": 0.0
+     }
+    },
+    "+모두": {
+     "val_mae_pp": 1.06,
+     "test": {
+      "mae_pp": 1.528,
+      "said_pct": 0.0,
+      "n_said": 0,
+      "said_hit_pct": 0.0,
+      "all_opp_pct": 0.0
+     }
+    }
+   }
+  },
+  "28일": {
+   "n_test": 1577,
+   "test_period": [
+    "2025-10-22",
+    "2026-10-21"
+   ],
+   "filled_pct": {
+    "au_price": 88.4,
+    "au_amt": 88.4,
+    "au_n": 88.4,
+    "fx28": 100.0,
+    "ban_now": 100.0,
+    "ban_in": 100.0
+   },
+   "moved_pct": 49.9,
+   "그대로": {
+    "val_mae_pp": 3.544,
+    "test": {
+     "mae_pp": 4.155,
+     "said_pct": 0.0,
+     "n_said": 0,
+     "said_hit_pct": 0.0,
+     "all_opp_pct": 0.0
+    }
+   },
+   "variants": {
+    "지금 요인": {
+     "val_mae_pp": 3.55,
+     "test": {
+      "mae_pp": 4.109,
+      "said_pct": 2.9,
+      "n_said": 46,
+      "said_hit_pct": 87.0,
+      "all_opp_pct": 0.0
+     }
+    },
+    "+위판": {
+     "val_mae_pp": 3.563,
+     "test": {
+      "mae_pp": 4.124,
+      "said_pct": 1.8,
+      "n_said": 29,
+      "said_hit_pct": 79.3,
+      "all_opp_pct": 0.0
+     }
+    },
+    "+환율": {
+     "val_mae_pp": 3.55,
+     "test": {
+      "mae_pp": 4.116,
+      "said_pct": 3.7,
+      "n_said": 59,
+      "said_hit_pct": 66.1,
+      "all_opp_pct": 0.0
+     }
+    },
+    "+금어기": {
+     "val_mae_pp": 3.563,
+     "test": {
+      "mae_pp": 4.138,
+      "said_pct": 3.6,
+      "n_said": 56,
+      "said_hit_pct": 62.5,
+      "all_opp_pct": 0.0
+     }
+    },
+    "+모두": {
+     "val_mae_pp": 3.543,
+     "test": {
+      "mae_pp": 4.139,
+      "said_pct": 1.1,
+      "n_said": 18,
+      "said_hit_pct": 72.2,
+      "all_opp_pct": 0.0
+     }
+    }
+   }
+  }
+ },
+ "B": {
+  "base_rate_pct": 21.3,
+  "variants": {
+   "지금 요인": {
+    "val_auc": 0.638,
+    "test_auc": 0.68,
+    "said_pct": 14.1,
+    "said_changed_pct": 44.4,
+    "found_pct": 29.5
+   },
+   "+모두": {
+    "val_auc": 0.608,
+    "test_auc": 0.685,
+    "said_pct": 14.2,
+    "said_changed_pct": 40.7,
+    "found_pct": 27.1
+   }
+  },
+  "items_changed_pct": {
+   "갈치": 14.0,
+   "고등어": 28.0,
+   "굴": 47.4,
+   "명태": 24.7,
+   "새우": 1.6,
+   "새우젓": 14.0,
+   "홍합": 30.9
+  }
+ }
+}

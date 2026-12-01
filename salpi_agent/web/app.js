@@ -89,7 +89,11 @@ let boardTab = "야채";      // 시세 대시보드 탭: 농산물 야채 · �
 // 야채 · 과일은 /api/overview 한 번으로 받고 kind 로 나눔. 제철이 아니라 4주 동안 거래가 8일 안 되는 과일은 숨김
 const PRODUCE = (t) => t === "야채" || t === "과일";
 const kindOf = (r) => r.kind || "야채";
-const produceRows = (kind = boardTab) => overview.filter((r) => kindOf(r) === kind && r.wholesale_kg && (r.history || []).length >= 8);
+// 시세보드 재료 설정 (마이페이지 › 시세보드 설정): 분류(야채 · 과일 · 수산물 · 육류)마다 보고 싶은 재료만 고름. 안 고른 분류 · 고른 게 하나도 없는 분류는 전부 보임 (이 기기에 기억)
+const BOARD_PICK_KEY = "salpi_board_items";
+const boardPick = () => { try { return JSON.parse(localStorage.getItem(BOARD_PICK_KEY) || "{}") || {}; } catch (e) { return {}; } };
+const pickRows = (kind, rows) => { const p = boardPick()[kind]; const got = p?.length ? rows.filter((r) => p.includes(r.item)) : rows; return got.length ? got : rows; };
+const produceRows = (kind = boardTab) => pickRows(kind, overview.filter((r) => kindOf(r) === kind && r.wholesale_kg && (r.history || []).length >= 8));
 let vegBasis = "";          // 농산물 탭의 기준 문구 (다른 탭에 갔다 돌아올 때 되돌림)
 const charts = {};          // 슬라이드별 차트 (보이는 슬라이드만 그림)
 const ITEM = new URLSearchParams(location.search).get("item");   // 재료 전용 페이지(/?item=토마토)의 재료 이름
@@ -269,7 +273,7 @@ if (LOGIN_VIEW) {
       if (btn) btn.disabled = false;
     }
   };
-  $("#loginId").focus();
+  if (!IS_PHONE()) $("#loginId").focus();   // 폰은 들어오자마자 키보드가 올라오지 않게 — 입력칸을 눌러야 열림 (카카오 버튼이 가려지지 않게)
 }
 
 // 회원가입 페이지
@@ -339,6 +343,17 @@ if (SIGNUP_VIEW) {
   };
   $("#suPw").oninput = $("#suPw2").oninput = pwHint;
 
+  // 아이디: 틀리면 아래 오류 상자 대신 칸 자체를 빨갛게 (이름표의 '영문, 숫자 4자 이상'도 빨갛게)
+  // 영문 · 숫자가 아닌 글자는 치는 즉시, 4자보다 짧은 건 칸을 벗어날 때 (치는 중 1 ~ 3자에 빨개지지 않게)
+  const idOk = (v) => /^[A-Za-z0-9_]{4,}$/.test(v);
+  const idMark = (bad) => {
+    $("#suId").classList.toggle("bad", bad);
+    $("#suId").setAttribute("aria-invalid", bad);
+    $('label[for="suId"]').classList.toggle("bad", bad);
+  };
+  $("#suId").oninput = () => { const v = $("#suId").value.trim(); idMark(/[^A-Za-z0-9_]/.test(v) || ($("#suId").classList.contains("bad") && !idOk(v))); };
+  $("#suId").onblur = () => { const v = $("#suId").value.trim(); idMark(!!v && !idOk(v)); };
+
   // 약관: 전체 동의 ↔ 각 항목
   const terms = [...document.querySelectorAll(".su-term")];
   $("#suAll").onchange = () => terms.forEach((t) => { t.checked = $("#suAll").checked; });
@@ -363,7 +378,7 @@ if (SIGNUP_VIEW) {
       return;
     }
     if (!verified) return fail("휴대폰 번호를 인증해 주세요.", $("#suPhone"));
-    if (!/^[A-Za-z0-9_]{4,}$/.test(id)) return fail("아이디는 영문과 숫자로 4자 이상 정해 주세요.", $("#suId"));
+    if (!idOk(id)) { idMark(true); return $("#suId").focus(); }   // 칸이 빨개지는 것으로 알림 (아래 오류 상자 없이)
     if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return fail("비밀번호는 영문과 숫자를 섞어 8자 이상으로 정해 주세요.", $("#suPw"));
     if (pw !== $("#suPw2").value) return fail("비밀번호가 서로 달라요.", $("#suPw2"));
     if (!store) return fail("가게 이름을 입력해 주세요.", $("#suStore"));
@@ -739,7 +754,7 @@ function fitSliderHeight() {
   const h = s[Math.min(Math.round(slider.scrollLeft / step), s.length - 1)].offsetHeight + 64;   // + 위아래 여백 32px 씩 (style.css .slider)
   if (h > 64 && slider.style.height !== `${h}px`) slider.style.height = `${h}px`;
 }
-setInterval(fitSliderHeight, 200);   // shortcut: 주기적으로 재는 방식, 매우 무거워지면 ResizeObserver 로 바꾸기
+setInterval(() => { if (!document.hidden) fitSliderHeight(); }, 350);   // shortcut: 주기적으로 재는 방식, 매우 무거워지면 ResizeObserver 로 바꾸기
 
 // 폰: 대형마트 카드를 누르면 그 카드 하나가 판매처별 가격까지 넣어 창으로 뜀 (X 버튼 · 바깥 누르기 · Esc 로 닫음). 최저가 바로가기 버튼은 그대로 링크로 열림
 // 안드로이드 앱은 자기 쪽(appnav.js)이 띄우므로 여기서는 빠짐 (창이 두 번 뜨지 않게)
@@ -768,7 +783,7 @@ let extraReq = null;   // 받는 중인 요청 (탭 · 검색 · 재료 페이�
 
 const extraList = () => (Array.isArray(extra) ? extra : []);
 const extraByItem = (name) => extraList().find((r) => r.item === name);
-const extraRows = () => extraList().filter((r) => r.group === boardTab && r.price);
+const extraRows = () => pickRows(boardTab, extraList().filter((r) => r.group === boardTab && r.price));
 const basisName = (r) => r.basis_label || (r.price_basis === "중도매" ? "북부도매시장 중도매가" : "대구 소매 평균");
 // 고기는 kg당 값이 커서 100g당 값도 같이 (정육점 표기와 같게)
 // 가지 · 레몬은 1개 무게 근거가 약하고 낱개로 사는 양이 적어 100g당이 더 와닿음
@@ -1424,8 +1439,8 @@ function renderSales() {
       <div class="sales-bar-left"><div class="sales-when"><label class="sales-date"><span class="sales-day-label">${isToday ? "오늘" : `${WEEKDAY[new Date(`${d.date}T00:00:00`).getDay()]}요일`}</span>
         <input type="date" id="salesDate" value="${d.date}" min="${min}" max="${sales.today}" aria-label="날짜 고르기"></label>
         <span class="sales-hours" title="마감이 자정을 넘기면 새벽 판매도 전날 영업일로 들어가요"><span>영업</span>
-          <input type="time" id="salesOpen" value="${d.open_time || "11:00"}" aria-label="개점 시간"><i>~</i>
-          <input type="time" id="salesClose" value="${d.close_time || "21:00"}" aria-label="마감 시간"></span></div></div>
+          ${timePick("salesOpen", d.open_time || "11:00", "개점")}<i>~</i>
+          ${timePick("salesClose", d.close_time || "21:00", "마감")}</span></div></div>
       <div class="sales-bar-right">
         <button class="sales-unfold" type="button" data-sales="fold" aria-expanded="true" aria-controls="salesCard" aria-label="판매 기록 접기" title="접기">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -1635,10 +1650,17 @@ $("#salesCard").addEventListener("click", async (e) => {
   if (act === "unfold") { sales.open = true; renderSales(); $("#salesCard .sales-in")?.focus(); }
   if (act === "costs") openMypage();   // 마이페이지 첫 화면에 가게 비용 칸
 });
+// 영업시간 고르기: 시(00 ~ 23) · 분(10분 단위) 목록 두 개 — 칸 어디를 눌러도 목록이 뜨고 오전 · 오후가 없음 (12/1, 예전: 시계 그림을 눌러야 뜨던 type=time)
+const p2 = (n) => String(n).padStart(2, "0");
+function timePick(id, v, label) {
+  const [h, m] = v.split(":").map(Number), mm = Math.floor((m || 0) / 10) * 10;
+  const opts = (n, step, cur) => Array.from({ length: n }, (_, i) => i * step).map((x) => `<option${x === cur ? " selected" : ""}>${p2(x)}</option>`).join("");
+  return `<span class="time-pick" id="${id}"><select aria-label="${label} 시">${opts(24, 1, h || 0)}</select><b>:</b><select aria-label="${label} 분">${opts(6, 10, mm)}</select></span>`;
+}
+const timeVal = (id) => [...$(`#${id}`).querySelectorAll("select")].map((s) => s.value).join(":");
 // 영업시간 저장 → 영업일 기준 '오늘'이 바뀌면(자정 넘어 마감으로 바꿈 등) 그날로 다시 불러옴
 async function salesHours() {
-  const o = $("#salesOpen").value, c = $("#salesClose").value, d = sales.data;
-  if (!o || !c) return;
+  const o = timeVal("salesOpen"), c = timeVal("salesClose"), d = sales.data;
   try {
     const r = await sendJSON("/api/sales/hours", "PUT", { open: o, close: c });
     const was = sales.today;
@@ -1646,13 +1668,13 @@ async function salesHours() {
     sales.today = r.today;
     if (r.today !== was && d.date === was && await salesFlush()) loadSales(r.today, true);
   } catch (err) {
-    $("#salesOpen").value = d.open_time || "11:00"; $("#salesClose").value = d.close_time || "21:00";
+    $("#salesOpen").outerHTML = timePick("salesOpen", d.open_time || "11:00", "개점"); $("#salesClose").outerHTML = timePick("salesClose", d.close_time || "21:00", "마감");
     salesMsg(err.message);
   }
 }
 $("#salesCard").addEventListener("change", async (e) => {
   if (e.target.classList.contains("sales-in")) return salesLeave(e.target);
-  if (e.target.id === "salesOpen" || e.target.id === "salesClose") return salesHours();
+  if (e.target.closest(".time-pick")) return salesHours();
   if (e.target.id !== "salesDate") return;
   const day = e.target.value;
   if (!day || day === sales.data.date) return;
@@ -2216,7 +2238,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
   // stockHint: 새 영수증만 줄마다 '재고 +○' 미리 보기 (저장한 영수증 고치기는 바뀐 만큼만 늘고 줄어서 안 보여 줌)
   // 못 알아본 줄만 회색 '저장 후 재료 선택'. 알아본 줄의 '재고 +○'는 옆 양 숫자와 같아서 뺌 → 표 아래 한 줄로 안내
   const hint = (id) => (stockHint && !id ? "저장 후 재료 선택" : "");
-  const row = (x, i) => `<tr data-i="${i}" data-item="${x.item_id ?? ""}"${x.unclear ? ` class="rc-unclear" title="살피가 이 줄 글자를 확실히 읽지 못했어요"` : ""}>
+  const row = (x, i) => `<tr data-i="${i}" data-item="${x.item_id ?? ""}"${x.unclear ? ` class="rc-unclear" title="살피가 이 줄 글자를 확실히 읽지 못했어요"` : x.qty_check ? ` class="rc-unclear" title="영수증에 무게가 없어요. 양을 적어 주세요"` : ""}>
         <td><input class="rc-name" value="${esc(x.raw_name || "")}" aria-label="품목"></td>
         <td class="qty-cell"><input class="rc-qty" type="number" step="0.1" min="0" value="${x.qty_base ?? ""}" aria-label="양"${stockHint && !x.item_id ? " hidden" : ""}><span class="rc-unit">${esc(x.base_unit || "")}</span>
           <small class="rc-stock-hint${x.item_id ? "" : " muted"}">${hint(x.item_id, x.qty_base, x.base_unit || "")}</small></td>
@@ -2229,6 +2251,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
         <span class="badge">${badge || "살피가 읽은 내용이에요. 틀린 곳은 고쳐 주세요"}</span>
         ${stockHint ? `<p class="muted small rc-stock-note">저장하면 양만큼 재고에 더해져요.</p>` : ""}
         ${d.unclear_msg ? `<p class="rc-warn">${esc(d.unclear_msg)} 노란 줄은 직접 고쳐 주세요.</p>` : ""}
+        ${d.qty_msg ? `<p class="rc-warn">${esc(d.qty_msg)}</p>` : ""}
         ${d.total_matches === false ? `<p class="rc-warn">줄 금액을 더하면 ${won(d.line_sum)}인데 합계는 ${won(d.total)}이에요. 빠진 줄이 없는지 봐 주세요.</p>` : ""}
         ${d.skipped_pages ? `<p class="rc-warn">PDF가 길어서 앞 ${PDF_PAGES}쪽만 읽었어요 (${d.skipped_pages}쪽 빠짐). 나머지 줄은 아래 '줄 더하기'로 넣어 주세요.</p>` : ""}
       </div>
@@ -2415,6 +2438,7 @@ function renderReceiptEdit() {
       $("#receiptResult .rc-stock-open").onclick = openStock;
       if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id, list, { date: v.date || r.date, supplier: v.supplier, items: v.items.map((x) => ({ ...x })) });
       renderCosts(r, true);
+      rcFlash = r.purchase_id; rcSort = "new";   // 방금 올린 영수증이 맨 앞에서 한 번 반짝이게
       loadCosts(false);
       praiseIfSaved(r.purchase_id);
       // 이 영수증에서 찾은 '아낄 곳'(더 낸 돈)을 계정에 모아 둠 → 잠금 화면 '한 달 동안 n원 아낄 곳을 찾았어요'
@@ -2488,14 +2512,32 @@ const COST_TARGETS = [20, 25, 30, 35, 40, 45, 50];   // 서버 account/store_cos
 // 기준을 고르면 서버(계정)에 저장 → 새 기준으로 다시 계산한 원가율로 다시 그림 (11/27 피드백)
 $("#costCard")?.addEventListener("change", async (e) => {
   if (e.target.id !== "costTarget") return;
-  const sel = e.target, before = costTarget;
-  sel.disabled = true;
-  try { renderCosts(await sendJSON("/api/store/target", "PUT", { target: +sel.value }), false); }
-  catch (err) { sel.value = before; sel.disabled = false; alert(err.message); }
+  const T = +e.target.value, before = lastCosts, n = ++targetSeq;
+  // 서버 답(3 ~ 4초)을 기다리지 않고 받아 둔 원가율로 바로 다시 그림 (12/1) → 답이 오면 '원가율 낮추는 방법'까지 새 기준으로 채움
+  if (before) {
+    renderCosts({ ...before, target_ratio_pct: T, menus: before.menus.map((m) => retarget(m, T)) }, false);
+    $("#costCard").classList.add("recalc");
+  }
+  try {
+    const r = await sendJSON("/api/store/target", "PUT", { target: T });
+    if (n === targetSeq) renderCosts(r, false);
+  } catch (err) {
+    if (n === targetSeq && before) renderCosts(before, false);
+    alert(err.message);
+  }
 });
+let lastCosts = null, targetSeq = 0;   // 마지막으로 그린 원가율 응답 · 기준을 연달아 바꿀 때 마지막 답만 그리기
+// 기준만 바뀐 메뉴 한 줄: 판정을 서버(store/receipts.py cost_report)와 같은 규칙으로 다시
+function retarget(m, T) {
+  const v = m.cost_ratio_pct, nx = m.next_ratio_pct ?? 0;
+  if (v == null) return m;
+  return { ...m, verdict: v >= T ? "높아요" : nx >= T ? "다음 주 높아져요" : "괜찮아요", high: m.high && (v >= T || nx >= T) };
+}
 
 function renderCosts(r, withChange) {
   const T = costTarget = r.target_ratio_pct;
+  lastCosts = r;
+  $("#costCard").classList.remove("recalc");
   const pick = SIGNED_IN
     ? `<select id="costTarget" class="cost-target" aria-label="원가율 기준">${COST_TARGETS.map((t) => `<option value="${t}"${t === T ? " selected" : ""}>${t}%</option>`).join("")}</select>`
     : `<b>${T}%</b>`;
@@ -2589,9 +2631,18 @@ const rcMini = (p) => `<span class="rc-mini" aria-hidden="true">
   <b>${esc(supplierName(p.supplier))}</b><small>${mmdd(p.purchased_on)}</small>
   ${(p.names || []).slice(0, 3).map((n) => `<i>${esc(n)}</i>`).join("")}${p.items > 3 ? `<i class="more">외 ${p.items - 3}줄</i>` : ""}
   <em>합계 ${won(p.total_amount)}</em></span>`;
+// 제목 줄 도구는 아이콘만 (마우스를 올리면 이름): 정렬(최신순 = 화살표 · 날짜순 = 달력) · 전체 보기(네 칸) / 접기(한 줄) · 지우기
+const RC_SORT_NEW = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M14 6h7M14 12h5M14 18h3"/></svg>`;
+const RC_SORT_DATE = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>`;
+const RC_GRID = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>`;
+const RC_FOLD = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="5" height="8" rx="1.2"/><rect x="9.5" y="8" width="5" height="8" rx="1.2"/><rect x="16" y="8" width="5" height="8" rx="1.2"/></svg>`;
 const RC_TRASH = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`;
+// 정렬: 최신순 = 방금 올린 영수증부터 (서버가 올린 순서로 줌) · 날짜순 = 산 날짜가 최근인 것부터
+let rcSort = "new";
+const rcSorted = (list) => rcSort === "date"
+  ? [...list].sort((a, b) => b.purchased_on.localeCompare(a.purchased_on) || b.id - a.id) : list;
 function receiptList(list, all = false) {
-  const cards = list.map((p) => `<li class="rc-card" data-id="${p.id}">
+  const cards = rcSorted(list).map((p) => `<li class="rc-card" data-id="${p.id}">
     <span class="rc-check" aria-hidden="true"></span>
     <button class="rc-open rc-thumb" data-rid="${p.id}" type="button" title="사진과 품목 보기">
       ${p.image_url ? `<img src="${esc(p.image_url)}" alt="${mmdd(p.purchased_on)} 영수증 사진" loading="lazy">` : rcMini(p)}
@@ -2600,7 +2651,9 @@ function receiptList(list, all = false) {
       <b title="${esc(supplierName(p.supplier))}">${esc(supplierName(p.supplier))}</b><span class="rc-price">${won(p.total_amount)}</span></div></li>`).join("");
   return `<div class="rc-head"><h3 class="sub-h">최근 영수증</h3>
       ${list.length ? `<span class="rc-tools">
-        <button class="rc-all" type="button" aria-expanded="${all}">${all ? "접기" : "전체 보기"}</button>
+        <button class="rc-ic rc-sort" type="button" data-sort="${rcSort === "new" ? "date" : "new"}"
+          title="${rcSort === "new" ? "최신순" : "날짜순"} (누르면 ${rcSort === "new" ? "날짜순" : "최신순"})" aria-label="정렬: ${rcSort === "new" ? "최신순" : "날짜순"}">${rcSort === "new" ? RC_SORT_NEW : RC_SORT_DATE}${rcSort === "new" ? "최신순" : "날짜순"}</button>
+        <button class="rc-ic rc-all" type="button" aria-expanded="${all}" title="${all ? "접기" : "전체 보기"}" aria-label="${all ? "접기" : "전체 보기"}">${all ? RC_FOLD : RC_GRID}</button>
         <button class="rc-trash" type="button" title="여러 장 골라서 지우기" aria-label="여러 장 골라서 지우기">${RC_TRASH}</button>
         <span class="rc-sel-bar"><span class="rc-sel-count">지울 영수증을 골라 주세요</span>
           <button class="rc-remove rc-sel-del" type="button" disabled>지우기</button><button class="rc-sel-cancel" type="button">취소</button></span>
@@ -2609,7 +2662,7 @@ function receiptList(list, all = false) {
       <button class="rc-arrow prev" type="button" aria-label="앞 영수증 보기" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
       <ul class="rc-strip">
         <li class="rc-card"><button class="rc-thumb rc-add-tile" type="button" title="눌러서 영수증 사진이나 PDF 올리기">
-          <span class="rc-add-icon">${RC_PIC}<i aria-hidden="true">+</i></span><b>영수증 올리기</b><small>눌러서 사진, PDF 선택</small></button></li>
+          <span class="rc-add-icon">${RC_PIC}<i aria-hidden="true">+</i></span><b>영수증 올리기</b><small>눌러서 사진·PDF 선택</small></button></li>
         ${cards}
       </ul>
       <button class="rc-arrow next" type="button" aria-label="다음 영수증 보기" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
@@ -2624,12 +2677,14 @@ function rcArrows() {
   $("#receiptList .rc-arrow.next").disabled = s.scrollLeft >= max;
 }
 // all: [전체 보기]로 모든 날짜를 받아 사진 카드를 여러 줄로 펼침 · 접으면 마지막 최근 목록으로
-let rcRecent = [];
+let rcRecent = [], rcShown = [], rcFlash = null;
 function showReceiptList(list, all = false) {
   if (!all) rcRecent = list;
+  rcShown = list;
   $("#receiptList").classList.remove("selecting");
   $("#receiptList").classList.toggle("all", all);
   $("#receiptList").innerHTML = receiptList(list, all);
+  if (rcFlash) { $(`#receiptList .rc-card[data-id="${rcFlash}"]`)?.classList.add("rc-flash"); rcFlash = null; }
   rcArrows();
   document.querySelectorAll("#receiptList .rc-strip img").forEach((i) => i.addEventListener("load", rcArrows, { once: true }));
   // 사진이 다 오면 깜빡임(자리표시)을 멈춤. 실패해도 멈춤
@@ -2897,9 +2952,7 @@ $("#receiptFile").onchange = (e) => {
 // 영수증 분석 한 달 무료 (로그인한 사장님마다, 처음 읽은 날부터 30일 — 서버 account/trial.py)
 // - 첫 화면 체험 버튼: 한 달 무료 → (시작 전) · 무료 D-n → · 끝나면 구독하기 →
 // - 다 쓰면 나의 가게 영수증 분석 칸 전체를 흐리게 하고 안내 글을 띄움 (안의 버튼은 눌리지 않게)
-let trialNow = null;   // 마지막으로 받은 무료 기간 상태 (구독 안내창 아래 한 줄에 씀)
 function setTrial(t) {
-  if (t) trialNow = t;
   const locked = !!t?.locked;
   $("#receipt").classList.toggle("locked", locked);
   $("#receiptLock").hidden = !locked;
@@ -2911,11 +2964,14 @@ function setTrial(t) {
   const go = $(".receipt-link .receipt-go");
   if (go && t) go.textContent = t.paid ? "→" : locked ? "구독하기 →" : t.since ? `무료 D-${t.left} →` : "한 달 무료 →";
   $(".receipt-link")?.classList.toggle("used-up", locked);   // 다 쓰면 카드는 회색, 구독하기 버튼만 노랑
+  $(".receipt-link")?.classList.toggle("paid", !!t?.paid);   // 구독 중이면 화살표만 → 동그라미 크기를 식자재 구매와 같게
+  // 제목 옆 구독 버튼: 상태를 못 받아도 보임. 구독한 사장님에게는 숨김
+  $("#receiptHeadSub").hidden = !!t?.paid;
 }
 if (SIGNED_IN) authCall("/api/receipt/trial", { method: "GET", token: readLogin()?.access_token }).then(setTrial).catch(() => {});
 // ---------------------------------------------------------------
 // 살피 플러스 구독 · 결제 (서버 account/subscription.py)
-// [월 19,900원으로 구독하기] → 바로 결제 → 결제 완료(결제 금액 · 이용 기간) / 결제 실패(다시 결제하기 · 돌아가기)
+// [월 9,900원으로 구독하기] → 바로 결제 → 결제 완료(결제 금액 · 이용 기간) / 결제 실패(다시 결제하기 · 돌아가기)
 // - 토스 테스트 키가 있으면(mode=toss) 토스 결제창에 갔다가 · 없으면(mode=mock) 결제창 없이 서버가 바로 모의 승인
 //   토스는 /?page=store&pay=success|fail 로 돌아옴 (아래 파일 끝에서 처리)
 // - 결제가 끝난 뒤 창을 닫으면 새로고침해서 잠금(영수증 · 판매율 분석)을 풂
@@ -3026,28 +3082,26 @@ function payFail(msg) {
   $('#payBody [data-pay="back"]').onclick = payClose;
 }
 
-// ⓪ 구독 안내: 결제 전에 플러스로 얻는 것(혜택 카드 넷) → [19,900원 결제하기]로 결제
+// ⓪ 구독 안내: 결제 전에 플러스로 얻는 것(혜택 카드 넷) → [9,900원 결제하기]로 결제
 const PAY_FEATURES = [["영수증 한 장이면 끝", "재료값을 알아서 정리해요"], ["메뉴마다 남는 돈이 보여요", "한 그릇에 얼마 남는지 바로 알려요"],
   ["원가 오르면 해결책까지", "가격, 재료, 메뉴 중 사장님이 골라요"], ["내일 몇 그릇 팔릴지", "남거나 모자라지 않게 준비해요"]];
 function payIntro(from) {
   if (!SIGNED_IN) return goLogin();
-  // 아래 한 줄: 무료가 끝났으면 끝났다고 · 아니면 무료 기간 안내
-  const t = trialNow || plan?.t;
-  const note = t?.locked ? "무료 체험 기간이 끝났어요" : "무료 체험은 첫 30일까지예요";
   payShow(`<div class="pay-card pay-intro">
       <button class="pay-back pay-top" type="button" data-pay="back">‹ 뒤로</button>
       <img src="/static/img/salpi_wave.png" alt="" draggable="false">
       <h3>살피 플러스로 원가 걱정 끝</h3>
-      <p class="pay-price">월 <b>19,900</b>원</p>
+      <p class="pay-price">월 <b>9,900</b>원</p>
       <ul class="pay-ben">${PAY_FEATURES.map(([t, d]) => `<li><i aria-hidden="true">✓</i><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul>
-      <p class="pay-note">${note}</p>
-      <button class="pay-btn pay-go" type="button" data-pay="buy">19,900원 결제하기</button></div>`);
+      <button class="pay-btn pay-go" type="button" data-pay="buy">9,900원 결제하기</button>
+      <p class="pay-refund">결제 후 환불은 안 돼요</p></div>`);
   $('#payBody [data-pay="back"]').onclick = payClose;
   $('#payBody [data-pay="buy"]').onclick = () => openPay(from);
 }
 
-// [월 19,900원으로 구독하기]: 영수증 분석 잠금 · 판매율 분석 잠금(나중에 그려지는 칸이라 문서에서 받음)
+// [월 9,900원으로 구독하기]: 영수증 분석 잠금 · 판매율 분석 잠금(나중에 그려지는 칸이라 문서에서 받음)
 $("#receiptSubBtn").onclick = () => payIntro("receipt");
+$("#receiptHeadSub").onclick = () => payIntro("receipt");
 document.addEventListener("click", (e) => { if (e.target.closest(".sales-sub-btn")) payIntro("sales"); });
 $("#payClose").onclick = payClose;
 $("#payModal").onclick = (e) => { if (e.target.id === "payModal") payClose(); };
@@ -3170,6 +3224,8 @@ async function rcDeletePicked() {
   loadCosts(true);   // 원가율 · 사진 줄을 한 번에 새로 (고르기 모드도 풀림)
 }
 $("#receiptList").onclick = async (e) => {
+  const so = e.target.closest("[data-sort]");
+  if (so) { rcSort = so.dataset.sort; return showReceiptList(rcShown, $("#receiptList").classList.contains("all")); }
   if (e.target.closest(".rc-all")) {
     if ($("#receiptList").classList.contains("all")) return showReceiptList(rcRecent);
     try { return showReceiptList((await getJSON("/api/receipts")).receipts, true); } catch (err) { return alert(err.message); }
@@ -3459,6 +3515,37 @@ async function loadContext() {
 // 살피 챗봇
 // ---------------------------------------------------------------
 const chatEl = $("#chat"), body = $("#chatBody");
+if (IS_PHONE()) {   // 폰: 자주 묻는 질문은 펼친 채로 시작하고, 손잡이(가운데 막대)를 위아래로 끌어 펼치고 접음 (누르면 토글)
+  const qm = $("#quickMenu"), sum = qm.querySelector("summary");
+  qm.open = true;
+  // 끌는 동안 손가락을 따라 패널 높이가 부드럽게 바뀜 → 놓으면 반 넘었는지에 따라 끝까지 펼치거나 접히며 마무리 (짧게 눌러만 주면 기본 토글)
+  const q = qm.querySelector(".quick");
+  let y0 = null, h0 = 0, full = 0, started = false, dragged = false;
+  const setH = (h) => { q.style.height = `${Math.max(0, Math.min(full, h))}px`; };
+  sum.addEventListener("pointerdown", (e) => { y0 = e.clientY; started = false; sum.setPointerCapture?.(e.pointerId); });
+  sum.addEventListener("pointermove", (e) => {
+    if (y0 == null) return;
+    if (!started) {
+      if (Math.abs(e.clientY - y0) < 6) return;   // 손 떨림은 탭으로 봄
+      const was = qm.open;
+      q.style.transition = "none"; q.style.height = "auto"; qm.open = true;
+      full = q.offsetHeight; h0 = was ? full : 0;   // 펼친 높이 · 시작 높이
+      q.style.overflow = "hidden"; setH(h0); started = true; dragged = true;
+    }
+    setH(h0 + (y0 - e.clientY));   // 위로 끌수록 높아짐
+  });
+  const end = () => {
+    if (y0 == null) return;
+    y0 = null;
+    if (!started) return;
+    const open = q.offsetHeight > full / 2;
+    q.style.transition = "height .18s ease-out"; setH(open ? full : 0);
+    setTimeout(() => { qm.open = open; q.style.cssText = ""; }, 190);
+  };
+  sum.addEventListener("pointerup", end);
+  sum.addEventListener("pointercancel", end);
+  sum.addEventListener("click", (e) => { if (dragged) { e.preventDefault(); dragged = false; } });   // 끌었을 때는 기본 토글 동작을 막음
+}
 const history = [];   // 지난 대화 (서버가 기억하지 않으므로 화면이 보관해서 매번 보냄)
 // 대화 기록용 묶음 번호: 이 창에서 나눈 대화끼리만 묶음 (가게 · 로그인 정보와 연결하지 않음, 새로 고침하면 바뀜)
 const chatSession = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -3493,7 +3580,7 @@ function openChat() {
   placeChat();
   if (!body.children.length) addMsg("bot", "사장님, 오늘 대구 시세 살펴왔어요.\n아래 버튼을 누르거나 편하게 물어보세요.");
   markAlertsRead();
-  $("#chatText").focus();
+  if (!IS_PHONE()) $("#chatText").focus();   // 폰은 질문 선택지가 보이도록 키보드를 자동으로 열지 않음
 }
 function closeChat() {
   chatEl.classList.remove("open");
@@ -3692,7 +3779,7 @@ async function send(text) {
 $("#quick").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-q]");
   if (!b || busy) return;
-  $("#quickMenu").open = false;
+  $("#quickMenu").open = false;   // 질문을 고르면 목록을 접음 (폰은 '자주 묻는 질문' 한 줄만 남아 눌러서 다시 열기)
   if (b.hasAttribute("data-login") && !SIGNED_IN) {   // 우리 가게 질문은 가게 정보가 있어야 답함 → 로그인 안내 (서버에 묻지 않음)
     addMsg("me", b.dataset.q);
     addMsg("bot", "이 질문은 **사장님 가게 정보**로 답해 드려요.\n로그인하면 바로 볼 수 있어요.")
@@ -4102,7 +4189,12 @@ function closeMypage() {
 async function renderMypage(view) {
   const box = $("#mypageBody");
   $("#mypageBack").hidden = view === "home";
-  $("#mypageTitle").textContent = { home: "마이페이지", receipts: "나의 영수증", settings: "알림 설정", plan: "구독 관리" }[view];
+  $("#mypageTitle").textContent = { home: "마이페이지", receipts: "나의 영수증", settings: "알림 설정", plan: "구독 관리", board: "시세보드 설정" }[view];
+  if (view === "board") {   // 시세보드 설정: 분류마다 보고 싶은 재료만 고름 → 시세보드에 그것들만 보임
+    if (!extra) { box.innerHTML = `<p class="muted">불러오는 중이에요</p>`; await loadExtra(); }
+    box.innerHTML = boardSettings();
+    return;
+  }
   if (view === "plan") {   // 구독 관리: 요금 · 이용 기간 · 최근 결제
     if (!plan?.s) { box.innerHTML = `<p class="muted">불러오는 중이에요</p>`; await loadPlan(); }
     box.innerHTML = planManage();
@@ -4187,7 +4279,9 @@ function planCard() {
   if (!plan) return `<p class="muted small">구독 정보를 불러오는 중이에요</p>`;
   if (plan.err) return `<p class="muted small">구독 정보를 불러오지 못했어요. ${esc(plan.err)}</p>`;
   const { s, t } = plan;
-  if (s.paid) return `<div><b>살피 플러스</b><small>${mmdd(s.until)}까지</small></div>
+  if (s.paid) return `<span class="my-plan-ic" aria-hidden="true">✓</span>
+    <div class="my-plan-on"><b>살피 플러스 ${s.cancel_at_end ? "해지 예정" : "구독 중"}</b>
+      <em>${mmdd(s.until)}까지 ${s.cancel_at_end ? "쓸 수 있고, 그 뒤 무료로 바뀌어요" : "모든 기능을 쓸 수 있어요"}</em></div>
     <button class="my-plan-link manage" type="button" data-plan="manage">관리 ›</button>`;
   // 끝났으면 '무료 이용 중 (무료 기간 끝)'처럼 앞뒤가 어긋나지 않게 제목 자체를 바꿈
   if (t?.locked) return `<div><b>무료 체험이 끝났어요</b></div>
@@ -4202,17 +4296,72 @@ function planManage() {
   if (!s?.paid) return `<p class="muted">지금 구독 중이 아니에요.</p>`;
   const pays = (s.payments || []).map((p) => `<li><span>${mmdd((p.approved_at || "").slice(0, 10))}</span>
     <span class="muted">${p.mode === "mock" ? "모의 결제" : esc(p.method || "카드")}</span><b>${won(p.amount)}</b></li>`).join("");
+  const off = s.cancel_at_end;   // 해지 예약: 이용 기간 끝까지 쓰고 무료로 (서버 subscription.cancel)
   return `<section class="my-card">
-      <h4>살피 플러스</h4>
+      <h4>살피 플러스${off ? ` <span class="pm-tag">해지 예정</span>` : ""}</h4>
       <dl class="pm-rows">
-        <div><dt>요금</dt><dd>월 ${won(s.price)}</dd></div>
-        <div><dt>이용 기간</dt><dd>${mmdd(s.until)}까지</dd></div>
-      </dl></section>
-    ${pays ? `<section class="my-card"><h4>최근 결제</h4><ul class="pm-pays">${pays}</ul></section>` : ""}`;
+        ${off ? "" : `<div><dt>요금</dt><dd>월 ${won(s.price)}</dd></div>`}
+        <div><dt>이용 기간</dt><dd>${mmdd(s.until)}까지${off ? " (이후 무료)" : ""}</dd></div>
+      </dl>
+      ${off ? `<button class="pm-undo" type="button" data-plan="undo">해지 취소하기</button>` : ""}</section>
+    ${pays ? `<section class="my-card"><h4>최근 결제</h4><ul class="pm-pays">${pays}</ul></section>` : ""}
+    ${off ? "" : `<button class="pm-quiet" type="button" data-plan="cancel">구독 해지하기</button>`}`;
+}
+// 해지 확인창 (결제창 틀을 빌려 씀): 환불 안 됨 한 줄 → [계속 쓸래요] · [해지할게요]
+function planCancelAsk() {
+  payShow(`<div class="pay-card pm-cancel">
+      <h3>구독을 해지할까요?</h3>
+      <p class="pm-notice"><b>환불은 되지 않고</b>, ${mmdd(plan.s.until)}까지 쓴 뒤 무료로 바뀌어요.</p>
+      <p class="rc-warn" id="pmMsg" hidden></p>
+      <button class="pay-btn pay-go" type="button" data-pay="keep">계속 쓸래요</button>
+      <button class="pm-cancel-go" type="button" data-pay="cancel">해지할게요</button></div>`);
+  const close = () => { $("#payModal").hidden = true; };
+  $('#payBody [data-pay="keep"]').onclick = close;
+  $('#payBody [data-pay="cancel"]').onclick = async (e) => {
+    e.target.disabled = true;
+    try { await planCancel(false); close(); }
+    catch (err) { $("#pmMsg").textContent = err.message; $("#pmMsg").hidden = false; e.target.disabled = false; }
+  };
+}
+// 해지 · 해지 취소 → 서버가 돌려준 새 구독 상태로 구독 관리 화면을 다시 그림
+async function planCancel(undo) {
+  plan.s = await authCall("/api/subscribe/cancel", { token: readLogin()?.access_token, body: { undo } });
+  renderMypage("plan");
 }
 async function planClick(act) {
   if (act === "buy") return payIntro("mypage");
   if (act === "manage") return renderMypage("plan");
+  if (act === "cancel") return planCancelAsk();
+  if (act === "undo") return planCancel(true).catch((e) => alert(e.message));
+}
+
+// 시세보드 설정 화면: 분류 4개 × 재료 칩 (눌러서 켜고 끈). 하나도 안 고르면 그 분류는 전부 보여 줌
+const BOARD_GROUPS = ["야채", "과일", "수산물", "육류"];
+const boardNames = (g) => (PRODUCE(g) ? overview.filter((r) => kindOf(r) === g && r.wholesale_kg && (r.history || []).length >= 8)
+  : extraList().filter((r) => r.group === g && r.price)).map((r) => r.item);
+function boardSettings() {
+  const pick = boardPick();
+  return `<p class="muted small">시세보드에 보고 싶은 재료만 골라 두세요. 아무것도 안 고르면 전부 보여 드려요.</p>
+    ${myItems?.size ? `<button class="btn bp-mine" type="button" data-bp-mine>내 메뉴 재료로 채우기</button>` : ""}
+    ${BOARD_GROUPS.map((g) => { const names = boardNames(g), on = new Set(pick[g] || []);
+      return `<section class="my-card bp-group"><div class="bp-head"><h4>${g} 재료</h4>
+        <span><button type="button" class="bp-all" data-bp-all="${g}">전체</button><button type="button" class="bp-all" data-bp-none="${g}">비우기</button></span></div>
+        <div class="bp-chips">${names.length ? names.map((n) => `<button type="button" class="bp-chip${on.has(n) ? " on" : ""}" aria-pressed="${on.has(n)}" data-bp="${esc(g)}|${esc(n)}">${esc(n)}</button>`).join("")
+          : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></section>`; }).join("")}`;
+}
+function boardPickClick(e) {
+  const chip = e.target.closest("[data-bp]"), all = e.target.closest("[data-bp-all]"), none = e.target.closest("[data-bp-none]"), mine = e.target.closest("[data-bp-mine]");
+  if (!chip && !all && !none && !mine) return false;
+  const pick = boardPick();
+  if (chip) { const [g, n] = chip.dataset.bp.split("|"); const set = new Set(pick[g] || []); set.has(n) ? set.delete(n) : set.add(n); pick[g] = [...set]; }
+  if (all) pick[all.dataset.bpAll] = boardNames(all.dataset.bpAll);
+  if (none) pick[none.dataset.bpNone] = [];
+  if (mine) BOARD_GROUPS.forEach((g) => { const m = boardNames(g).filter((n) => myItems.has(n)); if (m.length) pick[g] = m; });
+  try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(pick)); } catch (err) { /* 저장 못 함 */ }
+  $("#mypageBody").innerHTML = boardSettings();   // 다시 그려 칩 모양 바꾸기
+  // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
+  Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
+  return true;
 }
 
 function myHome(me, offline) {
@@ -4226,6 +4375,7 @@ function myHome(me, offline) {
     ${offline ? `<p class="muted small my-offline">서버에 연결하지 못해 기억해 둔 정보만 보여 드려요.</p>` : ""}
     <section class="my-card mc" id="myCost">${costCard()}</section>
     <section class="my-card">
+      <button class="my-link" type="button" data-view="board"><span>시세보드 설정 <small>(보고 싶은 재료)</small></span><i>›</i></button>
       <button class="my-link" type="button" data-view="settings"><span>알림 설정 <small>(권한)</small></span><i>›</i></button>
     </section>
     <section class="my-card my-account">
@@ -4832,6 +4982,7 @@ $("#backdrop").onclick = closeMypage;
 $("#mypageBody").onclick = (e) => {
   const pl = e.target.closest("[data-plan]");
   if (pl) return planClick(pl.dataset.plan);
+  if (boardPickClick(e)) return;
   if (profClick(e)) return;
   if (costClick(e)) return;
   const acc = e.target.closest("[data-account]");

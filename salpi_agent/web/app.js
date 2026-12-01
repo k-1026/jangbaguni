@@ -479,7 +479,7 @@ const midPrice = (base, exp) => (base ? Math.round((base * (1 + (exp || 0) / 100
 const fcWhen = (f) => (f?.week_change_pct != null ? "다음 주 평균" : "7일 뒤");
 // 예측 한마디: 그래프 예측선과 같은 '오늘 값 → 다음 주' 기준으로 오를 / 내릴 / 비슷 (2% 기준)
 // 서버 direction(이번 주 평균 → 다음 주 평균, 채점 기준)을 그대로 쓰면 오늘 값이 튄 날 선은 내려가는데 '오를'이라 말함
-// 채점 기준과 다른 점은 재료 페이지 '방향 정답률' 이름 · '평소보다 오르거나 내릴 이유' 한 줄로 밝힘
+// 채점 기준과 다른 점은 재료 페이지 '방향 정답률' 이름 · '가격 변동 요인' 한 줄로 밝힘
 function verdict(f) {
   const e = f?.expected_change_pct ?? 0;
   if (e >= 2) return { kind: "up", text: "다음 주 시세가 오를 것 같아요" };
@@ -630,7 +630,8 @@ function renderVegSlides() {
 // foot: 그림에서 가장 아래 닿는 곳 (쇼핑백 살피는 발보다 낮은 가방 밑을 맞춰 대시보드 밖으로 나가지 않게) · my: 입 높이 · side: 입 높이에서 몸이 가장 왼쪽으로 나온 곳
 // → 말풍선은 몸 바깥 왼쪽에 두고 꼬리만 입 쪽을 가리킴 (살피가 말풍선을 가리지 않게)
 const POSE_SIZE = {
-  alert_down: { body: 206, foot: 238, my: 65, side: 192 }, alert_flat1: { body: 182, foot: 238, my: 115, side: 150 },
+  alert_down: { body: 206, foot: 238, my: 65, side: 192, shrink: .9 },   // 뛰는 포즈는 손끝이 그래프 날짜를 가려 조금 작게
+  alert_flat1: { body: 182, foot: 238, my: 115, side: 150 },
   alert_flat2: { body: 230, foot: 238, my: 98, side: 170 }, alert_rise1: { body: 178, foot: 238, my: 122, side: 168 },
   alert_rise2: { body: 226, foot: 238, my: 82, side: 240 },
 };
@@ -1127,7 +1128,31 @@ function renderItemPage() {
   itemScoreLine(r.item);
   renderDetail(r.item);
   renderItemGoods();
+  renderItemToc();
 }
+
+// 재료 페이지 왼쪽 목차 (인덱스 탭): 누르면 그 칸으로 부드럽게 이동, 스크롤하면 지금 보는 칸을 표시
+const ITEM_TOC = [["itemHead", "한눈에 보기"], ["itemDash", "상세 시세"], ["gradeTable", "등급별 경락가"], ["boardCard", "등락액 / 등락률"], ["forecastCard", "가격 변동 요인"]];
+function renderItemToc() {
+  const nav = $("#itemToc");
+  nav.innerHTML = ITEM_TOC.filter(([id]) => document.getElementById(id)?.innerHTML.trim())   // 내용이 없는 칸(예측 못 한 재료)은 뺌
+    .map(([id, name]) => `<a href="#${id}">${name}</a>`).join("");   // 화면 순서 그대로: 한눈에 보기(맨 위 칸) → 시세 → (한우 · 돼지만) 등급별 경락가 → 등락(원 / %) → 요인
+  nav.hidden = !nav.children.length;
+  itemTocSpy();
+}
+function itemTocSpy() {
+  const links = [...document.querySelectorAll("#itemToc a")];
+  let at = 0;
+  links.forEach((a, i) => { if (document.getElementById(a.hash.slice(1)).getBoundingClientRect().top <= 160) at = i; });
+  links.forEach((a, i) => a.classList.toggle("on", i === at));
+}
+$("#itemToc").addEventListener("click", (e) => {
+  const a = e.target.closest("a");
+  if (!a) return;
+  e.preventDefault();   // 주소(#…)는 바꾸지 않고 이동만
+  document.getElementById(a.hash.slice(1)).scrollIntoView({ behavior: "smooth", block: "start" });
+});
+addEventListener("scroll", () => { if (!$("#itemToc").hidden) itemTocSpy(); }, { passive: true });
 
 // 재료 페이지 맨 위 재료 이름 아래: 이 재료의 ~ 11/25 살피 예측률 (/api/forecast-score, 첫 화면 칸과 같은 채점)
 // 50% 아래는 숫자만 두지 않고 재료 탓(가격 변동이 큼)으로 설명, 예측 3번 미만은 '횟수 부족'
@@ -1138,8 +1163,8 @@ async function itemScoreLine(name) {
   if (!s || !box || s.kind === NO_DIR) return;
   const p = s.up_down_hit_pct, few = !(s.up_down_n >= SCORE_MIN);
   const text = few ? "정확한 예측을 위한 횟수가 부족해요"
-    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}방향 정답률 ${p}%`
-    : `<b>방향 정답률 ${p}%</b>${SEP}오를지 내릴지 ${s.up_down_n}번 중 ${scoreHits(s)}번`;
+    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}살피 예측률 ${p}%`
+    : `<b>살피 예측률 ${p}%</b>${SEP}<small>가격 등락 ${s.up_down_n}번 중 ${scoreHits(s)}번</small>`;   // 첫 화면 '방향 정답률'과 같은 숫자 (쉬운 이름으로)
   box.insertAdjacentHTML("beforeend", `<p class="item-score${few || p < 50 ? " muted" : ""}">${text}</p>`);
 }
 
@@ -1156,8 +1181,10 @@ function renderExtraItemPage(r) {
   itemScoreLine(r.item);
   boardItem = { item: r.item, history: d.history, label: `${basisName(r)} ${r.unit}당` };
   renderBoard();
-  renderForecast(d.forecast, d.history, r.unit);   // 출처는 화면 맨 아래 안내 문구에 있어 따로 적지 않음
+  renderForecast(d.forecast, d.history, r.unit);
+  renderItemSummary(d, d.forecast, r.unit);   // 출처는 화면 맨 아래 안내 문구에 있어 따로 적지 않음
   renderGradeTable(r.grade_table);
+  renderItemToc();
 }
 
 // 등급별 도매 경락가 표 (한우 · 돼지만, 재료 페이지에만 — 대시보드에는 넣지 않음)
@@ -1229,9 +1256,31 @@ function renderDetail(name) {
   boardItem = d;
   renderBoard();
   renderForecast(d.forecast, d.history);
+  renderItemSummary(d, d.forecast);
 }
 
-// 시세판: 최근 10거래일의 직전 거래일 대비 증감 (등락액 원 / 등락률 %)
+// 재료 페이지 맨 위 요약: 가는 선으로 나눈 네 칸 (다음 주 예상 · 시세 · 등락액 · 등락률) — 칸마다 큰 값 하나 + 설명 한 줄
+function renderItemSummary(d, f, unit = "kg") {
+  const rows = (d.history || []).slice(-BOARD_DAYS), last = rows.at(-1);
+  if (!last) return;
+  const ok = f && !f.error, v = ok ? verdict(f) : null;
+  const next = !ok ? "알 수 없어요" : { up: "오를 것 같아요", down: "내릴 것 같아요", flat: "비슷할 것 같아요" }[v.kind];
+  const why = !ok ? "예측할 자료가 부족해요" : gapReason(f, v.kind) || plainReason(f.factors, v.kind) || "뚜렷하게 오르거나 내릴 이유가 없어요";
+  const prev = (d.history || []).at(-2);
+  const since = last.diff == null ? "직전 거래일 기록이 없어요" : `직전 거래일${prev ? `(${mmdd(prev.date)})` : ""}보다`;   // +145원 · +11.9% 가 무엇과 견준 값인지
+  const sign = (x) => (x > 0 ? "+" : x < 0 ? "−" : "");
+  const r1 = rate(last);
+  const cell = (name, value, note, tone = "") => `<div><small>${name}</small><b class="${tone}">${value}</b><span>${note}</span></div>`;
+  $("#itemHead .item-sum")?.remove();
+  $("#itemHead").insertAdjacentHTML("beforeend", `<div class="item-sum">
+    ${cell("다음 주 예상", next, why, ok && v.kind !== "flat" ? v.kind : "")}
+    ${cell("시세", `${won(last.kg_price)}/${esc(unit)}`, ok ? `${fcWhen(f)} 약 ${won(midPrice(f.base_kg_price, f.expected_change_pct))} 예상` : `${mmdd(last.date)} 기준`)}
+    ${cell("등락액", last.diff == null ? "-" : `${sign(last.diff)}${number(Math.abs(last.diff))}원`, since, cls(last.diff))}
+    ${cell("등락률", r1 == null ? "-" : `${sign(r1)}${Math.abs(r1).toFixed(1)}%`, since, cls(r1))}
+  </div>`);
+}
+
+// 시세판: 최근 10거래일의 직전 거래일 대비 증감 — 카드 한 장에서 등락액(원) ↔ 등락률(%) 바꿔 보기
 const BOARD_DAYS = 10;
 let boardItem = null, boardMode = "won";
 
@@ -1254,7 +1303,20 @@ function renderBoard() {
   const d = boardItem;
   const rows = (d.history || []).slice(-BOARD_DAYS);
   const last = rows.at(-1);
-  if (!last) { $("#priceBoard").innerHTML = `<p class="muted">최근 거래 기록이 없어요</p>`; return; }
+  if (!last) { $("#priceBoard").innerHTML = `<div class="card board"><p class="muted">최근 거래 기록이 없어요</p></div>`; return; }
+  $("#priceBoard").innerHTML = boardCard(d, rows, last);
+  const scroll = $("#priceBoard .board-scroll");
+  scroll.scrollLeft = scroll.scrollWidth;   // 좁은 화면은 최근 날짜부터 보이게
+}
+// 바꾸기 버튼 아무 곳이나 누르면 원 ↔ % 전환
+$("#priceBoard").addEventListener("click", (e) => {
+  if (!e.target.closest(".board-toggle")) return;
+  boardMode = boardMode === "won" ? "pct" : "won";
+  renderBoard();
+  $("#priceBoard .board-toggle").focus();   // 다시 그려도 키보드 초점이 버튼에 남게
+});
+function boardCard(d, rows, last) {
+  const wonMode = boardMode === "won";
   const prev = (d.history || []).at(-2);
   const moved = rows.filter((r) => boardValue(r) != null);
   const ups = moved.filter((r) => r.diff > 0), downs = moved.filter((r) => r.diff < 0);
@@ -1275,21 +1337,21 @@ function renderBoard() {
     const h = (Math.abs(v) / top) * 50, kind = v > 0 ? "up" : v < 0 ? "down" : "";
     const bar = kind ? `<i class="board-bar ${kind}" style="top:${v > 0 ? place(v) : 50}%;height:${h}%"></i>` : "";
     const at = v >= 0 ? `bottom:calc(${50 + h}% + 3px)` : `top:calc(${50 + h}% + 3px)`;
-    return `<div class="board-col">${bar}<b class="board-val ${kind}" style="${at}">${arrow(v)}${boardMode === "won" ? number(Math.abs(v)) : boardText(v)}</b></div>`;
+    return `<div class="board-col">${bar}<b class="board-val ${kind}" style="${at}">${wonMode ? number(Math.abs(v)) : boardText(v)}</b></div>`;   // 화살표 없이 숫자만 (방향은 색 · 위아래)
   }).join("");
 
   const days = rows.map((r) => `<div class="board-day ${r === last ? "today" : ""}"><span>${mmdd(r.date)}</span><b>${won(r.kg_price)}</b></div>`).join("");
 
-  $("#priceBoard").innerHTML = `
+  return `<div class="card board" id="boardCard">
     <div class="board-head">
       <div>
         <p class="board-label">${esc(d.item)} ${esc(d.label || "도매 kg당")} (${mmdd(last.date)} 기준)</p>
         <p class="board-now"><b>${number(last.kg_price)}<small>원</small></b>
           ${change == null ? "" : `<span><strong class="${cls(change)}">${arrow(change)} ${boardSigned(change)}</strong> 직전 거래일${prev ? `(${mmdd(prev.date)})` : ""} 대비</span>`}</p>
       </div>
-      <button class="board-toggle" type="button" aria-label="증감 표시 단위 바꾸기 (지금 ${boardMode === "won" ? "등락액 원" : "등락률 %"})">
-        <span class="${boardMode === "won" ? "on" : ""}">등락액 원</span>
-        <span class="${boardMode === "pct" ? "on" : ""}">등락률 %</span>
+      <button class="board-toggle" type="button" aria-label="증감 표시 단위 바꾸기 (지금 ${wonMode ? "등락액 (원)" : "등락률 (%)"})">
+        <span class="${wonMode ? "on" : ""}">등락액 (원)</span>
+        <span class="${wonMode ? "" : "on"}">등락률 (%)</span>
       </button>
     </div>
     <div class="board-stats">
@@ -1305,44 +1367,44 @@ function renderBoard() {
       <div class="board-days">${days}</div>
     </div></div>
     <p class="board-legend">
-      <span><i style="background:var(--up)"></i>▲ 상승</span><span><i style="background:var(--down)"></i>▼ 하락</span>
-    </p>`;
-  const scroll = $(".board-scroll");
-  scroll.scrollLeft = scroll.scrollWidth;   // 좁은 화면은 최근 날짜부터 보이게
+      <span><i style="background:var(--up)"></i>상승</span><span><i style="background:var(--down)"></i>하락</span>
+    </p></div>`;
 }
-// 토글 아무 곳이나 누르면 원 ↔ % 전환
-$("#priceBoard").addEventListener("click", (e) => {
-  if (!e.target.closest(".board-toggle")) return;
-  boardMode = boardMode === "won" ? "pct" : "won";
-  renderBoard();
-});
 
+// 요인 카드 설명 글. 계절 요인은 서버 글(예년 이맘때 ○% 올랐 · 내렸어요)이 화살표와 반대일 수 있음
+// (숫자는 '작년 이맘때 움직임' + '이 달의 평소 움직임'을 합친 값인데 글은 앞의 것만 적음) → 그때는 숫자 없이 풀어 씀
+// 서버 forecast_model._detail 을 고치면 이 함수는 지워도 됨
+function reasonText(x) {
+  const t = noDot(x.detail);
+  if (!x.factor.startsWith("계절")) return t;
+  const said = t.includes("올랐") ? 1 : t.includes("내렸") ? -1 : 0;
+  return said * x.effect_pct < 0 ? "해마다 이맘때의 움직임을 반영했어요" : t;
+}
 function renderForecast(f, history = [], unit = "kg") {
   if (!f || f.error) { $("#forecastCard").innerHTML = ""; return; }
   const v = verdict(f);
-  const big = (x) => Math.abs(x.effect_pct) >= 0.1;
+  const big = (x) => Math.abs(x.effect_pct) >= 0.5;   // 0.5% 이상 움직이는 요인만 카드로 (−0.1% 가 −2.3% 와 같은 크기 카드로 보이지 않게)
   const reasons = f.factors.filter(isReason);
   // 결론과 같은 쪽 이유를 먼저 (오를 → ▲ 먼저, 떨어질 → ▼ 먼저, 유지 → 합이 큰 쪽 먼저), 같은 쪽 안에서는 큰 것부터
   const lead = { up: 1, down: -1 }[v.kind] ?? (reasons.reduce((s, x) => s + x.effect_pct, 0) >= 0 ? 1 : -1);
   const first = (x) => (x.effect_pct * lead > 0 ? 0 : 1);
   const moved = reasons.filter(big).sort((a, b) => first(a) - first(b) || Math.abs(b.effect_pct) - Math.abs(a.effect_pct));
-  const still = reasons.filter((x) => !big(x));
   const [lo, hi] = f.expected_kg_price_range || [];
   const mid = midPrice(f.base_kg_price, f.expected_change_pct);
   const say = salpiSays(history.map((h) => h.kg_price), f).say;   // 조언은 살피 말풍선과 같은 말 (서버 suggestion 은 이번 주 평균 기준이라 안 씀)
   // 이유 카드는 '이번 주 평균 대비'라 오늘 값이 튄 날엔 한마디(오늘 대비)와 반대 → 그날만 한 줄로 설명
   const w = f.week_change_pct;
-  // 이번 주 평균과 2% 안쪽 차이면 '비쌀 · 쌀'이 아니라 평소 수준으로 돌아온다고 말함
-  const crossNote = w == null ? "" : v.kind === "down" && w > 0 ? (w >= 2 ? "오늘 값이 올라서 다음 주엔 오늘보다 내리지만, 평소보다는 비쌀 것 같아요"
-      : "오늘 값이 올라서 다음 주엔 오늘보다 내려 평소 수준으로 돌아올 것 같아요")
-    : v.kind === "up" && w < 0 ? (w <= -2 ? "오늘 값이 내려서 다음 주엔 오늘보다 오르지만, 평소보다는 쌀 것 같아요"
-      : "오늘 값이 내려서 다음 주엔 오늘보다 올라 평소 수준으로 돌아올 것 같아요") : "";
+  // 참고 상자: 굵은 말(오늘 값이 이번 주 평균보다 비싸요 · 싸요 — 맨 위 요약 · 예측 띠와 같은 말) + 한 문장. 2% 안쪽 차이면 '비싸요 · 싸요'가 아니라 평균 수준으로 돌아온다고 말함
+  // '평소'라고 쓰면 아래 '한 달 평균보다 −15%' 와 부딪혀 보여서 무엇과 견주는지 그대로 적음
+  const crossNote = w == null ? null
+    : v.kind === "down" && w > 0 ? ["오늘 값이 이번 주 평균보다 비싸요", w >= 2 ? "다음 주엔 오늘보다 내리지만 이번 주 평균보다는 비싸요" : "다음 주엔 오늘보다 내려 이번 주 평균 수준으로 돌아와요"]
+    : v.kind === "up" && w < 0 ? ["오늘 값이 이번 주 평균보다 싸요", w <= -2 ? "다음 주엔 오늘보다 오르지만 이번 주 평균보다는 싸요" : "다음 주엔 오늘보다 올라 이번 주 평균 수준으로 돌아와요"] : null;
   $("#forecastCard").className = `card forecast-card fc-${v.kind}`;   // up · down 이름은 전체 글자색 규칙과 겹쳐서 fc- 를 붙임
   $("#forecastCard").innerHTML = `
     <div class="fc-summary">
       <p class="dir">${esc(v.text)}</p>
       <p class="tip">${esc(say)}</p>
-      ${fcSpark(history, lo, hi)}
+      ${fcSpark(history, lo, hi, f.week_change_pct != null ? "다음 주" : "7일 뒤")}
       <div class="fc-range">
         <div><small>지금 (${esc(unit)}당)</small><b>${won(f.base_kg_price)}</b></div>
         <i aria-hidden="true">→</i>
@@ -1350,20 +1412,19 @@ function renderForecast(f, history = [], unit = "kg") {
       </div>
     </div>
     <div class="fc-reasons">
-      <h4>평소보다 오르거나 내릴 이유</h4>
-      ${crossNote ? `<p class="muted">${crossNote}</p>` : ""}
+      <div class="fc-hd"><h4>가격 변동 요인</h4><small>다음 주 값에 주는 영향</small></div>
+      ${crossNote ? `<p class="fc-note n-${v.kind}"><b>${crossNote[0]}</b><span>${crossNote[1]}</span></p>` : ""}
       <div class="reason-grid">${moved.map((x) => `<div class="reason ${x.effect_pct > 0 ? "r-up" : "r-down"}">
         <span class="reason-icon" aria-hidden="true">${x.effect_pct > 0 ? "▲" : "▼"}</span>
-        <div><b>${esc(factorName(x.factor))}</b><small>${esc(noDot(x.detail))}</small></div>
+        <div><b>${esc(factorName(x.factor))}</b><small>${esc(reasonText(x))}</small></div>
         <strong>${pct(x.effect_pct)}</strong>
       </div>`).join("") || `<p class="muted">뚜렷하게 오르거나 내릴 이유가 없어요</p>`}</div>
-      ${still.length ? `<p class="reason-still"><span>영향 없음</span>${still.map((x) => `<em title="${esc(noDot(x.detail))}">${esc(factorName(x.factor))}</em>`).join("")}</p>` : ""}
       ${monthRange(history, f.base_kg_price)}
     </div>`;
 }
 
-// 최근 2주(거래일) 시세 선 + 오늘에서 7일 뒤 예상 범위(부채꼴)
-function fcSpark(history, lo, hi) {
+// 최근 2주(거래일) 시세 선 + 오늘에서 7일 뒤(주 평균 모델은 다음 주) 예상 범위(부채꼴)
+function fcSpark(history, lo, hi, when = "7일 뒤") {
   const rows = history.slice(-14).filter((r) => r.kg_price > 0);
   if (rows.length < 4 || lo == null || hi == null) return "";
   const vals = [...rows.map((r) => r.kg_price), lo, hi];
@@ -1374,13 +1435,13 @@ function fcSpark(history, lo, hi) {
   const line = rows.map((r, i) => `${x(i)},${y(r.kg_price)}`).join(" ");
   const last = rows.at(-1).kg_price, mid = (lo + hi) / 2;
   return `<div class="fc-spark">
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="최근 2주 ${won(rows[0].kg_price)}에서 오늘 ${won(last)}, 7일 뒤 ${won(Math.round((lo + hi) / 20) * 10)} 안팎 예상">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="최근 2주 ${won(rows[0].kg_price)}에서 오늘 ${won(last)}, ${when} ${won(Math.round((lo + hi) / 20) * 10)} 안팎 예상">
         <polygon class="band" points="${PAST},${y(last)} ${W},${y(hi)} ${W},${y(lo)}"/>
         <line class="today" x1="${PAST}" x2="${PAST}" y1="0" y2="${H}"/>
         <polyline class="past" points="${line}"/>
         <line class="next" x1="${PAST}" y1="${y(last)}" x2="${W}" y2="${y(mid)}"/>
       </svg>
-      <p class="fc-spark-axis"><span>${mmdd(rows[0].date)}</span><span class="t">오늘</span><span>7일 뒤</span></p>
+      <p class="fc-spark-axis"><span>${mmdd(rows[0].date)}</span><span class="t">오늘</span><span>${when}</span></p>
     </div>`;
 }
 

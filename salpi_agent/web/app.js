@@ -1345,7 +1345,6 @@ function renderForecast(f, history = [], unit = "kg") {
   const lead = { up: 1, down: -1 }[v.kind] ?? (reasons.reduce((s, x) => s + x.effect_pct, 0) >= 0 ? 1 : -1);
   const first = (x) => (x.effect_pct * lead > 0 ? 0 : 1);
   const moved = reasons.filter(big).sort((a, b) => first(a) - first(b) || Math.abs(b.effect_pct) - Math.abs(a.effect_pct));
-  const still = reasons.filter((x) => !big(x));
   const [lo, hi] = f.expected_kg_price_range || [];
   const mid = midPrice(f.base_kg_price, f.expected_change_pct);
   const say = salpiSays(history.map((h) => h.kg_price), f).say;   // 조언은 살피 말풍선과 같은 말 (서버 suggestion 은 이번 주 평균 기준이라 안 씀)
@@ -1376,7 +1375,6 @@ function renderForecast(f, history = [], unit = "kg") {
         <div><b>${esc(factorName(x.factor))}</b><small>${esc(noDot(x.detail))}</small></div>
         <strong>${pct(x.effect_pct)}</strong>
       </div>`).join("") || `<p class="muted">뚜렷하게 오르거나 내릴 이유가 없어요</p>`}</div>
-      ${still.length ? `<p class="reason-still"><span>영향 없음</span>${still.map((x) => `<em title="${esc(noDot(x.detail))}">${esc(factorName(x.factor))}</em>`).join("")}</p>` : ""}
       ${monthRange(history, f.base_kg_price)}
     </div>`;
 }

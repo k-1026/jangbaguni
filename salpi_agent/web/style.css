@@ -425,9 +425,6 @@ body.store-view .store-btn { color: #fff; background: var(--primary); }
 .reason small { display: block; font-size: 12px; line-height: 1.45; color: var(--muted); }
 .reason strong { font-size: 19px; white-space: nowrap; }
 .reason.r-up strong { color: var(--up); } .reason.r-down strong { color: var(--down); }
-.reason-still { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 12px; }
-.reason-still span { margin-right: 2px; color: var(--muted); }
-.reason-still em { padding: 3px 10px; border-radius: 8px; background: var(--surface-variant); color: var(--muted); font-style: normal; }
 .month-range { margin-top: 18px; padding: 16px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--outline-variant); color: var(--ink); }
 .month-range h4 { margin: 0 0 4px; font-size: 15px; } .month-range h4 small { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--muted); }
 .month-say { margin: 0 0 30px; font-size: 13px; color: var(--muted); }

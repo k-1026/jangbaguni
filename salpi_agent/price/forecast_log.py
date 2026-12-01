@@ -211,6 +211,17 @@ def scorecard():
                          "direction_hit_pct": round(sum(bool(r["direction_hit"]) for r in sure) / len(sure) * 100, 1) if sure else None}}
 
     weekly = summary([r for r in rows if _is_week(r)])
+    # 새 모델(주 평균) 첫 성적: 고정 숫자(~ LOG_UNTIL)와 따로, 날짜 제한 없이 잠정 채점까지 셈 (12/1)
+    new = supabase_db.select("forecast_log", formula_version="like.ai-week*", actual_price="not.is.null",
+                             select="item,kind,base_date,run_date,direction,expected_change_pct,actual_change_pct,direction_hit,in_range,"
+                                    "range_low,range_high,base_price,formula_version,actual_date")
+    first_new = {}
+    for r in sorted(new, key=lambda r: r["run_date"]):
+        first_new.setdefault((r["item"], r["base_date"]), r)
+    new = list(first_new.values())
+    new_model = {"all": summary(new), "kinds": {k: summary([r for r in new if r["kind"] == k]) for k in {r["kind"] for r in new}},
+                 "since": min((r["base_date"] for r in new), default=None), "until": max((r["base_date"] for r in new), default=None),
+                 "confirmed": bool(new) and all(_confirmed(r) for r in new)}
     by_kind, by_item = {}, {}
     for r in rows:
         by_kind.setdefault(r["kind"], []).append(r)
@@ -218,7 +229,7 @@ def scorecard():
     return {"since": since, "until": LOG_UNTIL.isoformat(), "formula_version": FORMULA_VERSION, "all": summary(rows),
             "kinds": {k: summary(v) for k, v in by_kind.items()},
             "items": {k: {**summary(v), "kind": v[0]["kind"]} for k, v in by_item.items()},
-            "week_model": weekly, "week_kinds": sorted(week_kinds),
+            "week_model": weekly, "week_kinds": sorted(week_kinds), "new_model": new_model,
             "note": "화면 대표 숫자: 범위 적중률(in_range_pct, 찍기 range_guess_pct · 평균 폭 ±range_half_pct%) · "
                     "방향 정답률(up_down_hit_pct = 오를 / 내릴, 찍기 up_down_guess_pct) — 모두 전부 채점. "
                     "채점은 기준 날짜 + 7일 이후 첫 시세와 비교, 주 평균 모델(ai-week)은 다음 주 평균과 비교. "

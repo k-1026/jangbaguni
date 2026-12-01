@@ -3470,10 +3470,8 @@ function martCard(x) {
 }
 
 function renderMart() {
-  // 2주 새 오른 재료 → 내린 재료 → 그대로인 재료 순
-  const rank = (x) => (x.change_pct > 0 ? 0 : x.change_pct < 0 ? 1 : 2);
-  const list = mart.items.filter((x) => martCat === "전체" || x.category === martCat)
-    .sort((a, b) => rank(a) - rank(b) || Math.abs(b.change_pct ?? 0) - Math.abs(a.change_pct ?? 0) || a.name.localeCompare(b.name, "ko"));
+  // 가나다 순 (카드에 오름 · 내림 표시가 없어 예전 '오른 재료 먼저' 순서는 뒤죽박죽으로 보였음 → 찾기 쉽게 이름 순)
+  const list = mart.items.filter((x) => martCat === "전체" || x.category === martCat).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   $("#martFilter").innerHTML = ["전체", ...mart.categories].map((c) =>
     `<button type="button" data-cat="${esc(c)}" class="${c === martCat ? "active" : ""}" aria-pressed="${c === martCat}">${esc(c)}</button>`).join("");
   const pages = Math.ceil(list.length / MART_FIRST);

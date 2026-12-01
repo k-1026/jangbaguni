@@ -329,6 +329,9 @@ body.store-view .store-btn { color: #fff; background: var(--primary); }
 /* 재료 페이지는 하락을 파란색으로 (상승 빨강 · 하락 파랑) */
 .item-page { --down: #1F66D1; }
 .item-page .fc-strip.down { background: #E8F0FD; }
+/* 재료 페이지 시세 그래프 아래 예측 띠: 글씨를 더 크게 (첫 화면 슬라이드는 그대로) */
+.item-dash .fc-strip .verdict { font-size: 19px; line-height: 1.35; }
+.item-dash .fc-strip .range { font-size: 15px; line-height: 1.5; }
 .item-dash .slide.card { height: clamp(460px, calc(100vh - 150px), 640px); }
 /* 재료 페이지 왼쪽 목차: 내용과 띄워서 따로 선 흰 카드 (내용이 카드 여러 장이라 붙이면 카드 사이 빈칸에서 어색함). 화면에 붙어 따라오고, 지금 보는 칸은 연한 초록 */
 .item-layout { display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 18px; align-items: start; }

@@ -161,7 +161,7 @@ button.chip:hover { background: #F7FAF3; }
 .slider-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
 .basis { font-size: 13px; font-weight: 500; color: var(--hero-soft, var(--muted)); white-space: nowrap; }
 .slider-nav { display: flex; align-items: center; gap: 8px; }
-.slider-nav button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--hero-dark); color: var(--on-primary-container); font-size: 18px; line-height: 1;
+.slider-nav button { display: grid; place-items: center; padding: 0; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--hero-dark); color: var(--on-primary-container); font-size: 18px; line-height: 1;
   box-shadow: var(--neu-bg-out); transition: box-shadow .15s, color .15s; }   /* 작은 화살표 버튼만 뉴모피즘 */
 .slider-nav button:hover { color: var(--primary); }
 .slider-nav button:active { box-shadow: var(--neu-bg-in); }
@@ -297,6 +297,13 @@ button.chip:hover { background: #F7FAF3; }
   background: var(--surface); box-shadow: 0 4px 16px rgba(0,0,0,.12); font-size: 16px; font-weight: 800; color: var(--ink); white-space: nowrap; }
 .section-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
 .section-head h2 { margin: 0; font-size: 22px; font-weight: 700; }
+/* 영수증 분석 제목 줄 오른쪽 끝 구독 버튼 (연주황 + 반짝, 가격은 작게). 좁은 화면에서는 줄이 넘어가 제목 아래로 */
+.head-sub-btn { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px 8px 13px; border: 0; border-radius: 999px;
+  background: #FFDCC8; color: #A9431A; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.head-sub-btn svg { flex: none; width: 15px; height: 15px; fill: currentColor; }
+.head-sub-btn small { font-size: 13px; font-weight: 500; opacity: .8; }
+.head-sub-btn:hover { background: #FFCDB0; box-shadow: var(--e1); }
+.head-sub-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* 날짜별 표 + 예측 이유 */
 body.item-view .home-only, body.store-view .home-only { display: none; }
@@ -961,6 +968,11 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .sales-hours > span { flex: none; white-space: nowrap; }   /* 좁은 화면에서 '영업'이 세로로 꺾이지 않게 */
 #salesCard.switching .sales-scroll, #salesCard.switching .sales-panel { opacity: .45; transition: opacity .15s; cursor: progress; }   /* 날짜를 바꾸는 중: 새 날짜 표가 뜰 때까지 흐리게 */
 .sales-hours input { height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.time-pick { display: inline-flex; align-items: center; height: 40px; box-sizing: border-box; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.time-pick select { height: 100%; padding: 0 6px 0 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.time-pick select + b + select { padding: 0 10px 0 6px; }
+.time-pick b { font-weight: 400; }
+#costCard.recalc .cost-plan { opacity: .45; }   /* 기준을 바꾼 직후: 제안은 서버가 새 기준으로 다시 계산하는 중 */
 .sales-date input { height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
 /* 접기 · 펼치기(넣기) 버튼 */
 /* 접기 · 펼치기: 글자 · 동그라미 없이 화살표만 (누르는 자리는 44px 그대로) */
@@ -1168,9 +1180,20 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .rc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 0 6px; }
 .rc-head .sub-h { margin: 0; }
 .rc-tools { display: flex; align-items: center; margin-right: calc(32px + 8px + 4px); }   /* 오른쪽 화살표 칸 + 사이 + 줄 안쪽 여백 → 사진 줄 오른쪽 끝에 맞춤 */
-.rc-all { border: 0; background: none; padding: 4px 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
-.rc-all:hover { color: var(--ink); text-decoration: underline; }
+/* 정렬 · 전체 보기: 휴지통과 같은 크기의 아이콘 버튼 */
+.rc-ic { display: grid; place-items: center; width: 28px; height: 28px; margin-right: 6px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.rc-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.rc-ic:hover { color: var(--ink); }
+.rc-ic.rc-sort { display: flex; gap: 4px; width: auto; padding: 0 6px; font: inherit; font-size: 13px; white-space: nowrap; }   /* 정렬은 지금 순서를 글로 같이 */
+.rc-ic.rc-sort svg { width: 17px; height: 17px; }
 .selecting .rc-all { display: none; }
+/* 방금 올린 영수증: 맨 앞 카드가 한 번 살짝 커지며 초록빛 → 원래대로 */
+.rc-flash .rc-thumb { animation: rcFlash 1.6s ease-out 0.3s both; }
+@keyframes rcFlash {
+  25% { transform: scale(1.04); box-shadow: 0 0 0 4px #CFE8B5, 0 6px 18px rgba(59, 122, 10, .35); }
+}
+@media (prefers-reduced-motion: reduce) { .rc-flash .rc-thumb { animation: none; } }
+.selecting .rc-sort { display: none; }
 .rc-trash { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .rc-trash svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .rc-trash:hover { color: var(--up); }
@@ -1259,6 +1282,13 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .buy-link i { font-style: normal; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none;
   font-size: 22px; font-weight: 700; color: var(--primary); background: var(--hero-card, var(--surface)); box-shadow: var(--neu-out, none); transition: box-shadow .15s, transform .15s; }
 button.buy-link { width: 100%; min-height: 100px; font: inherit; text-align: left; cursor: pointer; }   /* 설명 문구를 뺐어도 칸 높이는 그대로 */
+/* 식자재 구매: 흰 카드 (영수증 체험 칸과 같은 흰색 · 여백) */
+button.buy-link { gap: 14px; padding: 18px 20px; }   /* 영수증 체험 칸과 같은 여백 → 그림이 위아래로 줄 맞음 */
+/* 장바구니 그림: 그림 둘레 빈 곳이 영수증 그림보다 넓어서 80px로 그려야 보이는 크기가 같음.
+   차지하는 자리는 영수증과 같은 72px (margin -4px) → 글씨 위치 · 카드 높이 그대로 */
+button.buy-link .buy-emoji { flex: none; display: block; width: 80px; height: 80px; margin: -4px; object-fit: contain; }
+button.buy-link .buy-text { flex: 1; min-width: 0; }
+button.buy-link b { font-size: 20px; }
 button.item-shop { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
 /* 사러 가기: 판매처 고르기 창 */
 .buy-pick { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(16, 22, 18, .48);
@@ -1290,16 +1320,18 @@ button.item-shop { border: 0; font: inherit; font-weight: 700; cursor: pointer; 
 .buy-link:hover i { transform: translateX(2px); }
 .buy-link:active i { box-shadow: var(--neu-in, none); }
 .buy-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-.receipt-link { background: #FFF2C2; color: #2E2300; gap: 14px; padding: 18px 20px; border: 1px solid #FFE08A; }
+.receipt-link { background: var(--hero-card, #fff); color: #2E2300; gap: 14px; padding: 18px 20px; border: 1px solid var(--hero-line, #CBD3C2); }   /* 흰 카드 (식자재 구매와 같음) */
 .receipt-link .receipt-emoji { flex: none; display: block; width: 72px; height: 72px; object-fit: contain; }   /* 영수증 스캔 그림 (투명 바탕) */
 .receipt-link .receipt-text { flex: 1; min-width: 0; }
 .receipt-link b { font-size: 20px; color: #2E2300; }
 .receipt-link small { color: #5C4A00; font-size: 13px; font-weight: 500; line-height: 1.5; white-space: nowrap; }   /* 한 문장은 한 줄에 */
-.receipt-link i { color: #2E2300; background: #FFE38A; box-shadow: 3px 3px 6px #E6C766, -3px -3px 6px #FFFFE0; }   /* 노랑 바탕에 맞춘 볼록 그림자 */
+.receipt-link i { color: #2E2300; background: #FFE38A; box-shadow: 3px 3px 6px #D8D3BC, -3px -3px 6px #FFFFFF; }   /* 노랑 버튼 · 흰 바탕에 맞춘 볼록 그림자 */
 /* 화살표 동그라미 안에 '무료 5회 →' — 글자가 들어가도록 옆으로만 늘림 */
 .receipt-link i.receipt-go { width: auto; padding: 0 14px; border-radius: 22px; font-size: 15px; font-weight: 800; white-space: nowrap; }
-.receipt-link:active i { box-shadow: inset 3px 3px 6px #E6C766, inset -3px -3px 6px #FFFFE0; }
-.receipt-link:hover { background: #FFEBA6; }
+.receipt-link:active i { box-shadow: inset 3px 3px 6px #D8D3BC, inset -3px -3px 6px #FFFFFF; }
+.receipt-link:hover { background: #F7FAF3; }
+/* 구독한 사장님: 화살표만 남음 → 노랑은 그대로, 동그라미 · 화살표 크기만 식자재 구매와 같게 */
+.receipt-link.paid i.receipt-go { width: 44px; padding: 0; border-radius: 50%; font-size: 22px; font-weight: 700; }
 /* 무료 5회를 다 쓴 뒤: 카드는 회색, 오른쪽 '구독하기 →' 버튼만 노랑 그대로 */
 .receipt-link.used-up { background: #F1F2EF; border-color: #DADDD6; }
 .receipt-link.used-up:hover { background: #ECEEEA; }
@@ -1381,6 +1413,12 @@ body.chat-open .fab-count { display: none; }
 .my-plan-link { flex: none; white-space: nowrap; padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; }
 .my-plan-link:hover { color: var(--ink); }
 .my-plan-link.manage { text-decoration: none; font-weight: 700; color: var(--ink); }
+/* 구독 중: 카드를 연두색으로 + 체크 → 다른 카드 사이에서 한눈에 */
+.my-plan:has(.my-plan-on) { background: linear-gradient(135deg, #E4F2D4, #F4FAEE); box-shadow: var(--e1), inset 0 0 0 1px #CFE3B8; }
+.my-plan-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 16px; font-weight: 800; }
+.my-plan > .my-plan-on { flex: 1; white-space: normal; }
+.my-plan-on b { display: block; font-size: 15px; color: #1F4304; }
+.my-plan-on em { font-style: normal; font-size: 13px; color: #3E5A25; }
 /* 구독 관리 화면: 정보 줄 · 최근 결제 */
 .my-card .pm-rows { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0; font-size: 14px; }
 .pm-rows div { display: flex; justify-content: space-between; gap: 12px; }
@@ -1388,6 +1426,21 @@ body.chat-open .fab-count { display: none; }
 .pm-rows dd { margin: 0; font-weight: 700; }
 .pm-pays { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
 .pm-pays li { display: grid; grid-template-columns: 56px 1fr auto; gap: 8px; }
+/* 구독 해지: 맨 아래 작은 글씨 링크 → 확인창(환불 안 됨 한 줄) → 해지 예정 표시 + 해지 취소 */
+.pm-quiet { display: block; margin: 14px auto 0; padding: 6px 10px; background: none; border: 0; font: inherit; font-size: 14px; color: var(--muted);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pm-quiet:hover { color: var(--ink); }
+.pm-tag { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #FFF0EE; color: var(--up); font-size: 12px; font-weight: 800; vertical-align: 2px; }
+.pm-undo { display: block; margin-top: 10px; padding: 4px 0; border: 0; background: none;
+  color: var(--primary); font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pm-undo:hover { color: var(--primary-hover, #326908); }
+.pm-cancel h3 { margin: 0; font-size: 20px; font-weight: 800; }
+.pm-notice { width: 100%; margin: 6px 0 0; padding: 12px 14px; border-radius: 12px; background: #FFF0EE; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.pm-notice b { color: var(--up); }
+.pm-cancel .pay-btn { margin-top: 8px; }
+.pm-cancel-go { width: 100%; min-height: 46px; border: 1.5px solid var(--outline); border-radius: 12px; background: var(--surface);
+  color: var(--up); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pm-cancel-go:hover { border-color: var(--up); }
 
 .my-card.profile img { width: 56px; height: 56px; border-radius: 50%; background: var(--surface-variant); object-fit: cover; }
 .my-card.profile b { display: block; font-size: 17px; } .my-card.profile small { color: var(--muted); }
@@ -1897,6 +1950,9 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .signup-card .login-or { margin: 22px 0 8px; }
 .signup-card .login-input { background: #F3F7EE; border-color: transparent; }
 .signup-card .login-input:focus { background: var(--surface); border-color: var(--primary); }
+/* 회원가입 아이디가 규칙에 안 맞으면 칸을 빨갛게 (이름표 안내 글씨도) */
+.signup-card .login-input.bad, .signup-card .login-input.bad:focus { background: #FFF0EE; border-color: var(--up); box-shadow: 0 0 0 3px #FBD9D5; }
+.signup-card .login-label.bad small { color: var(--up); font-weight: 700; }
 .signup-card .login-label small { margin-left: auto; color: var(--muted); font-size: 12.5px; font-weight: 500; }
 .signup-sec { margin: 30px 0 14px; padding-left: 10px; border-left: 4px solid var(--login-deep); font-size: 16px; font-weight: 900; line-height: 1.2; }
 .signup-inline { display: flex; gap: 8px; margin-bottom: 20px; }
@@ -2074,7 +2130,9 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .pay-back { padding: 6px 12px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; }
 .pay-back:hover { color: var(--ink); text-decoration: underline; }
 /* ⓪ 구독 안내 (결제 전): 창 바탕은 베이지, 혜택 카드는 흰색 */
-.pay-box:has(.pay-intro) { background: #F3F1EC; }
+/* 구독 안내창: 디자인 그대로, 화면 위아래 여백(16px씩)을 4px로 줄여 창을 더 길게 → 스크롤 없이 다 보이게 */
+.modal:has(.pay-intro) { padding-block: 4px; }
+.pay-box:has(.pay-intro) { background: #F3F1EC; max-height: calc(100vh - 8px); }
 .pay-intro img { width: 120px; height: auto; }
 .pay-intro h3 { margin: 4px 0 0; font-size: 22px; font-weight: 800; white-space: nowrap; }
 .pay-top { align-self: flex-start; padding: 0; }
@@ -2085,7 +2143,7 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .pay-ben i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; background: var(--primary); color: #fff; font-style: normal; font-size: 13px; font-weight: 800; }
 .pay-ben b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); }
 .pay-ben span { font-size: 13px; color: var(--muted); }
-.pay-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.pay-refund { margin: 4px 0 -4px; font-size: 12px; line-height: 1.3; color: #8A928C; }   /* 결제 버튼 바로 아래, 조용히 */
 .pay-btn.pay-go { color: #fff; background: var(--primary); border-color: var(--primary); }
 .pay-btn.pay-go:hover { background: var(--primary-hover); }.sk-pick button.new { border-style: dashed; border-color: var(--primary); color: var(--primary); font-weight: 700; }
 .sk-adding select { padding: 8px 6px; border: 1px solid var(--outline); border-radius: 10px; font: inherit; font-size: 14px; background: var(--surface); }
@@ -2100,3 +2158,73 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .sk-step button { width: 26px; height: 18px; padding: 0; border: 0; border-radius: 5px; background: none; font-size: 10px; line-height: 1; color: var(--muted); cursor: pointer; touch-action: none; user-select: none; }
 .sk-step button:hover { background: rgba(0, 0, 0, .06); color: var(--ink); }
 .sk-step button:active { background: var(--primary-container); color: var(--primary); }
+
+/* ===== 폰 화면(폭 700px 이하) 시세보드 · 대형마트 (안드로이드 앱과 같은 모양, 12/1 앱 모양을 웹 반응형에 적용) — 맨 아래라 위 규칙보다 우선 ===== */
+.m-br, .mart-hint { display: none; }
+@media (max-width: 700px) {
+  * { -webkit-tap-highlight-color: transparent; }   /* 터치할 때 눌린 칸 모양 하이라이트 끄기 */
+  /* 홈: 살피 인사말 → 시세보드 → 오른/내린 야채 → 영수증 분석 → 식자재 구매 순서 */
+  .hero-inner { display: flex; flex-direction: column; gap: 14px; }
+  .hero-text { display: contents; }
+  .hero-title { order: 0; } .hero-board { order: 1; } .hero-text > :not(.hero-title) { order: 2; }
+  .hero-text > .buy-link:not(.receipt-link) { order: 3; margin-bottom: 28px; }
+  /* 시세보드 위줄: 기준 문구 / 아래줄: 왼쪽 종류 칩(야채 · 과일 · 수산물 · 육류) · 오른쪽 넘기기 버튼 */
+  .slider-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 10px; }
+  .slider-title { display: contents; }
+  .hero-title, .slider-head .basis { display: none; }   /* 폰 홈: 살피 인사말(사진 · 글) · 기준 문구는 빼고 시세보드부터 */
+  .hero-inner { padding-top: 18px; }
+  .slider-head .board-tabs { grid-area: 1 / 1; justify-self: start; max-width: 100%; }
+  .slider-head .slider-nav { grid-area: 1 / 2; justify-self: end; gap: 4px; }
+  .slider-head .slider-nav button { width: 30px; height: 30px; }
+  .slider-head .slide-count { min-width: 34px; font-size: 12px; }
+  .slider-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .board-tabs button { padding: 6px 9px; font-size: 13px; }
+  /* 보드 세로를 줄임 · 손가락으로 좌우 넘기기(세로 스크롤은 그대로) */
+  .slider { touch-action: pan-y; align-items: flex-start; }
+  .slide { height: auto; min-height: 0; }   /* 설명이 길어도 글자가 잘리지 않게 높이를 내용에 맞춤 */
+  .slide:not([data-item=""]) .chart-box { flex: none; height: 200px; }
+  .slide.card { padding: 14px 16px; }
+  .slide .chart-head { gap: 6px; } .slide .chart-head h3 { font-size: 18px; }
+  .slide.card .legend span { padding: 2px 7px; font-size: 11px; }
+  .slide[data-item=""] { height: auto; }   /* 전체 시세: 품목 수만큼 세로로 늘림 (스크롤 없이) */
+  .slide[data-item=""] .chart-box { flex: none; }
+  .slide[data-item=""] .legend { display: none; }   /* 전체 시세: 오른쪽=오름 · 왼쪽=내림 이라 범례 불필요 */
+  /* 예측 설명 칸: 줄바꿈 · 살피는 칸 위에 서서 말함(발끝을 칸 아래변에) · 말풍선은 살피 왼쪽 빈 자리, 꼬리는 오른쪽 */
+  .m-br { display: inline; }
+  .slide .fc-strip { margin-top: 36px; padding: 8px 80px 8px 16px; min-height: 60px; }
+  .slide .fc-strip .verdict { font-size: 14px; line-height: 1.35; }
+  .slide .fc-strip .range { font-size: 11.5px; line-height: 1.45; }
+  .slide .fc-strip .verdict, .slide .fc-strip .range { word-break: keep-all; }
+  .slide .fc-strip .range .sep { display: block; width: 0; height: 0; margin: 0; background: none; border: 0; }
+  /* 살피 · 말풍선을 설명 칸 맨 위 기준으로 고정 — 설명이 길어 칸이 높아져도 머리만 칸 위로 튜어나오고 말풍선은 그 왼쪽 칸 바로 위에 뜨게 */
+  .slide .fc-strip .advice { --kit: 64px; position: static; }
+  .slide .fc-strip .pose { position: absolute; right: 4px; bottom: calc(4px - (240 - var(--foot)) * var(--h) / 240); z-index: 2; }
+  .slide .fc-strip .say { display: block; position: absolute; left: auto; top: auto; bottom: calc(100% - 2px); z-index: 2; right: calc(var(--side) * var(--h) / 240 + 18px); font-size: 12px; padding: 6px 11px; }
+  .slide .fc-strip .say::after { right: -7px; top: 14px; bottom: auto; border-width: 6px 0 6px 8px; border-color: transparent transparent transparent var(--surface); }
+  /* 대형마트 판매가: 가로 3칸 카드 · 카드를 누르면 판매처별 가격 창 · 비교가 있는 제품은 가격 옆에 파란 원 */
+  .mart-hint { display: block; margin: 0 2px 10px; font-size: 13px; color: var(--muted); }
+  .mart-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; align-items: start; gap: 8px; }
+  .mart-item { padding: 10px 8px; gap: 3px; border-radius: 14px; cursor: pointer; }
+  .mart-item h3, .mart-item h3.long { min-height: 0; height: auto; font-size: 13px; line-height: 1.3; display: block; }
+  .mart-item h3 .mart-name, .mart-item h3 .mart-spec { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; display: block; margin: 0; }
+  .mart-item h3 .mart-spec { font-size: 11px; font-weight: 400; }
+  .mart-low b { font-size: 15px; }
+  .mart-go { padding: 8px 2px; gap: 2px; white-space: nowrap; overflow: hidden; font-size: clamp(10.5px, 3vw, 14px); }
+  .mart-go .ext { width: 1em; height: 1em; flex: none; }
+  .mart-chains { display: none; }
+  .mart-item.has-cmp .mart-low { display: flex; align-items: center; gap: 6px; }
+  .mart-item.has-cmp .mart-low::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #1D5FD6; flex: none; }
+}
+.mart-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(16, 22, 18, .5); }
+.mart-modal .box { position: relative; width: 100%; max-width: 420px; max-height: 82vh; overflow-y: auto; padding: 26px 20px 20px; border-radius: 24px; background: var(--surface); box-shadow: var(--e3); }
+.mart-modal .x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--primary-container); color: var(--on-primary-container); }
+.mart-modal .x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.mart-modal h3 { margin: 0 44px 0 0; font-size: 22px; line-height: 1.3; word-break: keep-all; min-height: 0; }
+.mart-modal h3 .mart-name, .mart-modal h3 .mart-spec { display: block; white-space: normal; }
+.mart-modal h3 .mart-spec { margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--muted); }
+.mart-modal .mart-low { margin: 14px 0 0; } .mart-modal .mart-low b { font-size: 30px; color: var(--on-primary-container); }
+.mart-modal .mart-go { font-size: 16px; padding: 14px 8px; }
+.mart-modal h4 { margin: 20px 0 6px; font-size: 15px; }
+.mart-modal ul { list-style: none; margin: 0; padding: 0; display: block; }
+.mart-modal li { display: flex; justify-content: space-between; gap: 10px; padding: 11px 2px; border-top: 1px solid var(--outline-variant); font-size: 15px; }
+.mart-modal li.mart-min span, .mart-modal li.mart-min b { color: #1D5FD6; font-weight: 700; }

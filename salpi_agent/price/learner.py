@@ -312,16 +312,13 @@ def _gemini_json(prompt):
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         return None
-    from google import genai
-    from google.genai import types
-    client = genai.Client(api_key=key)
+    from chat import gemini_rest as G   # SDK 없이 직접 부름 (12/1)
     models = [os.getenv("GEMINI_MODEL", "gemini-3.8-flash")] + [
         m.strip() for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash-preview,gemini-3.5-flash-lite").split(",") if m.strip()]
     for model in models:
         try:
-            r = client.models.generate_content(model=model, contents=prompt, config=types.GenerateContentConfig(
-                response_mime_type="application/json", temperature=0.4))
-            return json.loads(r.text)
+            return json.loads(G.generate(key, model, [{"role": "user", "parts": [{"text": prompt}]}],
+                                         temperature=0.4, json_mode=True, timeout=60))
         except Exception as e:
             print(f"  ! AI({model}) 실패: {type(e).__name__} → 다음 모델")
     return None

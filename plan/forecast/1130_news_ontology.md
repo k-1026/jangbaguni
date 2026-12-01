@@ -4,6 +4,7 @@
 > 코드: [experiments/news_ontology.py](../../salpi_agent/experiments/news_ontology.py) · 결과 원본: `salpi_agent/experiments/results/news_ontology.json`
 > 자료: `data/raw/1130_news_ontology/` — 관계도 `ontology.json`, 뉴스 제목 5,930건 (구글 뉴스 RSS, 26품목 · 최근 12개월), 주산지 날씨 (기상청 ASOS 21곳, 2021 ~ 2026-11. 진도는 자료 없음)
 > 시험: 야채 4,509건 · 과일 2,900건 (최근 1년), 지금 모델과 같은 자료 · 설정
+> 이후: 관계마다 가중치(영향 크기 · 방향) → [1130_ontology_weights.md](1130_ontology_weights.md)
 > 이후: 뉴스 2년 치 · 실전 기록 채점 → [1130_news_live.md](1130_news_live.md)
 
 ## 0. 한 줄 요약

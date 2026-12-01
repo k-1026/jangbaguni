@@ -329,10 +329,8 @@ body.store-view .store-toc { position: fixed; top: 210px; left: calc(max(0px, (1
 #menuForecast, #orderCard { scroll-margin-top: 84px; }
 .toc-flash { animation: flash 1.2s; }   /* 목차에서 누른 칸을 잠깐 테두리로 */
 /* 목차(180px) + 사이 18px 만큼 내용을 오른쪽으로. 목차와 내용을 한 덩어리(최대 1398px)로 가운데에 두어 양옆 여백이 같게 */
-@media (min-width: 901px) {
-  body.store-view .store-only.wrap { max-width: 1398px; padding-left: 218px; }
-  body.store-view .store-head.wrap { padding-left: 20px; }   /* 가게 이름 · 설명은 목차 위에서 화면 너비 전체로 (목차 시작 높이는 app.js storeTocSpy) */
-}
+/* 가게 이름 · 설명도 아래 칸 제목(영수증 분석)과 같은 왼쪽 선에 맞춤. 목차는 그 아래 첫 칸 높이에서 시작 (app.js storeTocSpy) → 제목 왼쪽은 비워 둠 */
+@media (min-width: 901px) { body.store-view .store-only.wrap { max-width: 1398px; padding-left: 218px; } }
 @media (max-width: 900px) {   /* 좁은 화면: 왼쪽 자리가 없어 위쪽 가로 한 줄 (큰 항목은 빼고 작은 목록 두 개가 대신 들어감) */
   body.store-view .store-toc { position: sticky; top: 64px; left: auto; width: auto; display: flex; gap: 6px; padding: 8px 16px; border-radius: 0; box-shadow: none;
     overflow-x: auto; background: var(--bg); }
@@ -344,6 +342,9 @@ body.store-view .store-toc { position: fixed; top: 210px; left: calc(max(0px, (1
 .store-head h1 { margin: 6px 0 4px; font-size: 28px; }
 .store-head h1:has(b) { font-weight: 500; color: var(--muted); }   /* "사장님의 가게"는 가늘게 · 가게 이름만 굵고 진하게 */
 .store-head h1 b { font-weight: 800; color: var(--ink); }
+/* 가게 이름 · 설명과 첫 칸(영수증 분석) 사이 구분선: 제목과 칸 제목이 한 덩어리로 보이지 않게 (내용 칸 너비만큼) */
+.store-head::after { content: ""; display: block; margin-top: 22px; border-bottom: 1px solid var(--outline); }
+body.store-view .store-head + .store-toc + .section { padding-top: 28px; }   /* 선 아래 여백은 조금 줄임 */
 @media (max-width: 520px) { .store-head h1 { font-size: 21px; } }   /* 휴대폰: '○○ 식당 사장님의 가게'가 두 줄로 꺾이지 않게 */
 /* 나의 가게 버튼: 연한 초록 버튼, 나의 가게 페이지에서는 진한 초록 */
 .store-btn { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; background: var(--primary-container); color: var(--on-primary-container);

@@ -1160,7 +1160,7 @@ let storeSub = "menuForecast";
 const storeTop = (id) => document.getElementById(id)?.getBoundingClientRect().top ?? Infinity;
 const storeSideBySide = () => Math.abs(storeTop("menuForecast") - storeTop("orderCard")) < 8;
 function storeTocSpy() {
-  // 가게 이름 · 설명은 맨 위 한 줄로 두고, 목차는 첫 칸(영수증 분석) 제목 높이에서 시작 → 스크롤하면 위 메뉴줄 아래(86px)에 붙음
+  // 가게 이름 · 설명은 내용 칸의 왼쪽 선에 맞춰 위에 두고, 목차는 첫 칸(영수증 분석) 제목 높이에서 시작 → 스크롤하면 위 메뉴줄 아래(86px)에 붙음
   // 좁은 화면(가로 한 줄)은 style.css 의 sticky 를 그대로 씀
   $("#storeToc").style.top = innerWidth > 900 ? `${Math.max(86, $("#receipt .section-head").getBoundingClientRect().top)}px` : "";
   let at = "receipt";

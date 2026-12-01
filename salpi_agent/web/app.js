@@ -3438,6 +3438,7 @@ function renderScore() {
   const ten = (p) => (p == null ? "—" : Math.round(p / 10));
   const name = (k) => (label === "전체" ? k : `${esc(label)} · ${k}`);
   $("#scoreWhere").textContent = `${big.where}을 모두 1주 뒤 실제 시세로 채점했어요`;   // 무엇을 채점했나는 제목 아래 한 줄로
+  // 12/1: 숫자 두 칸 아래 한 줄 = 종류 탭(왼쪽, 가격 범위 밑) · 접기(오른쪽)
   $("#scoreCard").innerHTML = `<div class="score-top">
       <div class="score-nums">
         <div class="score-num"><span>${name("가격 범위")}</span><b title="그냥 지금 값 그대로 찍으면 ${pctOr(big.rangeGuess)}">${pctOr(big.range)}</b>

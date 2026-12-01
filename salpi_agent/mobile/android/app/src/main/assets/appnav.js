@@ -1,4 +1,5 @@
-// 살피 앱 아래 메뉴: 홈 · 식자재/대형마트 · 살피 예측률 · 살피 챗봇
+// 살피 폰 화면 아래 메뉴: 홈 · 식자재/대형마트 · 살피 예측률 · 살피 챗봇 (폭 700px 이하 웹 + 안드로이드 앱이 같이 씁)
+// 이 파일은 mobile/android/app/src/main/assets/appnav.js 와 같은 내용 — 한쪽을 고치면 다른 쪽도 같이 고칠 것
 // 앱이 웹사이트를 불러올 때마다 MainActivity 가 이 파일을 화면에 넣음 (웹 배포를 기다리지 않음)
 (function () {
   if (document.getElementById("appNav")) return;
@@ -43,6 +44,7 @@
     #martGrid .mart-go { padding: 8px 2px; gap: 2px; white-space: nowrap; overflow: hidden; font-size: clamp(11px, 3.3vw, 14px); }   /* 한 줄에 들어가는 선에서 최대한 크게 */
     #martGrid .mart-go .ext { width: 1em; height: 1em; flex: none; }
     #martGrid .mart-chains { display: none; }   /* 판매처별 가격은 카드를 누르면 뜨는 창에서 */
+    .mart-hint { display: none !important; }   /* 웹(폰)이 넣는 안내 문구는 앱에서는 아래 #appMartHint 를 쓰므로 숨김 */
     #appMartHint { margin: 0 2px 10px; font-size: 13px; color: #5B645E; }
     /* 판매처별 가격 비교가 있는 제품(2곣 이상 조사): 가격 오른쪽에 파란 원 */
     .blue-dot, #martGrid .mart-item:has(.mart-chains ul) .mart-low::after { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #1D5FD6; flex: none; }
@@ -75,7 +77,8 @@
     .slider-head .slider-nav { grid-area: 1 / 2; justify-self: end; }
     /* 보드 세로를 줄임 · 손가락으로 좌우로 넘기기(세로 스크롤은 그대로 두고, 가로 밀기는 웹의 넘김 코드가 받도록) */
     .slider { touch-action: pan-y; }
-    .slide { height: 390px !important; }
+    .slide { height: auto !important; }   /* 설명이 길어도 글자가 카드 밖으로 나가지 않게 높이는 내용에 맞춤 */
+    .slide:not([data-item=""]) .chart-box { flex: none; height: 200px; }
     .slide.card { padding: 14px 16px; }
     .slide .chart-head { gap: 6px; } .slide .chart-head h3 { font-size: 18px; }
     .slide.card .legend span { padding: 2px 7px; font-size: 11px; }
@@ -84,15 +87,18 @@
     .slide[data-item=""] .chart-box { flex: none; }
     .slide[data-item=""] .legend { display: none; }   /* 전체 시세: 오른쪽=오름 · 왼쪽=내림 이라 범례 불필요 */
     .slide .fc-strip { padding-top: 8px; padding-bottom: 8px; }
-    .slide .fc-strip .advice { --kit: 64px; right: 2px; bottom: calc(4px - (240 - var(--foot)) * var(--h) / 240); }   /* 발끝을 칸 아래변에 맞춤 → 칸 위로 말하는 것처럼 */   /* 예측 설명 옛 살피: 칸 오른쪽 끝에 붙여 글자를 가리지 않게 */
-    .slide .fc-strip { padding-right: 84px; }
+    /* 살피 · 말풍선을 설명 칸 맨 위 기준으로 고정 — 칸이 높아져도 머리만 칸 위로 튜어나오고 말풍선은 칸 바로 위에 뜨게 */
+    .slide .fc-strip .advice { --kit: 64px; position: static; }
+    .slide .fc-strip .pose { position: absolute; right: 4px; bottom: calc(4px - (240 - var(--foot)) * var(--h) / 240); z-index: 2; }   /* 발끝을 칸 아래변에 (포즈마다 키가 달라도 붕 뜨지 않게) */
+    .slide .fc-strip { margin-top: 36px; min-height: 60px; padding-right: 80px; }
+    .slide .fc-strip .verdict { font-size: 14px; line-height: 1.35; } .slide .fc-strip .range { font-size: 11.5px; line-height: 1.45; }
     /* 예측 설명: '/' 마다 줄바꿈 (판정 / (큰 변화는 아니에요) / 다음 주 평균 약 ○○원/kg / 근거) — 문단 안에서는 단어 단위로 끊김 */
     .slide .fc-strip .verdict, .slide .fc-strip .range { word-break: keep-all; }
     .slide .fc-strip .range .sep { display: block; width: 0; height: 0; margin: 0; background: none; border: 0; }
     /* 살피 말풍선: 살피 머리 위, 꼬리는 아래(살피 쪽)로 */
     /* 말풍선: 살피 왜쪽(차트와 설명 칸 사이 빈 자리), 꼬리는 오른쪽(살피 쪽) — 그래프를 가리지 않게 */
-    .slide .fc-strip .say { display: block !important; left: auto !important; bottom: auto !important; top: -22px !important;
-      right: calc(var(--side) * var(--h) / 240 + 14px) !important; font-size: 12.5px; padding: 6px 11px; }
+    .slide .fc-strip .say { display: block !important; position: absolute; left: auto !important; top: auto !important; bottom: calc(100% - 2px) !important; z-index: 2;
+      right: calc(var(--side) * var(--h) / 240 + 18px) !important; font-size: 12px; padding: 6px 11px; }
     .slide .fc-strip .say::after { right: -7px; top: 14px; bottom: auto; border-width: 6px 0 6px 8px; border-color: transparent transparent transparent var(--surface); }
     #appShops { margin: 4px 0 18px; }
     #appShops h3 { margin: 0 2px 10px; font-size: 18px; font-weight: 800; }
@@ -226,6 +232,12 @@
     document.querySelectorAll(".fc-strip .verdict:not([data-sp])").forEach((v) => {
       v.dataset.sp = "1";
       v.innerHTML = v.innerHTML.replace(/\s+(\()/, "<br>$1");
+    });
+    // 설명줄도 괄호에서 줄바꿈: '다음 주 평균 약 770원/kg' / '(이번 주 평균보다 3.0%↑)' — 괄호 안이 중간에서 끊기지 않게
+    document.querySelectorAll(".fc-strip .range:not([data-sp])").forEach((r) => {
+      r.dataset.sp = "1";
+      r.innerHTML = r.innerHTML.replace(/\s+(\(이번)/, "<br>$1");
+      r.querySelectorAll("br").forEach((b) => { b.nextSibling?.nodeType === 3 && (b.nextSibling.textContent = b.nextSibling.textContent.replace(/^\s+/, "")); });
     });
   }, 150);
   // 보드(슬라이더) 높이 = 지금 보이는 장의 높이 (늘어난 '전체 시세' 장이 다른 장 아래 빈칸을 만들지 않게)

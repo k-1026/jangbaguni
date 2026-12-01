@@ -74,6 +74,37 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="살피", lifespan=lifespan)
+
+# 보안 머리말 (12/1): 다른 사이트가 살피 화면을 틀(iframe) 안에 넣어 속이는 것 · 파일 종류 바꿔치기 · 주소 새어 나가기를 막음
+# 응답을 모아 두지 않고 머리말만 덧붙임 → 챗봇 답이 조각조각 흘러나오는 것(스트림)에 영향 없음
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "geolocation=(), microphone=()",   # 결제(토스 결제창)는 막지 않음
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+}
+
+
+class SecurityHeaders:
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.inner(scope, receive, send)
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                have = {k.lower() for k, _ in message.get("headers", [])}
+                message["headers"] = list(message.get("headers", [])) + [
+                    (k.encode(), v.encode()) for k, v in SECURITY_HEADERS.items() if k.lower().encode() not in have]
+            await send(message)
+        await self.inner(scope, receive, send_with_headers)
+
+
+app.add_middleware(SecurityHeaders)
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 app.mount("/mobile", StaticFiles(directory=MOBILE), name="mobile")   # 모바일 화면 파일 (주소는 /m/)
 app.mount("/receipts_demo", StaticFiles(directory=ROOT / "store" / "receipts_demo"), name="receipts_demo")   # 시연용 가상 영수증
@@ -591,10 +622,16 @@ class ReceiptSave(ReceiptIn):
 _HITS, _HITS_LOCK = {}, threading.Lock()
 LIMITS = {   # 종류: (1분에, 하루에)
     "chat": (8, 150), "receipt_anon": (3, 15), "receipt_user": (6, 60), "receipt_save": (6, 60),
+    # 12/1 보안: 비밀번호 마구 넣어 보기 · 가짜 계정 대량 가입 막기 (접속한 곳마다)
+    "login": (10, 200), "signup": (5, 30), "refresh": (30, 2000),
 }
 
 
 def _client_ip(request):
+    """접속한 곳의 주소. Cloudflare 를 앞에 둔 뒤에는(환경 변수 BEHIND_CLOUDFLARE=1) Cloudflare 가 알려 주는 진짜 주소를 씀
+    (안 그러면 모든 사람이 Cloudflare 주소 하나로 보여 횟수 제한이 한꺼번에 걸림). 평소에는 그 머리말을 믿지 않음 (누구나 지어 보낼 수 있어서)."""
+    if os.getenv("BEHIND_CLOUDFLARE", "").strip() == "1" and request.headers.get("cf-connecting-ip"):
+        return request.headers["cf-connecting-ip"].strip()
     fwd = request.headers.get("x-forwarded-for") or request.headers.get("x-real-ip") or ""
     return fwd.split(",")[0].strip() or (request.client.host if request.client else "?")
 
@@ -982,17 +1019,20 @@ def _auth(fn):
 
 
 @app.post("/api/auth/signup")
-def auth_signup(body: SignupIn):
+def auth_signup(body: SignupIn, request: Request):
+    _limit(request, "signup")
     return _auth(lambda: auth.signup(_clean_body(body.model_dump(), TEXT_LIMITS)))
 
 
 @app.post("/api/auth/login")
-def auth_login(body: LoginIn):
+def auth_login(body: LoginIn, request: Request):
+    _limit(request, "login")
     return _auth(lambda: auth.login(body.id, body.password))
 
 
 @app.post("/api/auth/refresh")
-def auth_refresh(body: RefreshIn):
+def auth_refresh(body: RefreshIn, request: Request):
+    _limit(request, "refresh")
     return _auth(lambda: auth.refresh(body.refresh_token))
 
 

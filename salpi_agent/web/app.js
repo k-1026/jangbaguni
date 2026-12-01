@@ -3406,7 +3406,6 @@ function scoreDetail(basis) {
   // 위 고른 숫자 칸과 붙는 판 (첫 칸을 고르면 왼쪽 위 모서리를 각지게)
   return `<div class="score-detail${rng ? " first" : ""}" id="scoreDetail">
     ${shown.length ? `<div class="score-groups">${cards}</div>` : `<p class="muted small">품목별로 보여 줄 만큼 채점한 예측이 아직 없어요</p>`}
-    ${scoreKind === NO_DIR ? `<p class="score-note">수산물은 값이 잘 안 변해서 가격 범위만 알려 드려요</p>` : ""}
   </div>`;
 }
 // 최근 1년 시험 성적: 전체 = 야채 · 과일을 건수로 가중 평균, 육류 · 수산물(고정 공식)은 시험 성적 없음 → 실전 숫자만
@@ -3451,7 +3450,8 @@ function renderScore() {
   $("#scoreCard").innerHTML = `<div class="score-top">
       <div class="score-nums" role="group" aria-label="아래 재료를 나누는 기준">
         ${pick("range", "가격 범위", big.range, `그냥 지금 값 그대로 찍으면 ${pctOr(big.rangeGuess)}`)}
-        ${label === NO_DIR ? "" : pick("ud", "가격 등락", big.ud, `그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}`)}
+        ${label === NO_DIR ? `<p class="score-note">수산물은 값이 잘 안 변해서 가격 범위만 알려 드려요</p>`   // 가격 등락 칸 자리에 안내
+          : pick("ud", "가격 등락", big.ud, `그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}`)}
       </div>
       <div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
         `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>

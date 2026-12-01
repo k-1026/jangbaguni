@@ -1278,7 +1278,12 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
   font-size: 22px; font-weight: 700; color: var(--primary); background: var(--hero-card, var(--surface)); box-shadow: var(--neu-out, none); transition: box-shadow .15s, transform .15s; }
 button.buy-link { width: 100%; min-height: 100px; font: inherit; text-align: left; cursor: pointer; }   /* 설명 문구를 뺐어도 칸 높이는 그대로 */
 /* 식자재 구매: 위 영수증 체험(노랑)과 한 가족인 연한 크림. 화살표 볼록 그림자도 크림 바탕에 맞춤 */
-button.buy-link { background: #FFFAEB; border-color: #FCE7A8; }
+button.buy-link { background: #FFFAEB; border-color: #FCE7A8; gap: 14px; padding: 18px 20px; }   /* 영수증 체험 칸과 같은 여백 → 그림이 위아래로 줄 맞음 */
+/* 장바구니 그림: 그림 둘레 빈 곳이 영수증 그림보다 넓어서 80px로 그려야 보이는 크기가 같음.
+   차지하는 자리는 영수증과 같은 72px (margin -4px) → 글씨 위치 · 카드 높이 그대로 */
+button.buy-link .buy-emoji { flex: none; display: block; width: 80px; height: 80px; margin: -4px; object-fit: contain; }
+button.buy-link .buy-text { flex: 1; min-width: 0; }
+button.buy-link b { font-size: 20px; }
 button.buy-link i { color: #2E2300; background: #FFF2C2; box-shadow: 3px 3px 6px #E9DDB0, -3px -3px 6px #FFFFFF; }
 button.buy-link:hover { background: #FFF5D6; }
 button.buy-link:active i { box-shadow: inset 3px 3px 6px #E9DDB0, inset -3px -3px 6px #FFFFFF; }

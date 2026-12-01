@@ -22,7 +22,6 @@
     #fab { display: none !important; }
     #score, #mart { scroll-margin-top: 76px; }   /* 위 헤더에 제목이 가려지지 않게 */
     .chat { bottom: 64px !important; }
-    body.kb #appNav { display: none; } body.kb { padding-bottom: 0 !important; } body.kb .chat { bottom: 0 !important; }   /* 글자를 입력하는 중(키보드)에는 메뉴를 숨김 */
     /* 화면 나눔: 홈 = 시세보드 · 오른/내린 야채 · 식자재 구매 · 영수증 분석만. 예측률 · 식자재·마트 · 챗봇은 아래 메뉴로 들어가는 따로 화면 */
     .pattern-zone, #context, .footer { display: none !important; }
     body.app-mart .pattern-zone, body.app-score .pattern-zone { display: block !important; }
@@ -31,7 +30,6 @@
     /* 챗봇 화면: 위 헤더와 아래 메뉴 사이를 전부 채움 (탭으로 나가고 들어가므로 닫기 · 작게 하기 버튼은 숨김) */
     body.app-chat .chat { position: fixed !important; top: var(--appTop, 88px) !important; left: 0 !important; right: 0 !important; bottom: 64px !important;
       width: 100% !important; height: auto !important; max-height: none !important; border-radius: 0 !important; transform: none !important; }
-    body.app-chat.kb .chat { bottom: 0 !important; }
     body.app-chat .chat-min, body.app-chat .chat-close { display: none !important; }
     /* 대형마트 판매가: 가로 3칸 카드 · 판매처별 가격은 카드 안에서 표로 펼침 (웹 style.css 는 폰에서 1줄 1칸 + 위로 뜨는 말풍선) */
     #martGrid.mart-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; align-items: start; gap: 8px; }
@@ -183,9 +181,7 @@
     chat: () => (home() ? screen("chat") : location.assign("/#chat")),
   };
   nav.addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) act[b.dataset.tab](); });
-  const typing = (e) => e.target.matches?.("input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea");
-  addEventListener("focusin", (e) => { if (typing(e)) document.body.classList.add("kb"); });
-  addEventListener("focusout", (e) => { if (typing(e)) document.body.classList.remove("kb"); });
+  // 아래 메뉴는 키보드를 열어도 · 닫아도 안 없어짐 (예전에 글자 입력 중 숨기며 'kb' 클래스를 썼는데, 키보드를 뒤로가기로 내리면 focusout 이 안 와 메뉴가 안 돌아왔음)
   // ‘전체 ○○ 시세’ 막대차트: 사람 이름이 좌우로 겹치는 것을 세로로 세워 쓴다 (차트가 그려진 뒤에 고침 — 웹 코드는 그대로)
   setInterval(() => {
     if (typeof Chart === "undefined") return;
@@ -240,14 +236,7 @@
       r.querySelectorAll("br").forEach((b) => { b.nextSibling?.nodeType === 3 && (b.nextSibling.textContent = b.nextSibling.textContent.replace(/^\s+/, "")); });
     });
   }, 150);
-  // 보드(슬라이더) 높이 = 지금 보이는 장의 높이 (늘어난 '전체 시세' 장이 다른 장 아래 빈칸을 만들지 않게)
-  setInterval(() => {
-    const sl = document.getElementById("slider"), s = sl ? [...sl.querySelectorAll(".slide")] : [];
-    if (!s.length) return;
-    const step = s[1] ? s[1].offsetLeft - s[0].offsetLeft : sl.clientWidth;
-    const h = s[Math.min(Math.round(sl.scrollLeft / step), s.length - 1)].offsetHeight + 64;   // + 위아래 여백 32px 씩 (style.css .slider)
-    if (h > 64 && sl.style.height !== `${h}px`) sl.style.height = `${h}px`;
-  }, 60);
+  // (보드 높이를 지금 장에 맞추는 일은 웹 app.js 의 fitSliderHeight 가 함 — 여기서 60ms 마다 다시 재면 화면이 버벅여 터치가 씨히던 것을 뛰었음)
   // 스플래시 사진 내리기: 메인 화면 · 챗봇이 다 그려진 뒤에 네이티브에 알림 (네이티브는 최소 1.3초는 보여 줌). 홈이 아닌 화면이면 바로. 최대 8초
   //  · 시세 카드가 있고, ‘전체 시세’ 막대가 눕혀 그려졌고  · 챗봇 대화가 채워졌고(인사 · 알림)  · 글꼴 · 이미지가 다 받아졌고
   //  · 챗봇 창을 화면 밖에서 한 번 열었다 닫아 처음 열 때 버벼지 않게 미리 그려 둔다 (입력칸 포커스 없이 클래스만 붙였다 떼기)

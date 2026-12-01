@@ -89,7 +89,11 @@ let boardTab = "야채";      // 시세 대시보드 탭: 농산물 야채 · �
 // 야채 · 과일은 /api/overview 한 번으로 받고 kind 로 나눔. 제철이 아니라 4주 동안 거래가 8일 안 되는 과일은 숨김
 const PRODUCE = (t) => t === "야채" || t === "과일";
 const kindOf = (r) => r.kind || "야채";
-const produceRows = (kind = boardTab) => overview.filter((r) => kindOf(r) === kind && r.wholesale_kg && (r.history || []).length >= 8);
+// 시세보드 재료 설정 (마이페이지 › 시세보드 설정): 분류(야채 · 과일 · 수산물 · 육류)마다 보고 싶은 재료만 고름. 안 고른 분류 · 고른 게 하나도 없는 분류는 전부 보임 (이 기기에 기억)
+const BOARD_PICK_KEY = "salpi_board_items";
+const boardPick = () => { try { return JSON.parse(localStorage.getItem(BOARD_PICK_KEY) || "{}") || {}; } catch (e) { return {}; } };
+const pickRows = (kind, rows) => { const p = boardPick()[kind]; const got = p?.length ? rows.filter((r) => p.includes(r.item)) : rows; return got.length ? got : rows; };
+const produceRows = (kind = boardTab) => pickRows(kind, overview.filter((r) => kindOf(r) === kind && r.wholesale_kg && (r.history || []).length >= 8));
 let vegBasis = "";          // 농산물 탭의 기준 문구 (다른 탭에 갔다 돌아올 때 되돌림)
 const charts = {};          // 슬라이드별 차트 (보이는 슬라이드만 그림)
 const ITEM = new URLSearchParams(location.search).get("item");   // 재료 전용 페이지(/?item=토마토)의 재료 이름
@@ -269,7 +273,7 @@ if (LOGIN_VIEW) {
       if (btn) btn.disabled = false;
     }
   };
-  $("#loginId").focus();
+  if (!IS_PHONE()) $("#loginId").focus();   // 폰은 들어오자마자 키보드가 올라오지 않게 — 입력칸을 눌러야 열림 (카카오 버튼이 가려지지 않게)
 }
 
 // 회원가입 페이지
@@ -750,7 +754,7 @@ function fitSliderHeight() {
   const h = s[Math.min(Math.round(slider.scrollLeft / step), s.length - 1)].offsetHeight + 64;   // + 위아래 여백 32px 씩 (style.css .slider)
   if (h > 64 && slider.style.height !== `${h}px`) slider.style.height = `${h}px`;
 }
-setInterval(fitSliderHeight, 200);   // shortcut: 주기적으로 재는 방식, 매우 무거워지면 ResizeObserver 로 바꾸기
+setInterval(() => { if (!document.hidden) fitSliderHeight(); }, 350);   // shortcut: 주기적으로 재는 방식, 매우 무거워지면 ResizeObserver 로 바꾸기
 
 // 폰: 대형마트 카드를 누르면 그 카드 하나가 판매처별 가격까지 넣어 창으로 뜀 (X 버튼 · 바깥 누르기 · Esc 로 닫음). 최저가 바로가기 버튼은 그대로 링크로 열림
 // 안드로이드 앱은 자기 쪽(appnav.js)이 띄우므로 여기서는 빠짐 (창이 두 번 뜨지 않게)
@@ -779,7 +783,7 @@ let extraReq = null;   // 받는 중인 요청 (탭 · 검색 · 재료 페이�
 
 const extraList = () => (Array.isArray(extra) ? extra : []);
 const extraByItem = (name) => extraList().find((r) => r.item === name);
-const extraRows = () => extraList().filter((r) => r.group === boardTab && r.price);
+const extraRows = () => pickRows(boardTab, extraList().filter((r) => r.group === boardTab && r.price));
 const basisName = (r) => r.basis_label || (r.price_basis === "중도매" ? "북부도매시장 중도매가" : "대구 소매 평균");
 // 고기는 kg당 값이 커서 100g당 값도 같이 (정육점 표기와 같게)
 // 가지 · 레몬은 1개 무게 근거가 약하고 낱개로 사는 양이 적어 100g당이 더 와닿음
@@ -2967,7 +2971,7 @@ function setTrial(t) {
 if (SIGNED_IN) authCall("/api/receipt/trial", { method: "GET", token: readLogin()?.access_token }).then(setTrial).catch(() => {});
 // ---------------------------------------------------------------
 // 살피 플러스 구독 · 결제 (서버 account/subscription.py)
-// [월 19,900원으로 구독하기] → 바로 결제 → 결제 완료(결제 금액 · 이용 기간) / 결제 실패(다시 결제하기 · 돌아가기)
+// [월 9,900원으로 구독하기] → 바로 결제 → 결제 완료(결제 금액 · 이용 기간) / 결제 실패(다시 결제하기 · 돌아가기)
 // - 토스 테스트 키가 있으면(mode=toss) 토스 결제창에 갔다가 · 없으면(mode=mock) 결제창 없이 서버가 바로 모의 승인
 //   토스는 /?page=store&pay=success|fail 로 돌아옴 (아래 파일 끝에서 처리)
 // - 결제가 끝난 뒤 창을 닫으면 새로고침해서 잠금(영수증 · 판매율 분석)을 풂
@@ -3078,7 +3082,7 @@ function payFail(msg) {
   $('#payBody [data-pay="back"]').onclick = payClose;
 }
 
-// ⓪ 구독 안내: 결제 전에 플러스로 얻는 것(혜택 카드 넷) → [19,900원 결제하기]로 결제
+// ⓪ 구독 안내: 결제 전에 플러스로 얻는 것(혜택 카드 넷) → [9,900원 결제하기]로 결제
 const PAY_FEATURES = [["영수증 한 장이면 끝", "재료값을 알아서 정리해요"], ["메뉴마다 남는 돈이 보여요", "한 그릇에 얼마 남는지 바로 알려요"],
   ["원가 오르면 해결책까지", "가격, 재료, 메뉴 중 사장님이 골라요"], ["내일 몇 그릇 팔릴지", "남거나 모자라지 않게 준비해요"]];
 function payIntro(from) {
@@ -3087,15 +3091,15 @@ function payIntro(from) {
       <button class="pay-back pay-top" type="button" data-pay="back">‹ 뒤로</button>
       <img src="/static/img/salpi_wave.png" alt="" draggable="false">
       <h3>살피 플러스로 원가 걱정 끝</h3>
-      <p class="pay-price">월 <b>19,900</b>원</p>
+      <p class="pay-price">월 <b>9,900</b>원</p>
       <ul class="pay-ben">${PAY_FEATURES.map(([t, d]) => `<li><i aria-hidden="true">✓</i><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul>
-      <button class="pay-btn pay-go" type="button" data-pay="buy">19,900원 결제하기</button>
+      <button class="pay-btn pay-go" type="button" data-pay="buy">9,900원 결제하기</button>
       <p class="pay-refund">결제 후 환불은 안 돼요</p></div>`);
   $('#payBody [data-pay="back"]').onclick = payClose;
   $('#payBody [data-pay="buy"]').onclick = () => openPay(from);
 }
 
-// [월 19,900원으로 구독하기]: 영수증 분석 잠금 · 판매율 분석 잠금(나중에 그려지는 칸이라 문서에서 받음)
+// [월 9,900원으로 구독하기]: 영수증 분석 잠금 · 판매율 분석 잠금(나중에 그려지는 칸이라 문서에서 받음)
 $("#receiptSubBtn").onclick = () => payIntro("receipt");
 $("#receiptHeadSub").onclick = () => payIntro("receipt");
 document.addEventListener("click", (e) => { if (e.target.closest(".sales-sub-btn")) payIntro("sales"); });
@@ -3519,6 +3523,37 @@ async function loadContext() {
 // 살피 챗봇
 // ---------------------------------------------------------------
 const chatEl = $("#chat"), body = $("#chatBody");
+if (IS_PHONE()) {   // 폰: 자주 묻는 질문은 펼친 채로 시작하고, 손잡이(가운데 막대)를 위아래로 끌어 펼치고 접음 (누르면 토글)
+  const qm = $("#quickMenu"), sum = qm.querySelector("summary");
+  qm.open = true;
+  // 끌는 동안 손가락을 따라 패널 높이가 부드럽게 바뀜 → 놓으면 반 넘었는지에 따라 끝까지 펼치거나 접히며 마무리 (짧게 눌러만 주면 기본 토글)
+  const q = qm.querySelector(".quick");
+  let y0 = null, h0 = 0, full = 0, started = false, dragged = false;
+  const setH = (h) => { q.style.height = `${Math.max(0, Math.min(full, h))}px`; };
+  sum.addEventListener("pointerdown", (e) => { y0 = e.clientY; started = false; sum.setPointerCapture?.(e.pointerId); });
+  sum.addEventListener("pointermove", (e) => {
+    if (y0 == null) return;
+    if (!started) {
+      if (Math.abs(e.clientY - y0) < 6) return;   // 손 떨림은 탭으로 봄
+      const was = qm.open;
+      q.style.transition = "none"; q.style.height = "auto"; qm.open = true;
+      full = q.offsetHeight; h0 = was ? full : 0;   // 펼친 높이 · 시작 높이
+      q.style.overflow = "hidden"; setH(h0); started = true; dragged = true;
+    }
+    setH(h0 + (y0 - e.clientY));   // 위로 끌수록 높아짐
+  });
+  const end = () => {
+    if (y0 == null) return;
+    y0 = null;
+    if (!started) return;
+    const open = q.offsetHeight > full / 2;
+    q.style.transition = "height .18s ease-out"; setH(open ? full : 0);
+    setTimeout(() => { qm.open = open; q.style.cssText = ""; }, 190);
+  };
+  sum.addEventListener("pointerup", end);
+  sum.addEventListener("pointercancel", end);
+  sum.addEventListener("click", (e) => { if (dragged) { e.preventDefault(); dragged = false; } });   // 끌었을 때는 기본 토글 동작을 막음
+}
 const history = [];   // 지난 대화 (서버가 기억하지 않으므로 화면이 보관해서 매번 보냄)
 // 대화 기록용 묶음 번호: 이 창에서 나눈 대화끼리만 묶음 (가게 · 로그인 정보와 연결하지 않음, 새로 고침하면 바뀜)
 const chatSession = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -3553,7 +3588,7 @@ function openChat() {
   placeChat();
   if (!body.children.length) addMsg("bot", "사장님, 오늘 대구 시세 살펴왔어요.\n아래 버튼을 누르거나 편하게 물어보세요.");
   markAlertsRead();
-  $("#chatText").focus();
+  if (!IS_PHONE()) $("#chatText").focus();   // 폰은 질문 선택지가 보이도록 키보드를 자동으로 열지 않음
 }
 function closeChat() {
   chatEl.classList.remove("open");
@@ -3752,7 +3787,7 @@ async function send(text) {
 $("#quick").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-q]");
   if (!b || busy) return;
-  $("#quickMenu").open = false;
+  $("#quickMenu").open = false;   // 질문을 고르면 목록을 접음 (폰은 '자주 묻는 질문' 한 줄만 남아 눌러서 다시 열기)
   if (b.hasAttribute("data-login") && !SIGNED_IN) {   // 우리 가게 질문은 가게 정보가 있어야 답함 → 로그인 안내 (서버에 묻지 않음)
     addMsg("me", b.dataset.q);
     addMsg("bot", "이 질문은 **사장님 가게 정보**로 답해 드려요.\n로그인하면 바로 볼 수 있어요.")
@@ -4162,7 +4197,12 @@ function closeMypage() {
 async function renderMypage(view) {
   const box = $("#mypageBody");
   $("#mypageBack").hidden = view === "home";
-  $("#mypageTitle").textContent = { home: "마이페이지", receipts: "나의 영수증", settings: "알림 설정", plan: "구독 관리" }[view];
+  $("#mypageTitle").textContent = { home: "마이페이지", receipts: "나의 영수증", settings: "알림 설정", plan: "구독 관리", board: "시세보드 설정" }[view];
+  if (view === "board") {   // 시세보드 설정: 분류마다 보고 싶은 재료만 고름 → 시세보드에 그것들만 보임
+    if (!extra) { box.innerHTML = `<p class="muted">불러오는 중이에요</p>`; await loadExtra(); }
+    box.innerHTML = boardSettings();
+    return;
+  }
   if (view === "plan") {   // 구독 관리: 요금 · 이용 기간 · 최근 결제
     if (!plan?.s) { box.innerHTML = `<p class="muted">불러오는 중이에요</p>`; await loadPlan(); }
     box.innerHTML = planManage();
@@ -4303,6 +4343,35 @@ async function planClick(act) {
   if (act === "undo") return planCancel(true).catch((e) => alert(e.message));
 }
 
+// 시세보드 설정 화면: 분류 4개 × 재료 칩 (눌러서 켜고 끈). 하나도 안 고르면 그 분류는 전부 보여 줌
+const BOARD_GROUPS = ["야채", "과일", "수산물", "육류"];
+const boardNames = (g) => (PRODUCE(g) ? overview.filter((r) => kindOf(r) === g && r.wholesale_kg && (r.history || []).length >= 8)
+  : extraList().filter((r) => r.group === g && r.price)).map((r) => r.item);
+function boardSettings() {
+  const pick = boardPick();
+  return `<p class="muted small">시세보드에 보고 싶은 재료만 골라 두세요. 아무것도 안 고르면 전부 보여 드려요.</p>
+    ${myItems?.size ? `<button class="btn bp-mine" type="button" data-bp-mine>내 메뉴 재료로 채우기</button>` : ""}
+    ${BOARD_GROUPS.map((g) => { const names = boardNames(g), on = new Set(pick[g] || []);
+      return `<section class="my-card bp-group"><div class="bp-head"><h4>${g} 재료</h4>
+        <span><button type="button" class="bp-all" data-bp-all="${g}">전체</button><button type="button" class="bp-all" data-bp-none="${g}">비우기</button></span></div>
+        <div class="bp-chips">${names.length ? names.map((n) => `<button type="button" class="bp-chip${on.has(n) ? " on" : ""}" aria-pressed="${on.has(n)}" data-bp="${esc(g)}|${esc(n)}">${esc(n)}</button>`).join("")
+          : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></section>`; }).join("")}`;
+}
+function boardPickClick(e) {
+  const chip = e.target.closest("[data-bp]"), all = e.target.closest("[data-bp-all]"), none = e.target.closest("[data-bp-none]"), mine = e.target.closest("[data-bp-mine]");
+  if (!chip && !all && !none && !mine) return false;
+  const pick = boardPick();
+  if (chip) { const [g, n] = chip.dataset.bp.split("|"); const set = new Set(pick[g] || []); set.has(n) ? set.delete(n) : set.add(n); pick[g] = [...set]; }
+  if (all) pick[all.dataset.bpAll] = boardNames(all.dataset.bpAll);
+  if (none) pick[none.dataset.bpNone] = [];
+  if (mine) BOARD_GROUPS.forEach((g) => { const m = boardNames(g).filter((n) => myItems.has(n)); if (m.length) pick[g] = m; });
+  try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(pick)); } catch (err) { /* 저장 못 함 */ }
+  $("#mypageBody").innerHTML = boardSettings();   // 다시 그려 칩 모양 바꾸기
+  // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
+  Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
+  return true;
+}
+
 function myHome(me, offline) {
   // 이름 아래 한 줄: 이메일 → 아이디 → 카카오 로그인 순서로 있는 것
   const loginId = me.login_id || (me.provider !== "kakao" ? readLogin()?.id : null);
@@ -4314,6 +4383,7 @@ function myHome(me, offline) {
     ${offline ? `<p class="muted small my-offline">서버에 연결하지 못해 기억해 둔 정보만 보여 드려요.</p>` : ""}
     <section class="my-card mc" id="myCost">${costCard()}</section>
     <section class="my-card">
+      <button class="my-link" type="button" data-view="board"><span>시세보드 설정 <small>(보고 싶은 재료)</small></span><i>›</i></button>
       <button class="my-link" type="button" data-view="settings"><span>알림 설정 <small>(권한)</small></span><i>›</i></button>
     </section>
     <section class="my-card my-account">
@@ -4920,6 +4990,7 @@ $("#backdrop").onclick = closeMypage;
 $("#mypageBody").onclick = (e) => {
   const pl = e.target.closest("[data-plan]");
   if (pl) return planClick(pl.dataset.plan);
+  if (boardPickClick(e)) return;
   if (profClick(e)) return;
   if (costClick(e)) return;
   const acc = e.target.closest("[data-account]");

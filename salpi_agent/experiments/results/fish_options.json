@@ -1,0 +1,76 @@
+{
+ "change_days_pct": {
+  "갈치": 8.9,
+  "고등어": 10.9,
+  "굴": 12.5,
+  "명태": 16.1,
+  "새우": 0.8,
+  "새우젓": 2.8,
+  "홍합": 6.9
+ },
+ "horizon": {
+  "7일": {
+   "n": 1593,
+   "moved_pct": 21.3,
+   "mae_no_change_pp": 1.53,
+   "formula": {
+    "said_pct": 4.7,
+    "said_hit_pct": 16.0,
+    "n_said": 75,
+    "all_opp_pct": 0.6,
+    "mae_pp": 1.79,
+    "updown_hit_when_moved_pct": 41.6
+   },
+   "ai": {
+    "said_pct": 0.0,
+    "said_hit_pct": 0.0,
+    "n_said": 0,
+    "all_opp_pct": 0.0,
+    "mae_pp": 1.53,
+    "updown_hit_when_moved_pct": 59.2
+   }
+  },
+  "14일": {
+   "n": 1589,
+   "moved_pct": 34.9,
+   "mae_no_change_pp": 2.67,
+   "formula": {
+    "said_pct": 4.2,
+    "said_hit_pct": 22.4,
+    "n_said": 67,
+    "all_opp_pct": 1.4,
+    "mae_pp": 2.85,
+    "updown_hit_when_moved_pct": 43.4
+   },
+   "ai": {
+    "said_pct": 0.0,
+    "said_hit_pct": 0.0,
+    "n_said": 0,
+    "all_opp_pct": 0.0,
+    "mae_pp": 2.66,
+    "updown_hit_when_moved_pct": 62.8
+   }
+  },
+  "28일": {
+   "n": 1577,
+   "moved_pct": 49.9,
+   "mae_no_change_pp": 4.15,
+   "formula": {
+    "said_pct": 3.6,
+    "said_hit_pct": 40.4,
+    "n_said": 57,
+    "all_opp_pct": 0.8,
+    "mae_pp": 4.23,
+    "updown_hit_when_moved_pct": 53.6
+   },
+   "ai": {
+    "said_pct": 2.9,
+    "said_hit_pct": 87.0,
+    "n_said": 46,
+    "all_opp_pct": 0.0,
+    "mae_pp": 4.11,
+    "updown_hit_when_moved_pct": 58.2
+   }
+  }
+ }
+}

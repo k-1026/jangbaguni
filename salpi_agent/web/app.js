@@ -479,7 +479,7 @@ const midPrice = (base, exp) => (base ? Math.round((base * (1 + (exp || 0) / 100
 const fcWhen = (f) => (f?.week_change_pct != null ? "다음 주 평균" : "7일 뒤");
 // 예측 한마디: 그래프 예측선과 같은 '오늘 값 → 다음 주' 기준으로 오를 / 내릴 / 비슷 (2% 기준)
 // 서버 direction(이번 주 평균 → 다음 주 평균, 채점 기준)을 그대로 쓰면 오늘 값이 튄 날 선은 내려가는데 '오를'이라 말함
-// 채점 기준과 다른 점은 재료 페이지 '주간 평균 정답률' 이름 · '평소보다 오르거나 내릴 이유' 한 줄로 밝힘
+// 채점 기준과 다른 점은 재료 페이지 '방향 정답률' 이름 · '평소보다 오르거나 내릴 이유' 한 줄로 밝힘
 function verdict(f) {
   const e = f?.expected_change_pct ?? 0;
   if (e >= 2) return { kind: "up", text: "다음 주 시세가 오를 것 같아요" };
@@ -1127,8 +1127,8 @@ async function itemScoreLine(name) {
   if (!s || !box || s.kind === NO_DIR) return;
   const p = s.up_down_hit_pct, few = !(s.up_down_n >= SCORE_MIN);
   const text = few ? "정확한 예측을 위한 횟수가 부족해요"
-    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}주간 평균 정답률 ${p}%`
-    : `<b>주간 평균 정답률 ${p}%</b>${SEP}오를지 내릴지 ${s.up_down_n}번 중 ${scoreHits(s)}번`;
+    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}방향 정답률 ${p}%`
+    : `<b>방향 정답률 ${p}%</b>${SEP}오를지 내릴지 ${s.up_down_n}번 중 ${scoreHits(s)}번`;
   box.insertAdjacentHTML("beforeend", `<p class="item-score${few || p < 50 ? " muted" : ""}">${text}</p>`);
 }
 
@@ -3413,7 +3413,7 @@ const SCORE_KINDS = ["야채", "과일", "육류", "수산물"];   // 탭 순서
 const SCORE_MIN = 3;
 const NO_DIR = "수산물";   // 12/1: 수산물 공식은 오를지 · 내릴지가 '그대로' 찍기보다 나을 게 없어 방향 정답률을 안 보여 줌 (범위 적중만)
 let score = null, scoreKind = "전체";   // 12/1: 접기 버튼 없앰 → 품목 묶음은 늘 보임
-let scoreBasis = "range";   // 12/1: 아래 재료 칸을 나누는 기준 — 위 숫자 칸(가격 범위 / 가격 등락)을 눌러 고름
+let scoreBasis = "range";   // 12/1: 아래 재료 칸을 나누는 기준 — 위 숫자 칸(범위 적중률 / 방향 정답률)을 눌러 고름
 const scoreHits = (s) => Math.round((s.up_down_n * s.up_down_hit_pct) / 100);
 const scoreTier = (p) => (p >= 70 ? "good" : p >= 50 ? "mid" : "low");   // 사장님이 이 품목 예측을 얼마나 믿어도 되는지
 // 카드 아래 작은 줄: "(기준)" 대신 말로 풀어 계산된 예측률과 헷갈리지 않게 (12/1)
@@ -3422,8 +3422,8 @@ const scoreKinds = () => [...SCORE_KINDS, ...Object.keys(score.kinds).filter((k)
 const scoreFold = new Set(["good", "mid", "low"]);   // 재료 목록을 접은 묶음 — 처음엔 카드만 보이고 누르면 재료 이름
 // 펼치면: 묶음 카드 3개 나란히 (위 = 큰 묶음 이름 · 개수 · 기준, 누르면 그 아래 재료 목록 접기 · 펼치기)
 function scoreDetail(basis) {
-  const rng = basis === "range", P = rng ? "in_range_pct" : "up_down_hit_pct", N = rng ? "range_n" : "up_down_n", word = rng ? "가격 범위" : "가격 등락";
-  // 수산물은 가격 범위로만 채점 (등락 기준일 땐 뺌)
+  const rng = basis === "range", P = rng ? "in_range_pct" : "up_down_hit_pct", N = rng ? "range_n" : "up_down_n", word = rng ? "범위 적중률" : "방향 정답률";
+  // 수산물은 범위 적중률로만 채점 (등락 기준일 땐 뺌)
   const shown = Object.entries(score.items).filter(([, v]) => (scoreKind === "전체" || v.kind === scoreKind) && (rng || v.kind !== NO_DIR) && v[N] >= SCORE_MIN)
     .sort((a, b) => b[1][P] - a[1][P] || b[1][N] - a[1][N] || a[0].localeCompare(b[0], "ko"));
   const cards = SCORE_GROUPS.map(([tier, name, range]) => {
@@ -3485,14 +3485,22 @@ function renderScore() {
         <span>${name}</span><p><b title="${tip}">${pctOr(pct)}</b><small>10번 중 ${ten(pct)}번 적중</small></p></button>`;
   $("#scoreCard").innerHTML = `<div class="score-top">
       <div class="score-nums" role="group" aria-label="아래 재료를 나누는 기준">
-        ${pick("range", "가격 범위", big.range, `그냥 지금 값 그대로 찍으면 ${pctOr(big.rangeGuess)}`)}
-        ${label === NO_DIR ? `<p class="score-note">수산물은 값이 잘 안 변해서 가격 범위만 알려 드려요</p>`   // 가격 등락 칸 자리에 안내
-          : pick("ud", "가격 등락", big.ud, `그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}`)}
+        ${pick("range", "범위 적중률", big.range, `그냥 지금 값 그대로 찍으면 ${pctOr(big.rangeGuess)}`)}
+        ${label === NO_DIR ? `<p class="score-note">수산물은 값이 잘 안 변해서 범위 적중률만 알려 드려요</p>`   // 방향 정답률 칸 자리에 안내
+          : pick("ud", "방향 정답률", big.ud, `그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}`)}
       </div>
       <div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
         `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>
     </div>
+    ${newModelLine(label)}
     ${scoreDetail(basis)}`;
+}
+// 12/1: 새 모델(다음 주 평균) 첫 실전 성적 한 줄 — 위 큰 숫자 · 아래 재료 묶음(~ 11/25 고정)과 따로, 잠정이면 그렇게 밝힘
+function newModelLine(label) {
+  const nm = score.new_model, s = label === "전체" ? nm?.all : nm?.kinds?.[label];
+  if (!s?.scored || label === NO_DIR) return "";
+  const nums = [s.in_range_pct != null && `범위 적중률 ${s.in_range_pct}%`, s.up_down_hit_pct != null && `방향 정답률 ${s.up_down_hit_pct}%`].filter(Boolean).join(" · ");
+  return `<p class="muted small" title="${scoreDay(nm.since)} ~ ${scoreDay(nm.until)} 예측 ${s.scored}건">새 예측 방식 첫 성적${nm.confirmed ? "" : " (잠정, 다음 주가 다 차면 다시 채점)"}: ${nums} · ${s.scored}건</p>`;
 }
 async function loadScore() {
   try { score = await getJSON("/api/forecast-score"); }

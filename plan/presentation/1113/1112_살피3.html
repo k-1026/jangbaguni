@@ -94,7 +94,7 @@ table.tb td{font-size:24px;padding:20px 18px;border-top:1.5px solid var(--line);
   <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:56px">
     <div class="card" style="height:250px"><span class="pill r">1. 사장님 목소리</span><div class="h" style="margin-top:22px">① 카페 VOC 333장 분석</div><div class="t" style="margin-top:12px">페인포인트 1위가 바뀜<br>"언제 살까" → <b>"얼마 남나"</b></div></div>
     <div class="card" style="height:250px"><span class="pill r">1. 사장님 목소리</span><div class="h" style="margin-top:22px">② 수익 구조 다시 세우기</div><div class="t" style="margin-top:12px">연결 수수료 → <b>사장님 구독</b> 중심<br>판매처엔 "주문량 예측"을</div></div>
-    <div class="card" style="height:250px"><span class="pill">2. 예측 검증</span><div class="h" style="margin-top:22px">③ 5년 치 자료로 채점</div><div class="t" style="margin-top:12px">정반대 예측 (야채)<br><b class="red">41.5%</b> → <b class="grn">26.2%</b></div></div>
+    <div class="card" style="height:250px"><span class="pill">2. 예측 검증</span><div class="h" style="margin-top:22px">③ 5년 치 자료로 채점</div><div class="t" style="margin-top:12px">오답률(정반대) 예측 (야채)<br><b class="red">41.5%</b> → <b class="grn">26.2%</b></div></div>
     <div class="card" style="height:250px"><span class="pill">2. 예측 검증</span><div class="h" style="margin-top:22px">④ 예측 공식 · 화면 수정</div><div class="t" style="margin-top:12px">"올랐으니 더 오른다" 빼고<br><b>"평소 값으로 되돌아온다"</b></div></div>
     <div class="card" style="height:250px"><span class="pill">3. 서비스</span><div class="h" style="margin-top:22px">⑤ 품목 4개 탭으로</div><div class="t" style="margin-top:12px">야채 · <b>과일 11개 추가</b> · 수산물 · 육류<br>의미 없는 수산물 4개는 뺌</div></div>
     <div class="card" style="height:250px"><span class="pill">3. 서비스</span><div class="h" style="margin-top:22px">⑥ 예측 기록 · 자동 채점</div><div class="t" style="margin-top:12px">화면에 낸 예측을 매일 저장<br><b>7일 뒤 스스로 채점</b></div></div>
@@ -276,8 +276,8 @@ table.tb td{font-size:24px;padding:20px 18px;border-top:1.5px solid var(--line);
         <div style="flex:2;background:#FBEDE5;border-radius:14px;padding:16px;text-align:center" class="t"><b>2025~2026</b><br><span class="s">시험 기간</span></div>
       </div>
       <div class="t" style="margin-top:26px">
-        <b class="grn">방향 맞음</b> 오를 · 유지 · 내릴(±2%)이 실제와 같음<br>
-        <b class="red">정반대</b> 오른다 했는데 내림 — <b>사장님께 가장 손해</b><br>
+        <b class="grn">방향 정답률</b> 오를 · 유지 · 내릴(±2%)이 실제와 같음<br>
+        <b class="red">오답률(정반대)</b> 오른다 했는데 내림 — <b>사장님께 가장 손해</b><br>
         <b class="grn">"그대로" 오차</b> 이보다 작아야 예측이 의미 있음
       </div>
       <div class="s" style="margin-top:18px">자료: 북부도매 경락가 · 반입량 · 대구 날씨 5년, KAMIS 도소매 730만 줄, 한우 · 돼지 주간 경락가</div>
@@ -289,7 +289,7 @@ table.tb td{font-size:24px;padding:20px 18px;border-top:1.5px solid var(--line);
 <!-- 10. 채점 결과 -->
 <section class="slide">
   <div class="label">2-2. 채점 결과</div>
-  <div class="title">예전 공식은 <span class="red">10번 중 4번 정반대</span>였다</div>
+  <div class="title">예전 공식은 <span class="red">10번 중 4번 오답률(정반대)</span>였다</div>
   <div class="lead">"최근 2주 올랐으니 더 오른다"가 원인. 실제 도매가는 일주일 안에 <b>평균 쪽으로 되돌아오는</b> 경우가 더 많음</div>
   <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:34px;margin-top:44px">
     <div class="card">
@@ -298,18 +298,18 @@ table.tb td{font-size:24px;padding:20px 18px;border-top:1.5px solid var(--line);
         <g font-family="Pretendard,sans-serif">
           <!-- axis -->
           <line x1="40" y1="330" x2="740" y2="330" stroke="#D9D2C4" stroke-width="2"/>
-          <!-- group 1: 방향 맞음 -->
+          <!-- group 1: 방향 정답률 -->
           <rect x="80"  y="152" width="80" height="178" rx="8" fill="#C9C2B5"/>
           <rect x="170" y="103" width="80" height="227" rx="8" fill="#12302A"/>
           <text x="120" y="140" text-anchor="middle" font-size="24" font-weight="700" fill="#7C8580">35.5%</text>
           <text x="210" y="91"  text-anchor="middle" font-size="26" font-weight="800" fill="#12302A">45.4%</text>
-          <text x="165" y="372" text-anchor="middle" font-size="25" font-weight="700" fill="#3F4A45">방향 맞음 ↑</text>
-          <!-- group 2: 정반대 -->
+          <text x="165" y="372" text-anchor="middle" font-size="25" font-weight="700" fill="#3F4A45">방향 정답률 ↑</text>
+          <!-- group 2: 오답률(정반대) -->
           <rect x="320" y="122" width="80" height="208" rx="8" fill="#C9C2B5"/>
           <rect x="410" y="199" width="80" height="131" rx="8" fill="#EB3346"/>
           <text x="360" y="110" text-anchor="middle" font-size="24" font-weight="700" fill="#7C8580">41.5%</text>
           <text x="450" y="187" text-anchor="middle" font-size="26" font-weight="800" fill="#EB3346">26.2%</text>
-          <text x="405" y="372" text-anchor="middle" font-size="25" font-weight="700" fill="#3F4A45">정반대 ↓</text>
+          <text x="405" y="372" text-anchor="middle" font-size="25" font-weight="700" fill="#3F4A45">오답률(정반대) ↓</text>
           <!-- group 3: 오차 vs 그대로 -->
           <rect x="560" y="219" width="50" height="111" rx="6" fill="#C9C2B5"/>
           <rect x="620" y="232" width="50" height="98"  rx="6" fill="#12302A"/>
@@ -327,8 +327,8 @@ table.tb td{font-size:24px;padding:20px 18px;border-top:1.5px solid var(--line);
       <div class="s">오차가 처음으로 "가격 그대로일 것"보다 작아짐 (19.6 &lt; 20.4)</div>
     </div>
     <div class="grid" style="grid-template-rows:repeat(3,1fr);gap:20px">
-      <div class="card" style="padding:24px 32px"><div class="h" style="font-size:28px">과일 <span class="s">(새로 추가)</span></div><div class="t" style="margin-top:6px">정반대 <b class="red">35.2%</b> → <b class="grn">20.1%</b><br><span class="s">확실하지 않으면 "유지"라고 말하도록</span></div></div>
-      <div class="card" style="padding:24px 32px"><div class="h" style="font-size:28px">육류 <span class="s">(대구 소매)</span></div><div class="t" style="margin-top:6px">정반대 <b class="red">7.3%</b> → <b class="grn">1.3%</b>, 방향 맞음 49.8 → 55.7%</div></div>
+      <div class="card" style="padding:24px 32px"><div class="h" style="font-size:28px">과일 <span class="s">(새로 추가)</span></div><div class="t" style="margin-top:6px">오답률(정반대) <b class="red">35.2%</b> → <b class="grn">20.1%</b><br><span class="s">확실하지 않으면 "유지"라고 말하도록</span></div></div>
+      <div class="card" style="padding:24px 32px"><div class="h" style="font-size:28px">육류 <span class="s">(대구 소매)</span></div><div class="t" style="margin-top:6px">오답률(정반대) <b class="red">7.3%</b> → <b class="grn">1.3%</b>, 방향 정답률 49.8 → 55.7%</div></div>
       <div class="card" style="padding:24px 32px"><div class="h" style="font-size:28px">수산물</div><div class="t" style="margin-top:6px">일주일에 <b>1%도 안 움직임</b> → 대부분<br>"유지"라고 말하는 게 정직</div></div>
     </div>
   </div>
@@ -418,9 +418,9 @@ table.tb td{font-size:24px;padding:20px 18px;border-top:1.5px solid var(--line);
   <div style="display:flex;align-items:stretch;gap:16px;margin-top:48px">
     <div class="card" style="flex:1;padding:28px"><span class="pill">매일</span><div class="h" style="margin-top:14px;font-size:28px">① 예측 기록</div><div class="t" style="margin-top:8px;font-size:23px">그날 화면에 나간 7일 예측 · 범위 · 이유를 그대로 저장<br><b>하루 약 40줄</b></div></div>
     <div class="arrow" style="align-self:center">→</div>
-    <div class="card" style="flex:1;padding:28px"><span class="pill">7일 뒤</span><div class="h" style="margin-top:14px;font-size:28px">② 자동 채점</div><div class="t" style="margin-top:8px;font-size:23px">실제 가격과 비교<br><b>방향 적중 · 범위 적중</b><br>공식 버전별로 따로</div></div>
+    <div class="card" style="flex:1;padding:28px"><span class="pill">7일 뒤</span><div class="h" style="margin-top:14px;font-size:28px">② 자동 채점</div><div class="t" style="margin-top:8px;font-size:23px">실제 가격과 비교<br><b>방향 정답률 · 범위 적중률</b><br>공식 버전별로 따로</div></div>
     <div class="arrow" style="align-self:center">→</div>
-    <div class="card" style="flex:1;padding:28px"><span class="pill">누구나</span><div class="h" style="margin-top:14px;font-size:28px">③ 적중률 보기</div><div class="t" style="margin-top:8px;font-size:23px">최근 4주 종류별 · 품목별<br>방향 · 범위 · 정반대 비율</div></div>
+    <div class="card" style="flex:1;padding:28px"><span class="pill">누구나</span><div class="h" style="margin-top:14px;font-size:28px">③ 적중률 보기</div><div class="t" style="margin-top:8px;font-size:23px">최근 4주 종류별 · 품목별<br>방향 · 범위 · 오답률(정반대)</div></div>
     <div class="arrow" style="align-self:center">→</div>
     <div class="card" style="flex:1.15;padding:28px;border:2.5px solid var(--orange)"><span class="pill r">12월 중순</span><div class="h" style="margin-top:14px;font-size:28px">④ 화면에 표시</div><div class="t" style="margin-top:8px;font-size:23px">"지난 4주 이 재료 예측<br><b>방향 ○/○번 맞음</b>"</div></div>
   </div>
@@ -445,9 +445,9 @@ table.tb td{font-size:24px;padding:20px 18px;border-top:1.5px solid var(--line);
     <div class="arrow" style="text-align:center;font-size:32px">→</div>
     <div class="card" style="padding:22px 30px"><div class="t"><b style="color:#fff">시세 바뀌면 원가율 자동 재계산 알림</b> · 로스율 · 부가세 칸 · "얼마 올려야?" 계산</div></div>
 
-    <div class="card" style="padding:22px 30px"><div class="h" style="font-size:27px">예측 공식</div><div class="t" style="font-size:23px">평균 되돌림 · 방향 맞음 45%</div></div>
+    <div class="card" style="padding:22px 30px"><div class="h" style="font-size:27px">예측 공식</div><div class="t" style="font-size:23px">평균 되돌림 · 방향 정답률 45%</div></div>
     <div class="arrow" style="text-align:center;font-size:32px">→</div>
-    <div class="card" style="padding:22px 30px"><div class="t"><b style="color:#fff">주산지 날씨 · 수입량 · 출하량</b> 추가, 공휴일 · 행사 채점, 범위 적중 70% → 80%</div></div>
+    <div class="card" style="padding:22px 30px"><div class="t"><b style="color:#fff">주산지 날씨 · 수입량 · 출하량</b> 추가, 공휴일 · 행사 채점, 범위 적중률 70% → 80%</div></div>
 
     <div class="card" style="padding:22px 30px"><div class="h" style="font-size:27px">예측 기록</div><div class="t" style="font-size:23px">11/12부터 매일 저장</div></div>
     <div class="arrow" style="text-align:center;font-size:32px">→</div>

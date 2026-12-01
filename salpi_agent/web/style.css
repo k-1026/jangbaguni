@@ -1902,7 +1902,8 @@ body.auth-view { --login-deep: #1F4A00; }
 body.auth-view main { background-color: #F4FBEA;
   background-image: url("/static/img/auth_pattern.svg"); background-size: 240px; }   /* 과일 · 야채 · 수산물 · 장바구니 연한 선 그림 */
 body.login-view .login-only, body.signup-view .signup-only { display: flex; }
-.login-page { justify-content: center; align-items: flex-start; min-height: calc(100vh - 64px); padding: 40px 16px 72px; box-sizing: border-box; }
+.login-page { justify-content: center; align-items: center; min-height: calc(100vh - 65px); min-height: calc(100dvh - 65px); padding: 24px 16px; box-sizing: border-box; }
+body:has(#appNav) .login-page { min-height: calc(100dvh - 65px - 64px); }   /* 폰 · 앱: 위 헤더(65px) · 아래 메뉴(64px)를 뺀 높이 → 카드가 들어가면 스크롤 없음 */
 /* 카드: 사이트 본문 글자(15px)에 맞춘 크기 · 넉넉한 여백 */
 .login-card { width: 100%; max-width: 420px; padding: 36px 34px 34px; border-top: 6px solid var(--login-deep); border-radius: 14px; background: var(--surface);
   box-shadow: 0 14px 40px rgba(31, 74, 0, .12); box-sizing: border-box; }
@@ -1985,7 +1986,7 @@ body.login-view .login-only, body.signup-view .signup-only { display: flex; }
 .signup-foot { margin: 18px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
 .signup-foot a { margin-left: 4px; color: var(--login-deep); font-weight: 700; }
 @media (max-width: 760px) {
-  .login-page { padding: 20px 12px 48px; }
+  .login-page { padding: 16px 12px; }
   .login-card { padding: 28px 20px; }
   .login-card h1 { font-size: 21px; margin-bottom: 20px; }
   #loginForm { padding: 30px 20px; }

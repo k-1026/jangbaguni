@@ -273,7 +273,7 @@ if (LOGIN_VIEW) {
       if (btn) btn.disabled = false;
     }
   };
-  $("#loginId").focus();
+  if (!IS_PHONE()) $("#loginId").focus();   // 폰은 들어오자마자 키보드가 올라오지 않게 — 입력칸을 눌러야 열림 (카카오 버튼이 가려지지 않게)
 }
 
 // 회원가입 페이지
@@ -3550,7 +3550,7 @@ function openChat() {
   placeChat();
   if (!body.children.length) addMsg("bot", "사장님, 오늘 대구 시세 살펴왔어요.\n아래 버튼을 누르거나 편하게 물어보세요.");
   markAlertsRead();
-  $("#chatText").focus();
+  if (!IS_PHONE()) $("#chatText").focus();   // 폰은 질문 선택지가 보이도록 키보드를 자동으로 열지 않음
 }
 function closeChat() {
   chatEl.classList.remove("open");

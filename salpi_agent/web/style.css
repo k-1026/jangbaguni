@@ -2482,7 +2482,7 @@ html .bp-actions .btn.bp-save:disabled, html[data-theme] .bp-actions .btn.bp-sav
 .quick-menu .quick { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; animation: none; }
 .quick button { width: 100%; min-height: 52px; text-align: center; font-size: 12.5px; line-height: 1.3; word-break: keep-all; font-weight: 700; padding: 8px 6px; border-radius: 10px; border: 0; background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20, 30, 22, .12); }
 .quick button:active { background: var(--primary-container); }
-.chat:has(#chatText:focus) .quick-menu { display: none; }
+@media (max-width: 700px) { .chat:has(#chatText:focus) .quick-menu { display: none; } }   /* 폰만: 키보드가 올라와 좁아질 때 패널 숨김 (컴퓨터는 글 쓰는 중에도 그대로 보임) */
 
 /* 12/1 나의 가게 · 폰 정리 */
 @media (max-width: 700px) {

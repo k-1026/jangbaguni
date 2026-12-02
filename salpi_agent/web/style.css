@@ -1378,7 +1378,7 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 /* [전체 보기]: 가로 넘기기 대신 여러 줄로 쭉 펼침 */
 #receiptList.all .rc-strip { flex-wrap: wrap; overflow: visible; scroll-snap-type: none; }
 #receiptList.all .rc-arrow { visibility: hidden; }
-.rc-card { flex: 0 0 150px; display: flex; flex-direction: column; gap: 6px; scroll-snap-align: start; font-size: 12.5px; }
+.rc-card { min-width: 0; flex: 0 0 150px; display: flex; flex-direction: column; gap: 6px; scroll-snap-align: start; font-size: 12.5px; }
 .rc-strip .rc-thumb { display: block; width: 100%; aspect-ratio: 1 / 1; padding: 0; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 12px; background: #F6F6F6; cursor: pointer; }
 .rc-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform .2s; }
 .rc-thumb svg { width: 60px; height: 50px; fill: none; stroke: #9A9A9A; stroke-width: 2.5; }
@@ -2496,9 +2496,9 @@ html .bp-actions .btn.bp-save:disabled, html[data-theme] .bp-actions .btn.bp-sav
   .rc-strip .rc-add-tile { gap: 3px; padding: 4px; border-width: 1.5px; }
   .rc-add-tile .rc-add-icon svg { width: 24px; height: 20px; }
   .rc-add-icon i { right: -6px; bottom: -4px; width: 13px; height: 13px; font-size: 11px; line-height: 13px; }
-  .rc-add-tile b { font-size: 9.5px; line-height: 1.2; text-align: center; } .rc-add-tile small { display: none; }
+  .rc-add-tile b { font-size: 11px; line-height: 1.2; text-align: center; } .rc-add-tile small { display: none; }
   .rc-mini { padding: 4px 4px; } .rc-mini b { font-size: 8px; } .rc-mini small { font-size: 7px; } .rc-strip .rc-mini i { font-size: 7.5px; } .rc-mini em { font-size: 8px; }
-  .rc-meta .rc-date { font-size: 10px; } .rc-meta b { font-size: 10.5px; } .rc-meta .rc-price { font-size: 10.5px; }
+  .rc-meta .rc-date { font-size: 11.5px; } .rc-meta b { font-size: 12px; } .rc-meta .rc-price { font-size: 12px; }   /* 12/2 글자 키움 */
   .rc-check { top: 4px; right: 4px; width: 16px; height: 16px; }
   /* 판매 기록: 지금 넣는 줄은 줄 전체만 옅은 초록 (데스크톱용 '칸마다 진한 초록'이 폰에서 드래그한 것처럼 보이던 것) */
   .sales-grid tbody tr:focus-within th, .sales-grid tbody tr:focus-within td { background: none; }

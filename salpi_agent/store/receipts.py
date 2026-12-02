@@ -15,7 +15,8 @@ import re
 import statistics
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
+import calendar
+from datetime import date, datetime, timedelta, timezone
 
 import requests
 
@@ -335,15 +336,35 @@ def _pos(v, name, what, top):
     return x
 
 
-def _checked_day(text):
-    """영수증 날짜: 2026-11-24 형식만 확인 (12/1: 형식이 이상한 날짜가 DB 오류(503)로 나갔음). 빈칸이면 오늘.
-    12/2: 날짜 범위 제한(2020년 이후 · 오늘까지)은 뺌 — 오래된 영수증도 적힌 날짜 그대로 저장"""
+# 받는 영수증 기간: 최근 6개월 ~ 오늘 (12/2 팀 결정). 살피 영수증의 목적은 '지금 원가가 얼마인가'라서
+# 오래된 단가는 원가율 · '○○가 올랐어요' 알림 · 재고를 틀리게 만듦. 오늘보다 뒤 날짜는 AI가 잘못 읽은 것
+RECEIPT_MONTHS = 6
+
+
+def receipt_range(today=None):
+    """(받는 첫날, 오늘). 6개월 전 같은 날 (그 달에 없는 날이면 그 달 마지막 날)."""
+    today = today or datetime.now(KST).date()
+    y, m = today.year, today.month - RECEIPT_MONTHS
+    if m <= 0:
+        y, m = y - 1, m + 12
+    return date(y, m, min(today.day, calendar.monthrange(y, m)[1])), today
+
+
+def _checked_day(text, today=None):
+    """영수증 날짜: 2026-11-24 형식 + 최근 6개월 ~ 오늘만 (12/1: 형식이 이상한 날짜가 DB 오류(503)로 나갔음). 빈칸이면 오늘.
+    앱 화면(app.js receiptDateErr)도 같은 기준 · 같은 문구로 저장 전에 막음"""
+    lo, hi = receipt_range(today)
     if not text:
-        return str(datetime.now(KST).date())
+        return str(hi)
     try:
-        return str(datetime.strptime(str(text)[:10], "%Y-%m-%d").date())
+        d = datetime.strptime(str(text)[:10], "%Y-%m-%d").date()
     except ValueError:
         raise ValueError("영수증 날짜는 2026-11-24 형식으로 적어 주세요")
+    if d > hi:
+        raise ValueError(f"{d} 영수증이에요. 오늘보다 뒤 날짜는 있을 수 없어서 저장하지 않아요. 날짜를 잘못 읽었다면 날짜 칸을 고쳐 주세요.")
+    if d < lo:
+        raise ValueError(f"{d} 영수증이에요. {RECEIPT_MONTHS}개월 넘은 영수증은 지금 원가와 달라서 저장하지 않아요. 날짜를 잘못 읽었다면 날짜 칸을 고쳐 주세요.")
+    return str(d)
 
 
 def _checked_rows(data):

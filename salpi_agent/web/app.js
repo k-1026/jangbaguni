@@ -121,11 +121,40 @@ function clearLogin() {
 const sessionToLogin = (s) => ({ id: s.user.login_id || s.user.name, provider: s.user.provider, name: s.user.name, store: s.user.store_name, store_id: s.user.store_id,
   profile: s.user, access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at, at: Date.now() });
 async function authCall(url, { method = "POST", body, token } = {}) {
-  const r = await fetch(url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  const mine = token && token === readLogin()?.access_token;   // 저장해 둔 로그인 표 (로그인 · 가입 중 표가 아님)
+  if (mine) token = await freshToken();   // 만료 직전이면 새로 받아서
+  const go = () => fetch(url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined });
+  let r = await go();
+  if (r.status === 401 && mine && (token = await renewOrRelogin(token))) r = await go();
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(noDot(data.detail) || "잠시 뒤 다시 해 주세요."), { status: r.status });
   return data;
+}
+// 로그인 표(약 1시간)가 1분 안에 끝나면 새로 받아 돌려줌. 예전엔 페이지를 열 때만 새로 받아, 앱을 오래 켜 둔 채
+// 영수증을 올리면 '로그인이 끝났어요'로 막혔음 (12/2). 동시에 여러 요청이 와도 새로 받기는 한 번만
+let refreshing = null;
+async function freshToken(force = false) {
+  const u = readLogin();
+  if (!u?.access_token || !u.refresh_token || (!force && (u.expires_at || 0) * 1000 - Date.now() > 60000)) return u?.access_token || null;
+  refreshing ??= (async () => {
+    try {
+      const keep = (() => { try { return !!localStorage.getItem(LOGIN_KEY); } catch (e) { return false; } })();
+      saveLogin(sessionToLogin(await authCall("/api/auth/refresh", { body: { refresh_token: u.refresh_token } })), keep);
+    } catch (e) { /* 못 받으면 원래 표로 보냄 → 서버가 '다시 로그인' 안내 */ }
+    finally { refreshing = null; }
+  })();
+  await refreshing;
+  return readLogin()?.access_token || null;
+}
+// 서버가 로그인 표를 거절(401)함: 한 번 새로 받아 보고 → 새 표를 돌려줌. 새로 받지도 못하면(다른 곳에서 로그인이 끊김)
+// 로그인된 척 남지 않게 로그인 화면으로 보냄
+async function renewOrRelogin(oldToken) {
+  const t = await freshToken(true);
+  if (t && t !== oldToken) return t;
+  clearLogin();
+  location.replace(LOGIN_URL);
+  return null;
 }
 // 로그아웃: 서버에서 로그인 표를 무효로 하고 · 이 브라우저 기억을 지우고 첫 화면으로 (나의 가게처럼 로그인이 필요한 페이지에 남지 않게)
 function logout() {
@@ -424,8 +453,9 @@ if (SIGNUP_VIEW) {
 // 로그인했으면 로그인 표를 같이 보냄 → 서버가 내 가게 자료를 줌 (판매율 분석 무료 횟수도 이걸로 셈). 실패하면 status 가 붙은 오류
 async function getJSON(url) {
   await LOGIN_READY;
-  const token = SIGNED_IN ? readLogin()?.access_token : null;
-  const r = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+  let token = SIGNED_IN ? await freshToken() : null;
+  let r = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+  if (r.status === 401 && token && (token = await renewOrRelogin(token))) r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
   const body = await r.json();
   if (!r.ok) throw Object.assign(new Error(noDot(body.detail) || "데이터를 불러오지 못했어요"), { status: r.status });
   return body;
@@ -1548,7 +1578,7 @@ const salesSum = (menus, key) => menus.reduce((s, m) => s + (m[key] || 0), 0);
 const nowLabel = () => new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
 
 async function salesPut(body) {
-  const token = SIGNED_IN ? readLogin()?.access_token : null;   // 로그인했으면 판매율 분석 횟수를 셈 (새 날짜만)
+  const token = SIGNED_IN ? await freshToken() : null;   // 로그인했으면 판매율 분석 횟수를 셈 (새 날짜만)
   const r = await fetch("/api/sales", { method: "PUT", body: JSON.stringify(body),
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   const out = await r.json().catch(() => ({}));
@@ -2284,9 +2314,11 @@ const supplierName = (s) => (s || "판매처 모름").replace(/\s*\(시연용\)/
 
 async function sendJSON(url, method, body) {
   await LOGIN_READY;
-  const token = SIGNED_IN ? readLogin()?.access_token : null;   // 내 가게에 저장되게
-  const r = await fetch(url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  let token = SIGNED_IN ? await freshToken() : null;   // 내 가게에 저장되게
+  const go = () => fetch(url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body && JSON.stringify(body) });
+  let r = await go();
+  if (r.status === 401 && token && (token = await renewOrRelogin(token))) r = await go();
   const out = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(noDot(out.detail) || "잠시 뒤 다시 해 주세요");
   return out;
@@ -2429,7 +2461,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
         ${d.skipped_pages ? `<p class="rc-warn">PDF가 길어서 앞 ${PDF_PAGES}쪽만 읽었어요 (${d.skipped_pages}쪽 빠짐). 나머지 줄은 아래 '줄 더하기'로 넣어 주세요.</p>` : ""}
       </div>
       <div class="receipt-meta">
-        <label>날짜 <input type="date" class="rc-date" value="${esc(d.date || "")}"></label>
+        <label>날짜 <input type="date" class="rc-date" value="${esc(d.date || "")}" min="${receiptRange().min}" max="${receiptRange().max}"></label>
         <label>판매처 <input class="rc-supplier" value="${esc(d.supplier ? supplierName(d.supplier) : "")}"></label>
       </div>
     </div>
@@ -2472,6 +2504,8 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
       clearTimeout(stepTimer);
       stepTimer = setTimeout(() => { if (btn.isConnected && btn.disabled) btn.textContent = "원가율 다시 계산하는 중"; }, 2500);
     };
+    const bad = receiptDateErr(box.querySelector(".rc-date").value);   // 최근 6개월 ~ 오늘 밖이면 저장하지 않음
+    if (bad) { btn.disabled = false; btn.textContent = saveLabel; alert(bad); box.querySelector(".rc-date").focus(); return; }
     try {
       await onSave({ date: box.querySelector(".rc-date").value || null, supplier: box.querySelector(".rc-supplier").value || null, items }, go);
     } catch (e) {
@@ -2596,8 +2630,8 @@ function renderReceiptEdit() {
   receiptEditor($("#receiptResult"), receipt.data, {
     image: receipt.image, onCancel: resetReceipt, stockHint: true,
     onSave: async (v, go) => {
-      // 날짜를 못 읽었거나 잘못 읽었어도 그대로 저장되지 않게, 저장 전에 한 번 보여 주고 확인
-      if (!(await askDate(v.date))) {
+      // 날짜를 못 읽었을 때만 저장 전에 확인 (오늘 날짜로 들어감). 기간 밖 날짜는 receiptEditor 가 먼저 막음
+      if (!v.date && !(await askDate(v.date))) {
         const btn = $("#receiptResult .rc-save");
         btn.disabled = false; btn.textContent = "저장";
         return $("#receiptResult .rc-date").focus();
@@ -2638,6 +2672,21 @@ function praiseFrom(j) {
   showPraise(net, best);
 }
 
+// 받는 영수증 기간: 최근 6개월 ~ 오늘 (서버 store/receipts.py receipt_range 와 같은 기준 · 같은 문구). 달력도 이 기간만
+const RECEIPT_MONTHS = 6;
+function receiptRange() {
+  const t = new Date(), ymd = (y, m, d) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  let y = t.getFullYear(), m = t.getMonth() - RECEIPT_MONTHS;
+  if (m < 0) { y -= 1; m += 12; }
+  return { min: ymd(y, m, Math.min(t.getDate(), new Date(y, m + 1, 0).getDate())), max: ymd(t.getFullYear(), t.getMonth(), t.getDate()) };
+}
+function receiptDateErr(date) {
+  if (!date) return "";
+  const { min, max } = receiptRange();
+  if (date > max) return `${date} 영수증이에요. 오늘보다 뒤 날짜는 있을 수 없어서 저장하지 않아요. 날짜를 잘못 읽었다면 날짜 칸을 고쳐 주세요.`;
+  if (date < min) return `${date} 영수증이에요. ${RECEIPT_MONTHS}개월 넘은 영수증은 지금 원가와 달라서 저장하지 않아요. 날짜를 잘못 읽었다면 날짜 칸을 고쳐 주세요.`;
+  return "";
+}
 // 영수증 날짜 확인 창 (살피 캐릭터) → 맞아요 true · 고칠게요 / Esc / 바깥 누르기 false
 function askDate(date) {
   const d = date ? new Date(`${date}T00:00:00`) : null;
@@ -3953,7 +4002,7 @@ async function send(text) {
   typing.classList.add("typing");
   try {
     await LOGIN_READY;   // 로그인 표를 새로 받는 중이면 기다림 (만료된 표면 서버가 시연 가게로 답함)
-    const token = SIGNED_IN ? readLogin()?.access_token : null;   // 로그인했으면 우리 가게 · 내 원가율 기준으로 답함
+    const token = SIGNED_IN ? await freshToken() : null;   // 로그인했으면 우리 가게 · 내 원가율 기준으로 답함
     const r = await fetch("/api/chat/stream", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ message: text, history, session: chatSession }) });
     if (!r.ok) {   // 너무 자주 물으면 429 (악용 막기) → 서버 안내 문구를 그대로 보여 줌

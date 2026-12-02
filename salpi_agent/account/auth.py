@@ -344,7 +344,9 @@ def photo(user_id):
 
 def logout(token):
     if token:
-        _call("POST", "logout", token=token)   # 이 계정의 로그인 유지 표를 모두 무효로
+        # 이 기기 로그인만 끊음 (12/2: 예전엔 모든 기기를 끊어, 같은 계정을 쓰는 다른 폰 · PC가 로그인된 것처럼 보이면서
+        # 영수증 올리기 등이 '로그인이 끝났어요'로 막혔음)
+        _call("POST", "logout", token=token, params={"scope": "local"})
 
 
 def withdraw(token):

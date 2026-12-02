@@ -32,23 +32,20 @@
       width: 100% !important; height: auto !important; max-height: none !important; border-radius: 0 !important; transform: none !important; }
     body.app-chat .chat-min, body.app-chat .chat-close { display: none !important; }
     /* 대형마트 판매가: 가로 3칸 카드 · 판매처별 가격은 카드 안에서 표로 펼침 (웹 style.css 는 폰에서 1줄 1칸 + 위로 뜨는 말풍선) */
-    #martGrid.mart-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; align-items: stretch; gap: 8px; }   /* 카드 크기 모두 같게 (가장 큰 카드에 맞춤) */
+    #martGrid.mart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; align-items: stretch; gap: 10px; }   /* 12/2: 3칸은 글씨가 작아 2칸 · 카드 크기 모두 같게 */
     #martGrid .mart-shop-row { margin-top: auto; }   /* 바로가기 버튼은 카드 맨 아래로 */
-    #martGrid .mart-item { padding: 10px 8px; gap: 3px; border-radius: 14px; }
-    #martGrid .mart-item h3, #martGrid .mart-item h3.long { min-height: 0; height: auto; font-size: 13px; line-height: 1.3; display: block; }
+    #martGrid .mart-item { padding: 14px 12px; gap: 4px; border-radius: 14px; }
+    #martGrid .mart-item h3, #martGrid .mart-item h3.long { min-height: 0; height: auto; font-size: 16px; line-height: 1.3; display: block; }
     #martGrid .mart-item h3 .mart-name, #martGrid .mart-item h3 .mart-spec { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; display: block; margin: 0; }
-    #martGrid .mart-item h3 .mart-spec { font-size: 11px; font-weight: 400; }
-    #martGrid .mart-low b { font-size: 15px; }
+    #martGrid .mart-item h3 .mart-spec { font-size: 13px; font-weight: 400; }
+    #martGrid .mart-low b { font-size: 22px; white-space: nowrap; }
+    #martGrid .kca-cheap, #martGrid .kca-range { font-size: 14px; } #martGrid .kca-range small { font-size: 12.5px; } #martGrid .kca-daegu { font-size: 13px; }
     #martGrid .mart-item { cursor: pointer; }
     #martGrid .mart-go { padding: 8px 2px; gap: 2px; white-space: nowrap; overflow: hidden; font-size: clamp(11px, 3.3vw, 14px); }   /* 한 줄에 들어가는 선에서 최대한 크게 */
     #martGrid .mart-go .ext { width: 1em; height: 1em; flex: none; }
     #martGrid .mart-chains { display: none; }   /* 판매처별 가격은 카드를 누르면 뜨는 창에서 */
     .mart-hint { display: none !important; }   /* 웹(폰)이 넣는 안내 문구는 앱에서는 아래 #appMartHint 를 쓰므로 숨김 */
     #appMartHint { margin: 0 2px 10px; font-size: 13px; color: #5B645E; }
-    /* 판매처별 가격 비교가 있는 제품(2곣 이상 조사): 가격 오른쪽에 파란 원 */
-    .blue-dot, #martGrid .mart-item:has(.mart-chains ul) .mart-low::after { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #1D5FD6; flex: none; }
-    .blue-dot { vertical-align: middle; margin: 0 3px; }
-    #martGrid .mart-item:has(.mart-chains ul) .mart-low { display: flex; align-items: center; gap: 6px; }
     #appModal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(16, 22, 18, .5); }
     #appModal .box { position: relative; width: 100%; max-width: 420px; max-height: 82vh; overflow-y: auto; padding: 26px 20px 20px; border-radius: 24px; background: #fff; box-shadow: 0 12px 40px rgba(16, 22, 18, .25); }
     #appModal .x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: #E4F2D4; color: #1F4304; }
@@ -58,6 +55,7 @@
     #appModal h3 .mart-spec { margin-top: 2px; font-size: 14px; font-weight: 400; color: #5B645E; }
     #appModal .mart-low { margin: 14px 0 0; } #appModal .mart-low b { font-size: 30px; color: #1F4304; }
     #appModal .mart-go { font-size: 16px; padding: 14px 8px; }
+    #appModal .kca-cheap { margin-top: 4px; font-size: 14px; } #appModal .kca-daegu { display: inline-block; margin-top: 8px; font-size: 13px; }
     #appModal h4 { margin: 20px 0 6px; font-size: 15px; }
     #appModal ul { list-style: none; margin: 0; padding: 0; }
     #appModal li { display: flex; justify-content: space-between; gap: 10px; padding: 11px 2px; border-top: 1px solid #E3E8E0; font-size: 15px; }
@@ -135,7 +133,7 @@
   const closeModal = () => document.getElementById("appModal")?.remove();
   const openModal = (card) => {
     closeModal();
-    const name = card.querySelector("h3")?.innerHTML || "", price = card.querySelector(".mart-low")?.outerHTML || "";
+    const name = card.querySelector("h3")?.innerHTML || "", price = ["mart-low", "kca-daegu:not(.none)", "kca-cheap"].map((c) => card.querySelector(`.${c}`)?.outerHTML || "").join("");
     const shop = card.querySelector(".mart-shop-row")?.outerHTML || "", rows = card.querySelector(".mart-chains ul")?.outerHTML || "";
     const m = document.createElement("div");
     m.id = "appModal";
@@ -167,7 +165,7 @@
     } else if (chat?.classList.contains("open") && typeof closeChat === "function") closeChat();   // 대화는 그대로 두고 창만 닫음
     if (name === "buy") {
       shops();
-      if (!document.getElementById("appMartHint")) document.getElementById("martFilter")?.insertAdjacentHTML("afterend", '<p id="appMartHint">판매처별 가격은 파란 표시 제품 카드를 눌러보세요.</p>');
+      if (!document.getElementById("appMartHint")) document.getElementById("martFilter")?.insertAdjacentHTML("afterend", '<p id="appMartHint">카드를 누르면 판매처별 가격을 볼 수 있어요.</p>');
     }
     scrollTo({ top: 0 });
     // 보드가 숨겼던 동안 자동 넘김 번호만 올라가 위치가 어긋날 수 있어, 홈으로 오면 지금 장으로 바로 맞춤

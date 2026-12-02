@@ -313,7 +313,8 @@ def production_weather_days(item_name, days=21, start=None, end=None):
                  "rain_mm": num(r.get("sumRn")) or 0.0, "humidity": num(r.get("avgRhm")), "snow_cm": num(r.get("ddMefs")) or 0.0} for r in rows]
 
     # 같은 관측소가 두 번 나와도(예: 해남) 한 번만 받음. 지난 기간은 영구 보관, 어제까지가 끝인 최근 기간은 6시간
-    return {name: _cached(f"prodweather_{stn}_{start.isoformat()}_{end.isoformat()}", 6 if end >= kst_today() - timedelta(1) else None, lambda s=stn: fetch(s))
+    # 기상청도 하루 요청 횟수가 있어 Supabase 보관함에도 둠 (Vercel 이 새로 켜져도 다시 받지 않음)
+    return {name: _shared_cached(f"prodweather_{stn}_{start.isoformat()}_{end.isoformat()}", 6 if end >= kst_today() - timedelta(1) else None, lambda s=stn: fetch(s))
             for name, stn in spots}
 
 

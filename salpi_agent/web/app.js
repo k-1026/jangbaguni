@@ -2959,6 +2959,29 @@ function showReceiptList(list, all = false) {
 $("#receiptList").addEventListener("scroll", rcArrows, true);
 addEventListener("resize", rcArrows);
 
+// 12/3: 다른 폰 · 창에서 지운 영수증이 남아 사진이 깨져 보이지 않게 → 앱 · 탭으로 돌아오거나 사진이 안 열리면 목록을 새로 받음
+// 사진 주소는 1시간짜리라, 오래 켜 둔 화면에서 사진이 안 열려도 새로 받으면 다시 보임
+let rcFixedAt = 0, rcPhotoTries = 0;
+async function rcRefresh(fromPhoto = false) {
+  const box = $("#receiptList");
+  if (!SIGNED_IN || !box || box.classList.contains("selecting")) return;
+  if (fromPhoto) {   // 한 번에 여러 장이 깨져도 한 번만, 서버에도 없는 사진이면 1분에 3번까지만
+    if (Date.now() - rcFixedAt > 60000) rcPhotoTries = 0;
+    if (Date.now() - rcFixedAt < 3000 || rcPhotoTries >= 3) return;
+    rcPhotoTries++;
+  } else rcPhotoTries = 0;
+  rcFixedAt = Date.now();
+  if (!box.classList.contains("all")) return loadCosts(false);
+  try {
+    const { receipts } = await getJSON("/api/receipts");
+    const ids = new Set(receipts.map((p) => p.id));
+    rcRecent = rcRecent.filter((p) => ids.has(p.id));   // '최근' 으로 돌아갈 때도 지운 것은 빼고
+    showReceiptList(receipts, true);
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") rcRefresh(); });
+$("#receiptList").addEventListener("error", (e) => { if (e.target.tagName === "IMG") rcRefresh(true); }, true);
+
 async function loadCosts(full = true) {
   try {
     const r = await getJSON("/api/costs", { auth: true });

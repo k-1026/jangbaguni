@@ -4638,16 +4638,22 @@ function boardSettings() {
         <button type="button" class="bp-all" ${full ? `data-bp-none="${g}">전체 해제` : `data-bp-all="${g}">전체 선택`}</button></div>
         <div class="bp-chips">${names.length ? names.map((n) => `<button type="button" class="bp-chip${on.has(n) ? " on" : ""}" aria-pressed="${on.has(n)}" data-bp="${esc(g)}|${esc(n)}">${esc(n)}</button>`).join("")
           : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></div>`; }).join("")}</section>
-    <div class="bp-actions"><button class="btn" type="button" data-bp-cancel>취소</button><button class="btn primary" type="button" data-bp-save>저장</button></div>`;
+    <div class="bp-actions"><button class="btn" type="button" data-bp-cancel>취소</button>${bpSaveBtn()}</div>`;
 }
+// 저장 버튼이 지금 상태를 보여 줌: 바꾼 게 있으면 초록 [저장], 저장된 그대로면 회색 [저장 완료 ✓] (못 누름)
+const bpNorm = (p) => JSON.stringify(Object.keys(p).filter((g) => p[g]?.length).sort().map((g) => [g, [...p[g]].sort()]));   // 순서 · 빈 분류 차이는 같은 것으로
+const bpSaveBtn = () => (bpNorm(bpDraft) === bpNorm(boardPick())
+  ? `<button class="btn primary bp-save" type="button" data-bp-save disabled>저장 완료 ✓</button>`
+  : `<button class="btn primary bp-save" type="button" data-bp-save>저장</button>`);
 function boardPickClick(e) {
-  // [취소]: 고른 것 버리고 마이페이지로 · [저장]: 저장하고 시세보드를 새로 그린 뒤 마이페이지로 (12/2 사용자 요청으로 다시 넣음)
+  // [취소]: 고른 것 버리고 마이페이지로 · [저장]: 저장하고 시세보드를 새로 그림. 설정 화면에 그대로 두고 버튼은 [저장 완료 ✓]로 (12/2 마이페이지로 튕기던 것)
   if (e.target.closest("[data-bp-cancel]")) { renderMypage("home"); return true; }
-  if (e.target.closest("[data-bp-save]")) {
+  const save = e.target.closest("[data-bp-save]");
+  if (save) {
     try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(bpDraft)); } catch (err) { /* 저장 못 함 */ }
     // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
     Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
-    renderMypage("home");
+    save.outerHTML = bpSaveBtn();
     return true;
   }
   const chip = e.target.closest("[data-bp]"), all = e.target.closest("[data-bp-all]"), none = e.target.closest("[data-bp-none]"), mine = e.target.closest("[data-bp-mine]");

@@ -71,6 +71,10 @@ def _ingredient(name, state_word=True):
     state = next((w for w in ("냉동", "생물", "냉장") if re.search(rf"\([^)]*{w}[^)]*\)", name)), "") if state_word else ""
     if name.startswith(("쇠고기", "돼지고기")):
         return " ".join(base.split()[:2])
+    # 브랜드 상품(재료 단어로 시작하지 않는 이름)은 브랜드 + 상품 이름 — '고향만두' 를 '만두' 로 찾으면 다른 만두만 나옴,
+    # '국산콩두부 부침용' · '찌개용' 은 서로 다른 상품 (12/2). 앞의 등급('1등급')만 뺌
+    if not any(name.startswith(w.strip(" (")) for _c, ws in CATEGORIES for w in ws):
+        return re.sub(r"^\d+\+*\s*등급\s*", "", base) or base
     for _cat, words in CATEGORIES:
         for w in words:
             if w in name:
@@ -82,6 +86,14 @@ def _ingredient(name, state_word=True):
     return base
 
 
+# 냉동 · 생물을 몰 검색으로는 못 가르는 카드 → 그 상품 상세 페이지로 바로 (12/2 직접 골라 확인, 그 몰이 최저가 바로가기 몰일 때만)
+# shortcut: 몰이 상품을 내리면 주소가 안 맞음 — 참가격 새 파일(달마다) 올 때 한 번 눌러 확인하고 바꾸기
+PRODUCT_PAGES = {
+    "갈치(생물, 100g)": ("SSG.COM", "https://www.ssg.com/item/itemView.ssg?itemId=1000756466670"),        # [생물][국산] 손질 제주 은갈치 (대, 마리)
+    "고등어(생물, 300~500g)": ("이마트몰", "https://emart.ssg.com/item/itemView.ssg?itemId=1000877126814"),  # 국내산 생물 고등어 1kg 2-4미
+}
+
+
 def shop_link(item):
     """가장 싼 회사의 온라인몰 검색 결과로 가는 바로가기 (검색어는 재료 이름, _ingredient). 그 회사에 몰이 없으면 몰이 있는 회사 중 가장 싼 곳."""
     for c in item["chains"]:   # 이미 가격 낮은 순
@@ -89,8 +101,9 @@ def shop_link(item):
             mall, url = SHOPS[c["chain"]]
             # 냉동 · 생물을 붙이면 롯데마트 제타 · 농협몰은 못 찾음 ('냉동 갈치' 없음, '갈치'면 냉동 보관용 '손질 갈치'가 나옴, 12/2)
             word = _ingredient(item["name"], state_word=mall not in ("롯데마트 제타", "농협몰"))
+            page = PRODUCT_PAGES.get(item["name"])
             return {"chain": c["chain"], "mall": mall, "price": c["price"], "lowest": c["chain"] == item["low_chain"],
-                    "url": url.format(q=quote(word))}
+                    "url": page[1] if page and page[0] == mall else url.format(q=quote(word))}
     return None
 
 

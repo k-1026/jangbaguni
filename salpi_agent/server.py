@@ -419,7 +419,7 @@ def event(content_id: str):
 @app.get("/api/mart")
 def mart():
     """대형마트 판매가 (한국소비자원 참가격, 음식 재료만). 2주마다 조사돼서 6시간 보관."""
-    return _guard(lambda: shared("mart_1202_mall", mart_price.mart_prices,   # 이름을 바꾸면 보관해 둔 예전 링크를 안 씀 (12/2: mart3 은 다른 미리보기가 먼저 써서 예전 링크가 남아 있었음)
+    return _guard(lambda: shared("mart_1202_brand", mart_price.mart_prices,   # 이름을 바꾸면 보관해 둔 예전 링크를 안 씀 (12/2: mart3 은 다른 미리보기가 먼저 써서 예전 링크가 남아 있었음)
                                  ttl=6 * 3600, keep=3 * 24 * 3600))
 
 

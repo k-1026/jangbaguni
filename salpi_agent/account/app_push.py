@@ -123,11 +123,13 @@ def _push_fcm(app, payload):
     return keep, sent, last
 
 
-def _push(user, payload):
-    """사장님 기기 모두(웹 푸시 + 안드로이드 앱)에 보냄 → 보낸 기기 수. 끊긴 구독은 지움."""
+def _push(user, payload, web=True):
+    """사장님 기기 모두(웹 푸시 + 안드로이드 앱)에 보냄 → 보낸 기기 수. 끊긴 구독은 지움. web=False 면 안드로이드 앱만."""
     app = user.get("app_metadata") or {}
     fcm_keep, sent, last = _push_fcm(app, payload)
     subs, keep = app.get("push_subs") or [], []
+    if not web:   # 웹 구독은 건드리지 않고 그대로 둠
+        keep, subs = subs, []
     if subs and not _web_ready():
         keep, subs = subs, []
     if subs:
@@ -161,13 +163,23 @@ def payload_for(user, outlook=None):
     return {"title": first.replace("[살피] ", "살피 · "), "body": rest, "url": "/m/#/store", "tag": "salpi-morning"}
 
 
-def test(token, outlook=None):
-    """'지금 보내 보기': 알림을 켠 기기(웹 · 안드로이드 앱)로 보냄. 켠 기기가 없으면 sent 0 + 내용만 →
-    브라우저가 그 내용으로 바로 알림을 띄움 (12/2: 발표 때 브라우저에서도 바로 보이게)."""
+def test(token, outlook=None, to="all"):
+    """'지금 보내 보기' (12/3 브라우저 · 휴대폰 앱을 따로):
+    to="web"  → 보내지 않고 알림 내용만 (브라우저가 그 자리에서 바로 띄움, 발표 시연용)
+    to="app"  → 알림을 켠 휴대폰 앱(안드로이드)으로만
+    to="all"  → 알림을 켠 기기 모두 (예전 방식, 안드로이드 앱 화면이 씀)"""
     user = auth.user_of(token)
+    app = user.get("app_metadata") or {}
     p = payload_for(user, outlook)
-    sent = _push(user, p) if _has_devices(user.get("app_metadata") or {}) else 0
-    return {"sent": sent, **p}
+    if to == "web":
+        return {"sent": 0, **p}
+    if to == "app":
+        if not app.get("fcm_tokens"):
+            raise auth.AuthError("휴대폰 살피 앱에서 먼저 '앱 알림 켜기'를 눌러 주세요.")
+        return {"sent": _push(user, p, web=False), **p}
+    if not _has_devices(app):
+        raise auth.AuthError("먼저 이 기기에서 '앱 알림 켜기'를 눌러 주세요.")
+    return {"sent": _push(user, p), **p}
 
 
 def send_all(outlook=None):

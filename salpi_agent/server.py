@@ -987,8 +987,12 @@ def _store(authorization):
     if not token:
         raise HTTPException(401, "로그인이 필요해요.")
     user = _user(token)
-    meta = user.get("user_metadata") or {}
-    store = supabase_db.store_of(meta) or (_auth(lambda: auth._store_of(user["id"])) or {}).get("id")
+    key = f"store_of:{user['id']}"
+    store = (_memo.get(key) or (0, None))[1]   # 찾은 가게만 5분 보관 (가게가 아직 없으면 매번 다시 봄 — 카카오 첫 로그인 뒤 바로 보이게)
+    if not store or time.time() - _memo[key][0] > 300:
+        store = _auth(lambda: supabase_db.store_of(user))
+        if store:
+            _memo[key] = (time.time(), store)
     if not store:
         raise HTTPException(404, "가게 정보를 먼저 넣어 주세요.")
     return store
@@ -1179,12 +1183,10 @@ def _alert_stores():
     한 가게를 여러 계정이 보면(시연 계정들) 기준을 고른 계정의 값을 씀, 아무도 안 골랐으면 40."""
     out = {supabase_db.DEMO_STORE: None}
     for u in auth._users():
-        store = supabase_db.store_of(u.get("user_metadata") or {})
-        if not store:
-            try:
-                store = (auth._store_of(u["id"]) or {}).get("id")
-            except Exception:
-                continue
+        try:
+            store = supabase_db.store_of(u)
+        except Exception:
+            continue
         if store:
             out[store] = out.get(store) or store_costs.target_of(u)
     return {s: t or receipts.TARGET_RATIO for s, t in out.items()}

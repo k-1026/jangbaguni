@@ -65,7 +65,7 @@ def _search_word(name):
 def _ingredient(name):
     """참가격 상품명 → 재료 이름만 (몰 검색어). 분류에 쓰는 재료 단어(CATEGORIES)를 그대로 씀 — 브랜드 · 등급 · 용량 · 설명은 버림.
     '1등급 다향 훈제오리(500g)' → '훈제오리', '갈치(냉동, 100g)' → '갈치', '곰표 밀가루 중력다목적용(1kg)' → '밀가루'.
-    괄호 안 냉동 · 생물 · 냉장은 앞에 ('냉동 갈치'). 쇠고기 · 돼지고기는 부위까지 ('쇠고기 등심'). 재료 단어가 없으면 괄호 · 용량만 뺀 이름 (12/2: 몰 검색 결과 없음이 많았음)"""
+    괄호 안 냉동 · 생물 · 냉장은 앞에 ('냉동 갈치'), 괄호 안에 더 구체적인 이름이 있으면 그걸로 ('밤고구마'). 쇠고기 · 돼지고기는 부위까지 ('쇠고기 등심'). 재료 단어가 없으면 괄호 · 용량만 뺀 이름 (12/2: 몰 검색 결과 없음이 많았음)"""
     base = _search_word(name)
     # 괄호 안 냉동 · 생물 · 냉장은 앞에 붙임 ('갈치(냉동, 100g)' → '냉동 갈치') — 안 붙이면 냉동 카드에서도 생물이 같이 나옴
     state = next((w for w in ("냉동", "생물", "냉장") if re.search(rf"\([^)]*{w}[^)]*\)", name)), "")
@@ -74,18 +74,28 @@ def _ingredient(name):
     for _cat, words in CATEGORIES:
         for w in words:
             if w in name:
-                return f"{state} {w.strip(' (')}".strip()
+                key = w.strip(" (")
+                # 괄호 안에 더 구체적인 이름이 있으면 그걸로 ('고구마(껍질 있는 밤고구마, 100g)' → '밤고구마', '대파(흙대파, …)' → '흙대파')
+                inner = " ".join(re.findall(r"\(([^)]*)\)", name)).replace(",", " ").split()
+                key = next((x for x in inner if x.endswith(key) and x != key), key)
+                return f"{state} {key}".strip()
     return base
 
 
+# 바로가기는 검색하면 실제 상품이 나오는 것을 확인한 몰만 (12/2): 롯데마트 제타 · 농협몰은 그 상품이 없으면 엉뚱한 상품이 나옴
+# (예: 냉동 갈치 → 제타에서 '갈비'). 가격 비교(최저가)는 SHOPS 그대로 — 카드 가격 · 최저가 표시는 바뀌지 않음
+LINK_CHAINS = ("이마트", "신세계백화점")
+
+
 def shop_link(item):
-    """가장 싼 회사의 온라인몰 검색 결과로 가는 바로가기. 그 회사에 몰이 없으면 몰이 있는 회사 중 가장 싼 곳."""
+    """이마트몰 · SSG 중 더 싼 곳의 검색 결과로 가는 바로가기 (둘 다 조사 가격이 없으면 SSG)."""
+    q = quote(_ingredient(item["name"]))
     for c in item["chains"]:   # 이미 가격 낮은 순
-        if c["chain"] in SHOPS:
+        if c["chain"] in LINK_CHAINS:
             mall, url = SHOPS[c["chain"]]
-            return {"chain": c["chain"], "mall": mall, "price": c["price"], "lowest": c["chain"] == item["low_chain"],
-                    "url": url.format(q=quote(_ingredient(item["name"])))}
-    return None
+            return {"chain": c["chain"], "mall": mall, "price": c["price"], "lowest": c["chain"] == item["low_chain"], "url": url.format(q=q)}
+    mall, url = SHOPS["신세계백화점"]
+    return {"chain": item["low_chain"], "mall": mall, "price": None, "lowest": False, "url": url.format(q=q)}
 
 
 def category(name):

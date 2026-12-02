@@ -62,6 +62,11 @@ def _search_word(name):
     return " ".join(s.replace(",", " ").split()) or name
 
 
+def chain_url(chain, name):
+    """그 회사 온라인몰에서 이 품목을 검색한 주소 (몰이 없는 회사는 None) — 팝업의 판매처별 가격 줄을 누를 때."""
+    return SHOPS[chain][1].format(q=quote(_search_word(name))) if chain in SHOPS else None
+
+
 def shop_link(item):
     """가장 싼 회사의 온라인몰 검색 결과로 가는 바로가기. 그 회사에 몰이 없으면 몰이 있는 회사 중 가장 싼 곳."""
     for c in item["chains"]:   # 이미 가격 낮은 순
@@ -139,5 +144,6 @@ def mart_prices():
     """가장 최근 파일의 음식 재료 판매가 (파일마다 한 번만 계산해 보관)."""
     f = kca_latest_file()
     data = _cached(f"kca2_{f['uddi']}", None, lambda: _summary(kca_rows(f["uddi"])))
-    items = [{**x, "shop": shop_link(x)} for x in data["items"]]   # 링크는 보관한 계산 결과 위에 매번 붙임 (주소를 바꿔도 바로 반영)
+    items = [{**x, "shop": shop_link(x), "chains": [{**c, "url": chain_url(c["chain"], x["name"])} for c in x["chains"]]}
+             for x in data["items"]]   # 링크는 보관한 계산 결과 위에 매번 붙임 (주소를 바꿔도 바로 반영)
     return {**data, "items": items, "file_date": f["date"], "source": "한국소비자원 생필품 가격 정보(참가격)"}

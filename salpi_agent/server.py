@@ -419,7 +419,7 @@ def event(content_id: str):
 @app.get("/api/mart")
 def mart():
     """대형마트 판매가 (한국소비자원 참가격, 음식 재료만). 2주마다 조사돼서 6시간 보관."""
-    return _guard(lambda: shared("mart3", mart_price.mart_prices, ttl=6 * 3600, keep=3 * 24 * 3600))
+    return _guard(lambda: shared("mart3", mart_price.mart_prices, ttl=6 * 3600, keep=3 * 24 * 3600))   # mart3: 판매처별 가격 줄마다 몰 링크(url)를 붙여 보관 이름을 바꿈
 
 
 @app.get("/api/buy-links")
@@ -1369,7 +1369,7 @@ def _answer(body, on_text=None, on_status=None, ctx=(supabase_db.DEMO_STORE, rec
                 nonlocal agent
                 agent = SalpiAgent(store=store, target=target)   # 버튼 답은 지난 대화와 무관하게 같아야 함
                 return agent.ask(question)
-            key = "chat-" + hashlib.md5(question.encode()).hexdigest()[:8]
+            key = "chat4-" + hashlib.md5(question.encode()).hexdigest()[:8]   # chat4: 12/2 버튼 답 문장 틀 · 오를/내릴 기준 · 이유 줄을 바꿔 예전 보관 답을 버림
             if ctx == (supabase_db.DEMO_STORE, receipts.TARGET_RATIO):
                 reply = shared(key, fresh, ttl=3 * 3600)
             else:   # 사장님 가게 · 기준마다 답이 달라 따로 (보관함 파일이 쌓이지 않게 메모리에만)

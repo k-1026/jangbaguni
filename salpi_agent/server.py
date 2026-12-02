@@ -419,7 +419,7 @@ def event(content_id: str):
 @app.get("/api/mart")
 def mart():
     """한국소비자원 참가격 (매장 판매가, 음식 재료만). 2주마다 조사돼서 6시간 보관."""
-    return _guard(lambda: shared("mart_1202_kca", mart_price.mart_prices,   # 이름을 바꾸면 보관해 둔 예전 결과를 안 씀 (12/2: 온라인몰 바로가기 뺌 · 모든 회사 비교)
+    return _guard(lambda: shared("mart_1202_kca2", mart_price.mart_prices,   # 이름을 바꾸면 보관해 둔 예전 결과를 안 씀 (12/2: 온라인몰 바로가기 뺌 · 모든 회사 비교)
                                  ttl=6 * 3600, keep=3 * 24 * 3600))
 
 

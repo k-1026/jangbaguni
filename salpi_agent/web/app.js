@@ -836,7 +836,9 @@ function openMartPopup(x) {
   const m = document.createElement("div");
   m.className = "mart-modal";
   m.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${esc(x.name)} 참가격"><button type="button" class="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <h3>${martName(x.name)}</h3><p class="mart-low"><b>${won(x.low)}</b></p>${kcaBar(x)}${rows}</div>`;
+    <h3>${martName(x.name)}</h3><p class="mart-low"><b>${won(x.low)}</b></p>
+    ${x.daegu ? `<p class="kca-daegu">대구 매장 <b>${won(x.daegu.price)}</b></p>` : ""}
+    <p class="kca-cheap">${x.chains.length > 1 ? "가장 쌈 · " : "한 곳만 조사 · "}${esc(x.low_chain)}</p>${rows}</div>`;   // 평균 · 가장 비쌈은 아래 목록에 다 있어 창에서는 뺌 (12/2: 웹 창 줄이 안 맞았음)
   m.addEventListener("click", (ev) => { if (ev.target === m || ev.target.closest(".x")) closeMartModal(); });
   document.addEventListener("keydown", martModalKey);
   document.body.appendChild(m);
@@ -3534,14 +3536,14 @@ function ensureMart() {
 // 밖으로 나가는 링크 아이콘 (새 창)
 const EXT_ICON = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 
-// 참가격 카드의 가격 두 줄: 평균 · 가장 비싼 곳 + 가장 싼 곳이 몇 % 싼지 (점 막대는 읽기 어려워 글자로, 12/2)
+// 참가격 카드 아래쪽: 평균 · 가장 비싼 값(그 아래 판매처) — 12/2 정보가 많아 정리 (평균보다 몇 % 싼지는 뺌)
 function kcaBar(x) {
-  if (!x || x.chains.length < 2) return `<p class="kca-one">${esc(x?.low_chain || "")} 한 곳만 조사</p>`;
-  const hi = x.chains[x.chains.length - 1], save = Math.round((1 - x.low / x.avg) * 100);
+  if (!x || x.chains.length < 2) return "";
+  const hi = x.chains[x.chains.length - 1];
   return `<dl class="kca-range">
       <div><dt>평균</dt><dd>${won(x.avg)}</dd></div>
-      <div><dt>가장 비쌈</dt><dd>${won(x.high)} <small>${esc(hi.chain)}</small></dd></div>
-    </dl>${save > 0 ? `<p class="kca-save">가장 싼 곳이 평균보다 <b>${save}%</b> 싸요</p>` : ""}`;
+      <div><dt>가장 비쌈</dt><dd>${won(x.high)}<small>${esc(hi.chain)}</small></dd></div>
+    </dl>`;
 }
 
 // 참가격 보드 (고른 종류 기준): 왼쪽 판매처별 가격 수준 막대(차트) · 오른쪽 판매처별 최저가 재료 수(누르면 상세)
@@ -3615,9 +3617,10 @@ function martCard(x) {
   const one = x.chains.length === 1;   // 한 회사에서만 조사된 재료는 비교 없이
   return `<article class="mart-item${one ? "" : " has-cmp"}">
     <h3 title="${esc(x.name)}">${martName(x.name)}</h3>
-    <p class="mart-low"><b>${won(x.low)}</b><small>가장 쌈 · ${esc(x.low_chain)}</small></p>
+    <p class="mart-low"><b>${won(x.low)}</b></p>
+    ${x.daegu ? `<p class="kca-daegu">대구 매장 <b>${won(x.daegu.price)}</b></p>` : `<p class="kca-daegu none" aria-hidden="true">&nbsp;</p>`}
+    <p class="kca-cheap">${one ? "한 곳만 조사 · " : "가장 쌈 · "}${esc(x.low_chain)}</p>
     ${kcaBar(x)}
-    ${x.daegu ? `<p class="kca-daegu">대구 매장 ${won(x.daegu.price)}</p>` : ""}
     ${one ? `<div class="mart-chains" aria-hidden="true"></div>` : `<details class="mart-chains"><summary>판매처별 가격</summary>
       ${martChainList(x)}
     </details>`}

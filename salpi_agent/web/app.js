@@ -4016,7 +4016,7 @@ fab.addEventListener("pointerup", () => {
 });
 window.addEventListener("resize", () => { if (fab.style.left && !fabHidden()) placeFab(fab.offsetLeft, fab.offsetTop); });
 
-// 살피 줄이기: 머리 위 ×를 누르면 문장 없이 작게 아래에 있고, 작은 살피를 누르면 돌아옴 (이 브라우저에 기억)
+// 살피 줄이기: 말풍선 위 ×를 누르면 문장 없이 작게 아래에 있고, 작은 살피를 누르면 돌아옴 (이 브라우저에 기억)
 const FAB_HIDE_KEY = "salpi_fab_hidden";
 const fabHidden = () => document.body.classList.contains("fab-hidden");
 function setFabHidden(on, save = true) {

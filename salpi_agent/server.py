@@ -1014,8 +1014,9 @@ def _auth(fn):
         return fn()
     except auth.AuthError as e:
         raise HTTPException(e.status, str(e))
-    except (ApiKeyMissing, ApiError) as e:
-        raise HTTPException(503, f"{e}. 잠시 뒤 다시 해 주세요.")
+    except (ApiKeyMissing, ApiError) as e:   # 내부 문구는 서버 기록에만 (_guard 와 같음)
+        print(f"[503] {type(e).__name__}: {e}", flush=True)
+        raise HTTPException(503, "자료를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.")
 
 
 @app.post("/api/auth/signup")

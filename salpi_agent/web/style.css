@@ -2229,6 +2229,12 @@ body:has(#appNav) .login-page { min-height: calc(100dvh - 65px - 64px); }   /* �
 .date-ask-day.none { font-size: 18px; color: var(--muted); }
 .date-ask-btns { display: flex; gap: 8px; margin-top: 18px; }
 .date-ask-btns .btn { flex: 1; }
+.sorry-pop { animation: praise-fade .2s ease-out; }   /* 서버 · 연결 오류: 시무룩하게 고개 숙이는 살피 */
+.sorry-pop img { width: 110px; filter: saturate(.6); transform-origin: 50% 90%; animation: sorry-droop 1.4s ease-out both; }
+.sorry-pop .date-ask-btns { justify-content: center; }
+.sorry-pop .date-ask-btns .btn { flex: 0 1 160px; }
+@keyframes sorry-droop { from { transform: translateY(-6px); } to { transform: translateY(4px) rotate(-7deg); } }
+@media (prefers-reduced-motion: reduce) { .sorry-pop img { animation: none; } }
 @keyframes praise-fade { from { opacity: 0; } }
 @keyframes praise-in { 0% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; transform: scale(1.1); } 65% { transform: scale(.94); } 82% { transform: scale(1.03); } 100% { transform: none; } }
 @keyframes praise-bounce { 0% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-26px) rotate(-8deg); } 45% { transform: translateY(0) rotate(0); } 60% { transform: translateY(-12px) rotate(6deg); } 75% { transform: translateY(0) rotate(0); } 88% { transform: translateY(-4px); } 100% { transform: none; } }

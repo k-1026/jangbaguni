@@ -2320,8 +2320,27 @@ async function sendJSON(url, method, body) {
   let r = await go();
   if (r.status === 401 && token && (token = await renewOrRelogin(token))) r = await go();
   const out = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(noDot(out.detail) || "잠시 뒤 다시 해 주세요");
+  if (!r.ok) throw Object.assign(new Error(noDot(out.detail) || "잠시 뒤 다시 해 주세요"), { status: r.status });
   return out;
+}
+// 서버 · 연결 문제(5xx, 시간 초과, 인터넷 끊김)는 시무룩한 살피 창으로. 사장님이 고칠 수 있는 안내(4xx)는 예전처럼 알림창
+function oops(err, title = "자료를 읽지 못했어요") {
+  console.error(title, err);
+  if (err?.status && err.status < 500) return alert(err.message);
+  document.querySelector(".praise-pop")?.remove();
+  const pop = document.createElement("div");
+  pop.className = "praise-pop";
+  pop.innerHTML = `<div class="praise-box sorry-pop" role="alertdialog" aria-modal="true" aria-labelledby="sorryTitle">
+    <img src="/static/img/salpi_think.png" alt="">
+    <p class="praise-msg" id="sorryTitle">${esc(title)}</p>
+    <p class="praise-best">잠깐 연결이 느렸나 봐요. 조금 뒤 다시 해 주세요.</p>
+    <div class="date-ask-btns"><button class="btn primary" type="button">알겠어요</button></div></div>`;
+  document.body.append(pop);
+  const close = () => { document.removeEventListener("keydown", key); pop.remove(); };
+  const key = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", key);
+  pop.onclick = (e) => { if (e.target === pop || e.target.closest("button")) close(); };
+  pop.querySelector("button").focus();
 }
 
 // 사진을 긴 쪽 1600px JPEG로 줄임 (요청 크기 제한 · 읽기 속도)
@@ -2510,7 +2529,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
       await onSave({ date: box.querySelector(".rc-date").value || null, supplier: box.querySelector(".rc-supplier").value || null, items }, go);
     } catch (e) {
       btn.disabled = false; btn.textContent = saveLabel;
-      alert(e.message);
+      oops(e, "영수증을 저장하지 못했어요");
     } finally { clearTimeout(stepTimer); }
   };
 }
@@ -2626,7 +2645,7 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
         cur.classList.remove("put");
         label.textContent = raw;
         if (box.classList.contains("done")) open(cur); else count();
-        alert(`${raw}: 재고에 넣지 못했어요. ${ex.message}`);
+        oops(ex, `${raw} 재고에 넣지 못했어요`);
       });
   };
   open(left()[0]);
@@ -2752,7 +2771,7 @@ $("#costCard")?.addEventListener("change", async (e) => {
     if (n === targetSeq) renderCosts(r, false);
   } catch (err) {
     if (n === targetSeq && before) renderCosts(before, false);
-    alert(err.message);
+    oops(err, "기준을 바꾸지 못했어요");
   }
 });
 let lastCosts = null, targetSeq = 0;   // 마지막으로 그린 원가율 응답 · 기준을 연달아 바꿀 때 마지막 답만 그리기
@@ -3097,7 +3116,7 @@ async function setItemPrice(btn) {
     await sendJSON("/api/menus/price", "POST", { item_id: it.id, price });
     it.price = price;
     menuCalc();
-  } catch (err) { alert(err.message); }
+  } catch (err) { oops(err, "가격을 저장하지 못했어요"); }
   btn.disabled = false;
 }
 
@@ -3464,7 +3483,7 @@ $("#receiptList").onclick = async (e) => {
   if (so) { rcSort = so.dataset.sort; return showReceiptList(rcShown, $("#receiptList").classList.contains("all")); }
   if (e.target.closest(".rc-all")) {
     if ($("#receiptList").classList.contains("all")) return showReceiptList(rcRecent);
-    try { return showReceiptList((await getJSON("/api/receipts")).receipts, true); } catch (err) { return alert(err.message); }
+    try { return showReceiptList((await getJSON("/api/receipts")).receipts, true); } catch (err) { return oops(err, "영수증 목록을 읽지 못했어요"); }
   }
   if (e.target.closest(".rc-trash")) return rcSelectMode(true);
   if (e.target.closest(".rc-sel-cancel")) return rcSelectMode(false);
@@ -4367,7 +4386,7 @@ function showReceiptView(id, d) {
   $("#rcViewDel").onclick = async () => {
     if (!confirm("이 영수증을 지울까요? 원가율이 다시 계산돼요.")) return;
     try { afterReceiptDelete(await sendJSON(`/api/receipt/${id}`, "DELETE")); closeReceipt(); }
-    catch (err) { alert(err.message); }
+    catch (err) { oops(err, "영수증을 지우지 못했어요"); }
   };
   loadJudge(id);
 }
@@ -4674,7 +4693,7 @@ async function planClick(act) {
   if (act === "buy") return payIntro("mypage");
   if (act === "manage") return renderMypage("plan");
   if (act === "cancel") return planCancelAsk();
-  if (act === "undo") return planCancel(true).catch((e) => alert(e.message));
+  if (act === "undo") return planCancel(true).catch((e) => oops(e, "해지 취소를 하지 못했어요"));
 }
 
 // 시세보드 설정 화면: 분류 4개 × 재료 칩 (눌러서 켜고 끈). 하나도 안 고르면 그 분류는 전부 보여 줌

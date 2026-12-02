@@ -1,4 +1,4 @@
-// 살피 폰 화면 아래 메뉴: 홈 · 식자재/대형마트 · 살피 예측률 · 살피 챗봇 (폭 700px 이하 웹 + 안드로이드 앱이 같이 씁)
+// 살피 폰 화면 아래 메뉴: 홈 · 살피 예측률 · 식자재/대형마트 · 살피 챗봇 (폭 700px 이하 웹 + 안드로이드 앱이 같이 씁)
 // 이 파일은 mobile/android/app/src/main/assets/appnav.js 와 같은 내용 — 한쪽을 고치면 다른 쪽도 같이 고칠 것
 // 앱이 웹사이트를 불러올 때마다 MainActivity 가 이 파일을 화면에 넣음 (웹 배포를 기다리지 않음)
 (function () {
@@ -9,7 +9,7 @@
     score: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   };
-  const TABS = [["home", "홈"], ["buy", "식자재·마트"], ["score", "살피 예측률"], ["chat", "살피 챗봇"]];
+  const TABS = [["home", "홈"], ["score", "살피 예측률"], ["buy", "식자재·마트"], ["chat", "살피 챗봇"]];   // 웹 위 메뉴와 같은 순서 (예측률 → 마트)
   const css = document.createElement("style");
   css.textContent = `
     /* 터치할 때 눌린 칸 모양의 하이라이트(웹뷰 기본 탭 강조 · 포커스 테두리) 끄기 */

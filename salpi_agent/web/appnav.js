@@ -86,16 +86,18 @@
     .slide .fc-strip { padding-top: 8px; padding-bottom: 8px; }
     /* 살피 · 말풍선을 설명 칸 맨 위 기준으로 고정 — 칸이 높아져도 머리만 칸 위로 튜어나오고 말풍선은 칸 바로 위에 뜨게 */
     .slide .fc-strip .advice { --kit: 64px; position: static; }
-    .slide .fc-strip .pose { position: absolute; right: 4px; bottom: calc(4px - (240 - var(--foot)) * var(--h) / 240); z-index: 2; }   /* 발끝을 칸 아래변에 (포즈마다 키가 달라도 붕 뜨지 않게) */
+    .slide .fc-strip .pose { position: absolute; right: calc(4px + var(--nudge, 0) * 1px); bottom: calc(4px - (240 - var(--foot)) * var(--h) / 240); z-index: 2; }   /* 발끝을 칸 아래변에 (포즈마다 키가 달라도 붕 뜨지 않게) */
     .slide .fc-strip { margin-top: 36px; min-height: 60px; padding-right: 80px; }
-    .slide .fc-strip .verdict { font-size: 14px; line-height: 1.35; } .slide .fc-strip .range { font-size: 11.5px; line-height: 1.45; }
+    .slide .fc-strip .verdict { font-size: 13.5px; line-height: 1.35; } .slide .fc-strip .range { font-size: 11px; line-height: 1.45; }
+    .slide .fc-strip .verdict, .slide .fc-strip .range > * , .slide .fc-strip .range { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 12/3: 설명 글은 줄마다 한 줄로 (꺾이지 않게) */
+
     /* 예측 설명: '/' 마다 줄바꿈 (판정 / (큰 변화는 아니에요) / 다음 주 평균 약 ○○원/kg / 근거) — 문단 안에서는 단어 단위로 끊김 */
     .slide .fc-strip .verdict, .slide .fc-strip .range { word-break: keep-all; }
     .slide .fc-strip .range .sep { display: block; width: 0; height: 0; margin: 0; background: none; border: 0; }
     /* 살피 말풍선: 살피 머리 위, 꼬리는 아래(살피 쪽)로 */
     /* 말풍선: 살피 왜쪽(차트와 설명 칸 사이 빈 자리), 꼬리는 오른쪽(살피 쪽) — 그래프를 가리지 않게 */
-    .slide .fc-strip .say { display: block !important; position: absolute; left: auto !important; top: auto !important; bottom: calc(100% - 2px) !important; z-index: 2;
-      right: calc(var(--side) * var(--h) / 240 + 18px) !important; font-size: 12px; padding: 6px 11px; }
+    .slide .fc-strip .say { display: block !important; position: absolute; left: auto !important; top: auto !important; bottom: calc(100% - 8px) !important; z-index: 2;
+      right: calc(var(--side) * var(--h) / 240 + 4px) !important;   /* 12/3: 살피 쪽으로 오른쪽 · 아래로 (말하는 것처럼) */ font-size: 12px; padding: 6px 11px; }
     .slide .fc-strip .say::after { right: -7px; top: 14px; bottom: auto; border-width: 6px 0 6px 8px; border-color: transparent transparent transparent var(--surface); }
     #appShops { margin: 4px 0 18px; }
     #appShops h3 { margin: 0 2px 10px; font-size: 18px; font-weight: 800; }

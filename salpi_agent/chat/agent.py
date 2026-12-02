@@ -497,6 +497,7 @@ SYSTEM_PROMPTS = {k: _system(k) for k in AGENT_PROMPTS}
 BUTTON_ROUTES = {
     "야채값 시세변동 추이 말해줘.": ["시세"], "지금 사면 이득인 야채 알려줘": ["시세"],
     "이 가격에 팔아도 남아?": ["원가"], "우리 가게 원가율 알려줘": ["원가"], "내일 얼마나 준비할까?": ["내일준비"],
+    "다음 주에 오를 야채 알려줘": ["시세"],   # 12/2: 빠져 있어 누를 때마다 AI 가 새로 답함 → 웹 · 앱 품목이 달랐음
 }
 _BUTTON_KEY = lambda t: re.sub(r"[\s.?!~,]+", "", t)
 _BUTTONS = {_BUTTON_KEY(b): b for b in BUTTON_ROUTES}

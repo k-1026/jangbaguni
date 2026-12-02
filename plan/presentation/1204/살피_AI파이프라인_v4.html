@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<style>
+html,body{margin:0;background:#fff}
+svg{display:block;font-family:'Noto Sans KR','Malgun Gothic',sans-serif}
+.t{font-size:24px;font-weight:800;fill:#17332D}
+.d{font-size:17px;fill:#444}
+.q{font-size:19px;font-weight:700;fill:#C4532D}
+.s{font-size:15px;fill:#555}
+.o{font-size:16px;font-weight:700;fill:#C4532D}
+.w{fill:#fff;font-weight:700}
+.ln{fill:none;stroke:#17332D;stroke-width:2.5}
+.lo{fill:none;stroke:#C4532D;stroke-width:2.5}
+.ai{fill:#fff;stroke:#C4532D;stroke-width:2.5}
+.calc{fill:#fff;stroke:#17332D;stroke-width:2.5}
+.in{fill:#DDE8E4;stroke:#17332D;stroke-width:2.5}
+.dk{fill:#17332D}
+</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="1390" viewBox="0 0 1760 1390">
+<defs>
+<marker id="a" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="#17332D"/></marker>
+<marker id="b" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="#C4532D"/></marker>
+</defs>
+
+<text x="40" y="52" style="font-size:32px;font-weight:900;fill:#17332D">살피 AI 파이프라인</text>
+<text x="40" y="84" class="d">에이전트 6개 — 메인 3 (시세 예측 · 원가마진 · 재고) + 보조 3 (시세 학습 · 안내 · 영수증 읽기)</text>
+
+<!-- 학습 구역 -->
+<rect x="30" y="105" width="1700" height="290" rx="20" fill="#F1EEE8"/>
+<text x="55" y="135" class="s" style="font-weight:700">학습 · 챗봇과 따로 돎</text>
+
+<rect x="55" y="190" width="220" height="60" rx="30" class="dk"/>
+<text x="165" y="227" text-anchor="middle" class="w" style="font-size:19px">매일 새벽 예약 실행</text>
+<path d="M275,220 H328" class="ln" marker-end="url(#a)"/>
+
+<rect x="330" y="150" width="770" height="140" rx="14" class="ai"/>
+<text x="350" y="188" class="t">🔬 시세 학습 에이전트</text>
+<text x="650" y="186" class="s">매일 새벽 · 미리 정한 기준을 넘을 때만 모델 교체</text>
+<g text-anchor="middle">
+<rect x="346" y="212" width="138" height="60" rx="8" class="calc"/><text x="415" y="236" style="font-size:15px;font-weight:700;fill:#17332D">1 다시 학습</text><text x="415" y="258" class="s" style="font-size:13px">부스팅 학습</text>
+<rect x="494" y="212" width="138" height="60" rx="8" fill="#FBE5DC" stroke="#C4532D" stroke-width="2.5"/><text x="563" y="236" style="font-size:15px;font-weight:700;fill:#C4532D">2 실험 고르기</text><text x="563" y="258" style="font-size:13px;fill:#C4532D">AI가 약점 진단</text>
+<rect x="642" y="212" width="138" height="60" rx="8" class="calc"/><text x="711" y="236" style="font-size:15px;font-weight:700;fill:#17332D">3 채점</text><text x="711" y="258" class="s" style="font-size:13px">계산</text>
+<rect x="790" y="212" width="138" height="60" rx="8" class="calc"/><text x="859" y="236" style="font-size:15px;font-weight:700;fill:#17332D">4 나을 때만 교체</text><text x="859" y="258" class="s" style="font-size:13px">미리 정한 기준</text>
+<rect x="938" y="212" width="138" height="60" rx="8" class="calc"/><text x="1007" y="236" style="font-size:15px;font-weight:700;fill:#17332D">5 기록 · 실전 채점</text><text x="1007" y="258" class="s" style="font-size:13px">매일 쌓음</text>
+</g>
+<path d="M1100,220 H1178" class="ln" marker-end="url(#a)"/>
+
+<rect x="1180" y="175" width="300" height="90" class="dk"/>
+<path d="M1196,175 V265 M1464,175 V265" stroke="#fff" stroke-width="2"/>
+<text x="1330" y="214" text-anchor="middle" class="w" style="font-size:22px">시세 예측 모델</text>
+<text x="1330" y="242" text-anchor="middle" style="font-size:14px;fill:#DDE8E4">그래디언트 부스팅 · 야채 15 · 과일 11품목</text>
+
+<rect x="330" y="312" width="380" height="66" rx="8" class="calc"/>
+<text x="520" y="340" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#17332D">판매량 학습</text>
+<text x="520" y="364" text-anchor="middle" class="s">가상 판매 기록으로 한 번 학습</text>
+<path d="M710,345 H1178" class="ln" marker-end="url(#a)"/>
+<rect x="1180" y="308" width="300" height="74" class="dk"/>
+<path d="M1196,308 V382 M1464,308 V382" stroke="#fff" stroke-width="2"/>
+<text x="1330" y="341" text-anchor="middle" class="w" style="font-size:20px">판매량 예측 모델</text>
+<text x="1330" y="366" text-anchor="middle" style="font-size:14px;fill:#DDE8E4">그래디언트 부스팅 · 시연 가게 5메뉴</text>
+
+<!-- 모델 전달 -->
+<path d="M1480,220 H1600 V425 H995 V505" class="lo" marker-end="url(#b)"/>
+<text x="1585" y="417" text-anchor="end" class="o">시세 예측 모델 → 세 에이전트가 같이 씀</text>
+<path d="M1480,345 H1680 V1110 H1150 V1067" class="lo" marker-end="url(#b)"/>
+<text x="1665" y="1102" text-anchor="end" class="o">판매량 예측 모델</text>
+
+<!-- 메인 에이전트 -->
+<rect x="680" y="507" width="630" height="573" rx="16" fill="none" stroke="#17332D" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="702" y="534" style="font-size:16px;font-weight:800;fill:#17332D">메인 에이전트 3</text>
+
+<!-- 시세예측 -->
+<rect x="700" y="547" width="590" height="140" rx="12" class="ai"/>
+<text x="722" y="587" class="t">📈 시세 예측 에이전트</text>
+<rect x="1116" y="564" width="150" height="28" rx="14" class="dk"/><text x="1191" y="583" text-anchor="middle" class="w" style="font-size:13px">시세 예측 모델</text>
+<text x="724" y="621" class="q">“언제 살까”</text>
+<text x="724" y="652" class="d">시세 흐름 · 다음 주 예측 · 지금 사기 / 기다리기</text>
+
+<!-- 원가마진 -->
+<rect x="700" y="701" width="590" height="175" rx="12" class="ai"/>
+<text x="722" y="741" class="t">💰 원가 · 마진 에이전트</text>
+<rect x="1116" y="718" width="150" height="28" rx="14" class="dk"/><text x="1191" y="737" text-anchor="middle" class="w" style="font-size:13px">시세 예측 모델</text>
+<text x="724" y="773" class="q">“이 메뉴로 얼마 남나, 어떻게 줄일까”</text>
+<text x="724" y="801" class="d">메뉴 원가율 · 단가 비교 · 더 싼 판매처</text>
+<text x="724" y="831" class="d">지정 원가율을 넘기면 원가 개선 방안 3가지 추천</text>
+
+<!-- 내일 준비 -->
+<rect x="700" y="890" width="590" height="175" rx="12" class="ai"/>
+<text x="722" y="930" class="t">📦 재고 에이전트</text>
+<rect x="1116" y="907" width="150" height="28" rx="14" class="dk"/><text x="1191" y="926" text-anchor="middle" class="w" style="font-size:13px">시세 예측 모델</text>
+<rect x="1116" y="941" width="150" height="28" rx="14" class="dk"/><text x="1191" y="960" text-anchor="middle" class="w" style="font-size:13px">판매량 예측 모델</text>
+<text x="724" y="962" class="q">“내일 무엇을 얼마나 준비할까”</text>
+<text x="724" y="992" class="d">판매량 예측 → 재료 필요량 → 재고 뺀 발주량</text>
+<text x="724" y="1020" class="d">오를 재료는 먼저 사기 · 내릴 재료는 조금만 사기</text>
+
+<!-- 질문 → 안내 -->
+<path d="M62,755 H240 L218,821 H40 Z" class="in"/>
+<text x="140" y="795" text-anchor="middle" style="font-size:20px;font-weight:700;fill:#17332D">사장님 질문</text>
+<path d="M232,788 H288" class="ln" marker-end="url(#a)"/>
+<rect x="290" y="733" width="300" height="110" class="ai"/>
+<text x="308" y="771" class="t">🧭 안내 에이전트</text>
+<text x="308" y="803" class="s">버튼 질문은 규칙으로 바로</text>
+<text x="308" y="826" class="s">자유 질문만 가벼운 모델</text>
+<path d="M590,788 H698" class="ln" marker-end="url(#a)"/>
+<path d="M640,788 V617 H698" class="ln" marker-end="url(#a)"/>
+<path d="M640,788 V977 H698" class="ln" marker-end="url(#a)"/>
+
+<!-- 영수증 -->
+<path d="M62,1140 H240 L218,1206 H40 Z" class="in"/>
+<text x="140" y="1180" text-anchor="middle" style="font-size:20px;font-weight:700;fill:#17332D">영수증 사진</text>
+<path d="M232,1173 H288" class="ln" marker-end="url(#a)"/>
+<rect x="290" y="1123" width="300" height="100" class="ai"/>
+<text x="308" y="1160" class="t" style="font-size:23px">🧾 영수증 읽기 에이전트</text>
+<text x="308" y="1192" class="s">사진 촬영 → 품목 · 수량 · 금액 분석</text>
+<path d="M590,1173 H708" class="ln" marker-end="url(#a)"/>
+<path d="M700,1140 H920 L896,1206 H724 Z" class="calc"/>
+<text x="810" y="1180" text-anchor="middle" style="font-size:20px;font-weight:700;fill:#17332D">사장님 확인</text>
+<path d="M860,1140 V1067" class="ln" marker-end="url(#a)"/>
+<text x="872" y="1128" class="o">재고 +</text>
+<path d="M760,1140 V1108 H660 V820 H698" class="ln" marker-end="url(#a)"/>
+<text x="650" y="1060" text-anchor="end" class="o">원가 · 마진</text>
+
+
+<!-- 출력 -->
+<path d="M1290,617 H1350 V977 H1290" class="ln"/>
+<path d="M1350,788 H1398" class="ln" marker-end="url(#a)"/>
+<rect x="1400" y="748" width="230" height="80" class="ai"/>
+<text x="1515" y="783" text-anchor="middle" class="t" style="font-size:22px">🗣️ 살피 말투</text>
+<text x="1515" y="810" text-anchor="middle" class="s">숫자는 그대로</text>
+<path d="M1515,828 V868" class="ln" marker-end="url(#a)"/>
+<rect x="1400" y="870" width="230" height="90" class="calc"/>
+<text x="1515" y="902" text-anchor="middle" class="t" style="font-size:22px">숫자 검증</text>
+<text x="1515" y="927" text-anchor="middle" class="s">결과가 학습 모델 및 계산값과</text><text x="1515" y="948" text-anchor="middle" class="s">일치하는지 확인</text>
+<path d="M1515,960 V998" class="ln" marker-end="url(#a)"/>
+<rect x="1400" y="1000" width="230" height="64" rx="32" class="dk"/>
+<text x="1515" y="1039" text-anchor="middle" class="w" style="font-size:20px">화면 · 대화 · 알림</text>
+
+<!-- 원칙 -->
+<rect x="30" y="1250" width="1700" height="56" rx="12" class="dk"/>
+<text x="60" y="1285" style="font-size:18px;font-weight:800;fill:#F08A5D">원칙</text>
+<text x="120" y="1285" style="font-size:17px;fill:#fff">숫자는 계산과 학습 모델이 만들고, AI는 무엇을 할지 판단하고 말로 풀어 줍니다 · 도구를 담당마다 나눠 잘못 고르는 실수를 줄입니다 · 버튼 질문은 AI 호출 없이 규칙으로</text>
+
+<!-- 범례 -->
+<g class="s">
+<rect x="40" y="1332" width="70" height="28" rx="14" class="dk"/><text x="120" y="1352">시작 · 끝</text>
+<path d="M238,1332 H300 L290,1360 H228 Z" class="in"/><text x="312" y="1352">입력</text>
+<rect x="380" y="1332" width="70" height="28" class="ai"/><text x="460" y="1352">AI가 판단 · 설명</text>
+<rect x="620" y="1332" width="70" height="28" class="calc"/><text x="700" y="1352">계산</text>
+<path d="M770,1332 H840 L830,1360 H780 Z" class="calc"/><text x="852" y="1352">사람 확인</text>
+<rect x="960" y="1332" width="70" height="28" class="dk"/><path d="M970,1332 V1360 M1020,1332 V1360" stroke="#fff" stroke-width="2"/><text x="1040" y="1352">학습된 모델</text>
+<path d="M1160,1346 H1218" class="lo" marker-end="url(#b)"/><text x="1230" y="1352">모델 전달</text>
+</g>
+</svg>
+</body></html>

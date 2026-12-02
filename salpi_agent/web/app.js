@@ -3901,6 +3901,26 @@ function closeChat() {
 // – : 창만 숨기고 살피만 남김 (대화는 그대로, 살피를 누르면 이어서) · × : 닫고 대화도 지움 (다시 열면 첫 인사부터)
 $("#chatMin").addEventListener("click", closeChat);
 $("#chatClose").addEventListener("click", () => { closeChat(); body.innerHTML = ""; history.length = 0; });
+// □ : 크게 보기 ↔ 원래 크기 (아이콘도 네모 하나 ↔ 겹친 네모 둘). 윗부분을 두 번 눌러도 같음
+// 살피는 제자리 그대로, 채팅창만 살피 옆에서 세로 끝까지 · 가로 760px까지 커짐. 크게 본 채로도 윗부분을 끌어 옮기기 · 가장자리 크기 조절 됨
+// 되돌리면 크게 보기 전 크기로 (자리는 살피 옆)
+const chatMaxed = () => chatEl.classList.contains("max");
+let chatPrev = null;
+function setChatMax(on) {
+  if (on) {
+    chatPrev = { width: chatEl.style.width, height: chatEl.style.height };
+    Object.assign(chatEl.style, { width: `${Math.min(760, window.innerWidth - fab.offsetWidth - 40)}px`, height: `${window.innerHeight - 88}px` });
+  } else Object.assign(chatEl.style, chatPrev || { width: "", height: "" });
+  chatEl.classList.toggle("max", on);
+  placeChat();
+  const b = $("#chatMax"), label = on ? "원래 크기로" : "크게 보기";
+  b.setAttribute("aria-label", label); b.title = label;
+  b.querySelector("svg").innerHTML = on
+    ? `<rect x="4.5" y="8.5" width="11" height="11" rx="2"/><path d="M8.5 8.5V6.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2"/>`
+    : `<rect x="5.5" y="5.5" width="13" height="13" rx="2"/>`;
+}
+$("#chatMax").addEventListener("click", () => setChatMax(!chatMaxed()));
+chatEl.querySelector(".chat-head").addEventListener("dblclick", (e) => { if (!e.target.closest("button") && window.innerWidth > 700) setChatMax(!chatMaxed()); });
 
 // 채팅창 크기: 가장자리 · 모서리에 마우스를 대면 화살표 커서로 바뀌고, 끌면 크기 조절
 const EDGE = 8, CORNER = 22;   // 모서리는 둥글어서 끝점이 창 밖 → 가장자리 근처 22px까지 모서리로 봄
@@ -3976,8 +3996,8 @@ function saveFabPos() {
   try { localStorage.setItem(FAB_KEY, JSON.stringify({ x: r.left / window.innerWidth, y: r.top / window.innerHeight })); } catch (e) {}
 }
 function placeChat() {
-  // 채팅창을 살피가 있는 쪽에 붙임 (넓은 화면만, 모바일은 아래에서 올라옴)
-  if (window.innerWidth <= 700 || !fab.style.left) { chatEl.style.left = chatEl.style.right = chatEl.style.top = chatEl.style.bottom = ""; return; }
+  // 채팅창을 살피가 있는 쪽에 붙임 (넓은 화면만, 모바일은 아래에서 올라옴). 창이 세로로 길어서 살피를 옮긴 적 없어도 늘 살피 옆
+  if (window.innerWidth <= 700) { chatEl.style.left = chatEl.style.right = chatEl.style.top = chatEl.style.bottom = ""; return; }
   const r = fab.getBoundingClientRect(), cw = chatEl.offsetWidth, ch = chatEl.offsetHeight;
   const left = r.left + r.width / 2 < window.innerWidth / 2 ? r.right + 8 : r.left - cw - 8;
   const top = Math.max(72, Math.min(window.innerHeight - ch - 12, r.bottom - ch));
@@ -4014,7 +4034,7 @@ fab.addEventListener("pointerup", () => {
   }
   drag = null;
 });
-window.addEventListener("resize", () => { if (fab.style.left && !fabHidden()) placeFab(fab.offsetLeft, fab.offsetTop); });
+window.addEventListener("resize", () => { if (fab.style.left && !fabHidden()) placeFab(fab.offsetLeft, fab.offsetTop); else if (chatEl.classList.contains("open")) placeChat(); });
 
 // 살피 줄이기: 말풍선 위 ×를 누르면 문장 없이 작게 아래에 있고, 작은 살피를 누르면 돌아옴 (이 브라우저에 기억)
 const FAB_HIDE_KEY = "salpi_fab_hidden";

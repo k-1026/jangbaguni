@@ -6,7 +6,9 @@
 같은 회사 매장은 값이 거의 같아서(롯데슈퍼 160곳이 한 값) 매장 평균 대신 회사별 가격으로 봄.
 """
 
+import json
 import re
+from pathlib import Path
 from statistics import median
 from urllib.parse import quote
 
@@ -94,13 +96,22 @@ PRODUCT_PAGES = {
 }
 
 
+# 상품마다 그 몰에서 직접 검색해 확인한 검색어 표 (12/2): {몰: {참가격 상품명: 검색어}} — 표에 있으면 그대로, 없으면 _ingredient 규칙
+# 확인 방법: 몰에서 이 검색어로 같은 브랜드 · 같은 재료 상품이 나옴. 몰에 그 상품이 없으면 같은 재료 상품이 나오는 검색어
+# shortcut: 참가격 새 파일(달마다)이 오면 새 상품은 표에 없어 규칙으로 감 — 그때 다시 확인해 채우기
+try:
+    VERIFIED = json.loads((Path(__file__).with_name("mart_links.json")).read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    VERIFIED = {}
+
+
 def shop_link(item):
     """가장 싼 회사의 온라인몰 검색 결과로 가는 바로가기 (검색어는 재료 이름, _ingredient). 그 회사에 몰이 없으면 몰이 있는 회사 중 가장 싼 곳."""
     for c in item["chains"]:   # 이미 가격 낮은 순
         if c["chain"] in SHOPS:
             mall, url = SHOPS[c["chain"]]
             # 냉동 · 생물을 붙이면 롯데마트 제타 · 농협몰은 못 찾음 ('냉동 갈치' 없음, '갈치'면 냉동 보관용 '손질 갈치'가 나옴, 12/2)
-            word = _ingredient(item["name"], state_word=mall not in ("롯데마트 제타", "농협몰"))
+            word = VERIFIED.get(mall, {}).get(item["name"]) or _ingredient(item["name"], state_word=mall not in ("롯데마트 제타", "농협몰"))
             page = PRODUCT_PAGES.get(item["name"])
             return {"chain": c["chain"], "mall": mall, "price": c["price"], "lowest": c["chain"] == item["low_chain"],
                     "url": page[1] if page and page[0] == mall else url.format(q=quote(word))}

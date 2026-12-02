@@ -62,13 +62,27 @@ def _search_word(name):
     return " ".join(s.replace(",", " ").split()) or name
 
 
+def _ingredient(name):
+    """참가격 상품명 → 재료 이름만 (몰 검색어). 분류에 쓰는 재료 단어(CATEGORIES)를 그대로 씀 — 브랜드 · 등급 · 용량 · 설명은 버림.
+    '1등급 다향 훈제오리(500g)' → '훈제오리', '갈치(냉동, 100g)' → '갈치', '곰표 밀가루 중력다목적용(1kg)' → '밀가루'.
+    쇠고기 · 돼지고기는 부위까지 ('쇠고기 등심'). 재료 단어가 없으면 괄호 · 용량만 뺀 이름 (12/2: 몰 검색 결과 없음이 많았음)"""
+    base = _search_word(name)
+    if name.startswith(("쇠고기", "돼지고기")):
+        return " ".join(base.split()[:2])
+    for _cat, words in CATEGORIES:
+        for w in words:
+            if w in name:
+                return w.strip(" (")
+    return base
+
+
 def shop_link(item):
     """가장 싼 회사의 온라인몰 검색 결과로 가는 바로가기. 그 회사에 몰이 없으면 몰이 있는 회사 중 가장 싼 곳."""
     for c in item["chains"]:   # 이미 가격 낮은 순
         if c["chain"] in SHOPS:
             mall, url = SHOPS[c["chain"]]
             return {"chain": c["chain"], "mall": mall, "price": c["price"], "lowest": c["chain"] == item["low_chain"],
-                    "url": url.format(q=quote(_search_word(item["name"])))}
+                    "url": url.format(q=quote(_ingredient(item["name"])))}
     return None
 
 

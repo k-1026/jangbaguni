@@ -6,7 +6,9 @@
 같은 회사 매장은 값이 거의 같아서(롯데슈퍼 160곳이 한 값) 매장 평균 대신 회사별 가격으로 봄.
 """
 
+import json
 import re
+from pathlib import Path
 from statistics import median
 from urllib.parse import quote
 
@@ -62,14 +64,58 @@ def _search_word(name):
     return " ".join(s.replace(",", " ").split()) or name
 
 
-def shop_link(item):
-    """가장 싼 회사의 온라인몰 검색 결과로 가는 바로가기. 그 회사에 몰이 없으면 몰이 있는 회사 중 가장 싼 곳."""
-    for c in item["chains"]:   # 이미 가격 낮은 순
-        if c["chain"] in SHOPS:
-            mall, url = SHOPS[c["chain"]]
-            return {"chain": c["chain"], "mall": mall, "price": c["price"], "lowest": c["chain"] == item["low_chain"],
-                    "url": url.format(q=quote(_search_word(item["name"])))}
-    return None
+def _ingredient(name, state_word=True):
+    """참가격 상품명 → 재료 이름만 (몰 검색어). 분류에 쓰는 재료 단어(CATEGORIES)를 그대로 씀 — 브랜드 · 등급 · 용량 · 설명은 버림.
+    '1등급 다향 훈제오리(500g)' → '훈제오리', '갈치(냉동, 100g)' → '갈치', '곰표 밀가루 중력다목적용(1kg)' → '밀가루'.
+    괄호 안 냉동 · 생물 · 냉장은 앞에 ('냉동 갈치'), 괄호 안에 더 구체적인 이름이 있으면 그걸로 ('밤고구마'). 쇠고기 · 돼지고기는 부위까지 ('쇠고기 등심'). 재료 단어가 없으면 괄호 · 용량만 뺀 이름 (12/2: 몰 검색 결과 없음이 많았음)"""
+    base = _search_word(name)
+    # 괄호 안 냉동 · 생물 · 냉장은 앞에 붙임 ('갈치(냉동, 100g)' → '냉동 갈치') — 안 붙이면 냉동 카드에서도 생물이 같이 나옴
+    state = next((w for w in ("냉동", "생물", "냉장") if re.search(rf"\([^)]*{w}[^)]*\)", name)), "") if state_word else ""
+    if name.startswith(("쇠고기", "돼지고기")):
+        return " ".join(base.split()[:2])
+    # 브랜드 상품(재료 단어로 시작하지 않는 이름)은 브랜드 + 상품 이름 — '고향만두' 를 '만두' 로 찾으면 다른 만두만 나옴,
+    # '국산콩두부 부침용' · '찌개용' 은 서로 다른 상품 (12/2). 앞의 등급('1등급')만 뺌
+    if not any(name.startswith(w.strip(" (")) for _c, ws in CATEGORIES for w in ws):
+        return re.sub(r"^\d+\+*\s*등급\s*", "", base) or base
+    for _cat, words in CATEGORIES:
+        for w in words:
+            if w in name:
+                key = w.split("(")[0].strip()  # '무(줄기' → '무'
+                # 괄호 안에 더 구체적인 이름이 있으면 그걸로 ('고구마(껍질 있는 밤고구마, 100g)' → '밤고구마', '대파(흙대파, …)' → '흙대파')
+                inner = " ".join(re.findall(r"\(([^)]*)\)", name)).replace(",", " ").split()
+                key = next((x for x in inner if x.endswith(key) and x != key), key)
+                return f"{state} {key}".strip()
+    return base
+
+
+# 냉동 · 생물을 몰 검색으로는 못 가르는 카드 → 그 상품 상세 페이지로 바로 (12/2 직접 골라 확인, 그 몰이 최저가 바로가기 몰일 때만)
+# shortcut: 몰이 상품을 내리면 주소가 안 맞음 — 참가격 새 파일(달마다) 올 때 한 번 눌러 확인하고 바꾸기
+PRODUCT_PAGES = {
+    "고등어(생물, 300~500g)": ("이마트몰", "https://emart.ssg.com/item/itemView.ssg?itemId=1000877126814"),  # 국내산 생물 고등어 1kg 2-4미
+}
+
+
+# 상품마다 그 몰에서 직접 검색해 확인한 검색어 표 (12/2): {몰: {참가격 상품명: 검색어}} — 표에 있으면 그대로, 없으면 _ingredient 규칙
+# 확인 방법: 몰에서 이 검색어로 같은 브랜드 · 같은 재료 상품이 나옴. 몰에 그 상품이 없으면 같은 재료 상품이 나오는 검색어
+# shortcut: 참가격 새 파일(달마다)이 오면 새 상품은 표에 없어 규칙으로 감 — 그때 다시 확인해 채우기
+try:
+    VERIFIED = json.loads((Path(__file__).with_name("mart_links.json")).read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    VERIFIED = {}
+
+
+def chain_url(chain, name):
+    """그 회사 온라인몰에서 이 품목을 찾는 주소 (몰이 없는 회사는 None) — 바로가기 · 팝업의 판매처별 가격 줄 둘 다.
+    확인한 검색어 표(VERIFIED) → 상품 페이지(PRODUCT_PAGES) → 재료 이름 규칙(_ingredient) 순."""
+    if chain not in SHOPS:
+        return None
+    mall, url = SHOPS[chain]
+    page = PRODUCT_PAGES.get(name)
+    if page and page[0] == mall:
+        return page[1]
+    # 냉동 · 생물을 붙이면 롯데마트 제타 · 농협몰은 못 찾음 ('냉동 갈치' 없음, '갈치'면 냉동 보관용 '손질 갈치'가 나옴, 12/2)
+    word = VERIFIED.get(mall, {}).get(name) or _ingredient(name, state_word=mall not in ("롯데마트 제타", "농협몰"))
+    return url.format(q=quote(word))
 
 
 def category(name):
@@ -105,7 +151,7 @@ def _summary(rows):
     by_item = {}
     for r in rows:
         cat = category(r["상품명"] or "")
-        if cat and r.get("판매가격") and chain(r["판매업소"]) in SHOPS:   # 온라인몰이 있는 회사만 비교 (최저가 = 바로가기 몰)
+        if cat and r.get("판매가격") and chain(r["판매업소"]) in CHAINS.values():   # 조사한 회사 모두 비교 (12/2: 온라인몰 바로가기를 빼서)
             by_item.setdefault(r["상품명"], {"cat": cat, "rows": []})["rows"].append(r)
 
     items = []
@@ -125,7 +171,8 @@ def _summary(rows):
         sale = [r["판매가격"] for r in now if not _regular(r)]
         items.append({
             "name": name, "category": v["cat"], "low": chains[0]["price"], "low_chain": chains[0]["chain"],
-            "high": chains[-1]["price"], "typical": round(median(x["price"] for x in chains)), "chains": chains,
+            "high": chains[-1]["price"], "typical": round(median(x["price"] for x in chains)),
+            "avg": round(sum(x["price"] for x in chains) / len(chains)), "chains": chains,
             "up_chains": sum(p > 0 for p in moved), "down_chains": sum(p < 0 for p in moved),
             "change_pct": round(median(moved), 1) if moved else None,   # 회사별 변화의 가운데 값
             "daegu": {"price": round(median(daegu)), "stores": len(daegu)} if daegu else None,
@@ -138,6 +185,7 @@ def _summary(rows):
 def mart_prices():
     """가장 최근 파일의 음식 재료 판매가 (파일마다 한 번만 계산해 보관)."""
     f = kca_latest_file()
-    data = _cached(f"kca2_{f['uddi']}", None, lambda: _summary(kca_rows(f["uddi"])))
-    items = [{**x, "shop": shop_link(x)} for x in data["items"]]   # 링크는 보관한 계산 결과 위에 매번 붙임 (주소를 바꿔도 바로 반영)
+    data = _cached(f"kca4_{f['uddi']}", None, lambda: _summary(kca_rows(f["uddi"])))
+    # 판매처별 온라인몰 검색 주소는 채팅 '더 싼 곳'만 씀 (화면 카드는 참가격 시각화만, 12/2)
+    items = [{**x, "chains": [{**c, "url": chain_url(c["chain"], x["name"])} for c in x["chains"]]} for x in data["items"]]
     return {**data, "items": items, "file_date": f["date"], "source": "한국소비자원 생필품 가격 정보(참가격)"}

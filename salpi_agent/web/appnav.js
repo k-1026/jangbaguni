@@ -9,7 +9,7 @@
     score: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   };
-  const TABS = [["home", "홈"], ["score", "살피 예측률"], ["buy", "식자재·마트"], ["chat", "살피 챗봇"]];   // 웹 위 메뉴와 같은 순서 (예측률 → 마트)
+  const TABS = [["home", "홈"], ["score", "살피 예측률"], ["buy", "가격 비교"], ["chat", "살피 챗봇"]];   // 웹 위 메뉴와 같은 순서 (예측률 → 마트)
   const css = document.createElement("style");
   css.textContent = `
     /* 터치할 때 눌린 칸 모양의 하이라이트(웹뷰 기본 탭 강조 · 포커스 테두리) 끄기 */

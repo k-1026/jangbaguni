@@ -1888,7 +1888,9 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
 .mart-filter button.active { font-weight: 700; }
 /* 카드는 모두 같은 크기: 이름은 2줄까지, 판매처별 가격은 카드 아래로 겹쳐 펼침 */
 .mart-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 14px; }
-.mart-item { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--outline-variant); }
+.mart-item { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--outline-variant); cursor: pointer; transition: border-color .3s, box-shadow .3s; }
+.mart-item:hover { border-color: var(--outline); }
+.mart-item.mart-flash { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-container); }   /* 검색창에서 고른 품목 카드 잠깐 표시 */
 /* 품목 이름: 윗줄 이름(크게) · 아랫줄 괄호 속 규격(작게) — 어느 종류를 눌러도 카드 크기가 같도록 각각 한 줄 (길면 … , 마우스를 올리면 전체 이름) */
 .mart-item h3 { margin: 0; min-height: 52px; font-size: 21px; line-height: 1.3; }
 .mart-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -789,7 +789,7 @@ function fitSliderHeight() {
 setInterval(() => { if (!document.hidden) fitSliderHeight(); }, 350);   // shortcut: 주기적으로 재는 방식, 매우 무거워지면 ResizeObserver 로 바꾸기
 
 // 대형마트 품목 하나를 판매처별 가격까지 넣어 창으로 띄움 (X 버튼 · 바깥 누르기 · Esc 로 닫음)
-// 폰에서 대형마트 카드를 누를 때와 위 검색창에서 대형마트 품목을 고를 때 같이 씀
+// 대형마트 판매가 카드를 누를 때 씀
 function closeMartModal() { document.querySelector(".mart-modal")?.remove(); document.removeEventListener("keydown", martModalKey); }
 function martModalKey(e) { if (e.key === "Escape") closeMartModal(); }
 function openMartPopup(x) {
@@ -805,11 +805,11 @@ function openMartPopup(x) {
   document.body.appendChild(m);
   m.querySelector(".x").focus();
 }
-// 폰: 대형마트 카드를 누르면 그 카드 품목이 창으로 뜸. 최저가 바로가기 버튼은 그대로 몰로 감
-// 안드로이드 앱은 자기 쪽(appnav.js)이 띄우므로 여기서는 빠짐 (창이 두 번 뜨지 않게)
+// 대형마트 카드를 누르면 그 카드 품목이 창으로 뜸. 최저가 바로가기 버튼 · 판매처별 가격 펼치기는 그대로
+// 안드로이드 앱 · 폰 아래 메뉴는 자기 쪽(appnav.js)이 띄우므로 여기서는 빠짐 (창이 두 번 뜨지 않게)
 document.addEventListener("click", (e) => {
   const card = e.target.closest("#martGrid .mart-item");
-  if (!card || !IS_PHONE() || navigator.userAgent.includes("SalpiApp") || document.getElementById("appNav") || e.target.closest(".mart-shop")) return;
+  if (!card || navigator.userAgent.includes("SalpiApp") || document.getElementById("appNav") || e.target.closest(".mart-shop, .mart-chains")) return;
   openMartPopup(martItems().find((x) => x.name === card.querySelector("h3").title));
 });
 
@@ -3551,6 +3551,20 @@ $("#martFilter").onclick = (e) => {
 };
 // 회사별 가격은 한 번에 하나만 펼침 (다른 카드를 펼치면 앞에 펼친 것은 접힘 — 겹쳐서 가려지지 않게)
 $("#martGrid").addEventListener("toggle", (e) => {
+// 위 검색창에서 대형마트 품목을 고르면: 대형마트 판매가 칸의 그 카드까지 펼쳐서 내려가고 잠깐 테두리로 표시
+async function goMartItem(name) {
+  await ensureMart();
+  martQ = ""; martCat = "전체";
+  const idx = [...mart.items].sort((a, b) => a.name.localeCompare(b.name, "ko")).findIndex((x) => x.name === name);
+  martPage = Math.floor(Math.max(idx, 0) / MART_FIRST) + 1;
+  renderMart();
+  if (!$("#mart").offsetParent) document.querySelector('#appNav button[data-tab="buy"]')?.click();   // 폰 아래 메뉴: 대형마트 화면으로 바꾼 뒤
+  const card = [...$("#martGrid").querySelectorAll(".mart-item h3")].find((h) => h.title === name)?.closest(".mart-item");
+  if (!card) return;
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  card.classList.add("mart-flash");
+  setTimeout(() => card.classList.remove("mart-flash"), 2400);
+}
   if (!e.target.open) return;
   $("#martGrid").querySelectorAll(".mart-chains[open]").forEach((d) => { if (d !== e.target) d.open = false; });
 }, true);
@@ -4072,7 +4086,7 @@ function setupSearch(searchInput, searchList, idp) {
     searchInput.removeAttribute("aria-activedescendant");
     const hit = (h, i) => `<a class="search-hit" id="${idp}${i}" role="option" aria-selected="false" href="${h.url ? esc(h.url) : `/?item=${encodeURIComponent(h.name)}`}"
       ${h.url ? 'target="_blank" rel="noopener"' : ""}><span>${markHit(h.name, word)}</span><small>${esc(h.note)}</small></a>`;
-    // 대형마트 줄: 이름 + 규격(작게), 오른쪽에 최저가 · 최저 판매처. 누르면 판매처별 가격 창
+    // 대형마트 줄: 이름 + 규격(작게), 오른쪽에 최저가 · 최저 판매처. 누르면 대형마트 판매가 칸의 그 카드로 이동
     const martHit = (x, i) => {
       const m = x.name.match(/^(.+?)\s*(\(.*\))$/);
       return `<a class="search-hit mart-hit" id="${idp}${i}" role="option" aria-selected="false" href="#" data-mart="${esc(x.name)}">
@@ -4122,8 +4136,9 @@ function setupSearch(searchInput, searchList, idp) {
   });
   searchList.addEventListener("click", (e) => {
     const m = e.target.closest("[data-mart]"), more = e.target.closest("[data-mart-more]");
-    if (m) { e.preventDefault(); openMartPopup(martItems().find((x) => x.name === m.dataset.mart)); }
-    // 첫 화면이면 그 자리에서 대형마트 칸을 검색어로 거르고, 다른 화면이면 첫 화면으로 가서 거름
+    // 대형마트 품목: 첫 화면이면 그 자리에서 카드로 이동, 다른 화면이면 첫 화면으로 가서 이동
+    if (m) { e.preventDefault(); if (!ITEM && !document.body.classList.contains("store-view")) goMartItem(m.dataset.mart); else location.assign(`/?mi=${encodeURIComponent(m.dataset.mart)}#mart`); }
+    // 더 보기: 첫 화면이면 그 자리에서 대형마트 칸을 검색어로 거르고, 다른 화면이면 첫 화면으로 가서 거름
     if (more && !ITEM && !document.body.classList.contains("store-view")) {
       e.preventDefault();
       martQ = more.dataset.martMore; martCat = "전체"; martPage = 1;
@@ -4141,7 +4156,7 @@ const topSearch = setupSearch($("#searchInput"), $("#searchList"), "hit");
 martQ = new URLSearchParams(location.search).get("mq") || "";   // 다른 화면에서 '대형마트 판매가에서 더 보기'로 넘어온 검색어
 // 휴대폰은 검색창이 좁아서 안내 글자가 '어떤 식…'으로 잘림 → 짧은 문구로
 const narrowSearch = matchMedia("(max-width: 520px)");
-const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "검색" : "재료나 대형마트 품목 검색"; };
+const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "검색" : "재료의 시세나 대형마트 품목 검색"; };
 searchHint(); narrowSearch.addEventListener("change", searchHint);
 $("#searchBtn").addEventListener("click", topSearch.goFirst);
 
@@ -4232,7 +4247,8 @@ if (STORE_VIEW) {
   }
 } else if (!ITEM && !AUTH_VIEW) {
   loadContext();
-  loadMart();
+  const mi = new URLSearchParams(location.search).get("mi");   // 다른 화면 검색창에서 고른 대형마트 품목
+  loadMart().then(() => mi && goMartItem(mi));
   loadScore();
 }
 if (location.hash === "#chat") openChat();   // 주소 끝에 #chat 을 붙이면 채팅창이 열린 채로 시작

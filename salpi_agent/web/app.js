@@ -2557,11 +2557,18 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
     .map((i) => `<option value="${i.id}" data-u="${esc(i.base_unit)}">${esc(i.name)}</option>`).join("")}<option value="new" selected>직접 입력</option>`;
   const left = () => box.querySelectorAll(".rcs-item:not(.put):not(.off)");
   const count = () => { box.querySelector(".rcs-left").textContent = left().length; };
+  // 남은 줄이 없으면 아래 칸을 접고 위 줄을 '정리 끝'으로 (저장 실패로 줄이 되살아나면 다시 펼침)
+  const done = (on) => {
+    box.classList.toggle("done", on);
+    box.querySelector(".rcs-title").textContent = on ? "영수증 정리 끝" : "재고 반영 완료";
+    box.querySelector(".rc-stock-open").className = on ? "btn primary rc-stock-open" : "rcs-link rc-stock-open";
+  };
   // 오른쪽 칸: 고른 줄 이름 · [재료 ▾] · 직접 입력이면 재료명 · 수량/단위 · 분류
   const open = (item) => {
     box.querySelectorAll(".rcs-item.on").forEach((x) => x.classList.remove("on"));
     count();
-    if (!item) { form.innerHTML = `<p class="rcs-empty">다 골랐어요</p>`; return; }
+    done(!item);
+    if (!item) return;
     item.classList.remove("off");
     item.classList.add("on");
     form.dataset.raw = item.dataset.raw;
@@ -2618,7 +2625,7 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
         gain.remove();
         cur.classList.remove("put");
         label.textContent = raw;
-        count();
+        if (box.classList.contains("done")) open(cur); else count();
         alert(`${raw}: 재고에 넣지 못했어요. ${ex.message}`);
       });
   };

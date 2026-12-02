@@ -395,7 +395,7 @@ button.chip:hover { background: #F7FAF3; }
 .head-sub-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* 날짜별 표 + 예측 이유 */
-body.item-view .home-only, body.store-view .home-only { display: none; }
+body.item-view .home-only, body.store-view .home-only, body.chain-view .home-only { display: none; }
 /* 나의 가게 페이지에서만 보이는 칸 (내일 준비 · 영수증 분석 · 메뉴별 원가율) */
 .store-only { display: none; }
 /* 로그인 전에는 처음부터 나의 가게 · 알림 · 마이페이지 버튼을 그리지 않음 (index.html 맨 앞 코드가 signed-out 을 붙임, 11/25) */
@@ -1824,13 +1824,12 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
    12/1 숫자 칸 = 아래 재료 칸 기준 고르기. 두 칸이 나란히 판 윗줄에 붙는 서류철 탭: 고른 칸은 판과 같은 연한 초록, 안 고른 칸은 한 톤 어둡고 조금 낮게 */
 .score-top { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
 .score-nums { display: flex; align-items: flex-end; gap: 4px; }
-.score-num { position: relative; display: grid; gap: 2px; padding: 8px 20px 12px; border: 1.5px solid #C9DFB3; border-bottom: 0; border-radius: 14px 14px 0 0;
+.score-num { position: relative; display: grid; gap: 2px; padding: 8px 20px 12px; border: 0; border-radius: 14px 14px 0 0;
   background: #E3ECDA; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
 .score-num:hover { background: #EAF1E3; }
 .score-num:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .score-num.on { z-index: 1; padding: 10px 20px 16px; background: #F3F8EE; cursor: default; }
-/* 고른 탭 밑에 같은 색 띠를 깔아 아래 판의 윗선을 가림 (예전: 탭을 1.5px 끌어내려 겹쳤는데, 화면 배율에 따라 테두리가 얇게 그려져 탭 모서리가 판 안으로 삐져나왔음) */
-.score-num.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: inherit; }
+/* 12/2: 테두리 없이 색으로만 — 고른 탭과 아래 판이 같은 색이라 한 덩어리 (참가격 폴더 탭과 같은 모양) */
 .score-num span { font-size: 13px; font-weight: 600; color: var(--muted); }
 .score-num.on span { color: #1F4304; }
 .score-num p { display: flex; align-items: baseline; gap: 8px; margin: 0; }
@@ -1842,7 +1841,7 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
 .score-tabs button:hover { color: var(--ink); }
 .score-tabs button.active { background: var(--surface); color: var(--primary); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .score-tabs button:focus-visible { outline: 2px solid var(--primary); }
-.score-detail { padding: 16px; border: 1.5px solid #C9DFB3; border-radius: 0 14px 14px 14px; background: #F3F8EE; }   /* 왼쪽 위는 탭이 붙는 자리라 각지게 */
+.score-detail { padding: 16px; border: 0; border-radius: 0 14px 14px 14px; background: #F3F8EE; }   /* 왼쪽 위는 탭이 붙는 자리라 각지게 */
 .score-note { align-self: center; margin: 0 0 0 8px; font-size: 14px; color: var(--muted); word-break: keep-all; }   /* 수산물: 방향 정답률 칸 자리에 안내 한 줄 */
 /* 묶음 카드 3개 나란히: 위 색 선(초록 · 주황 · 회색) + 큰 묶음 이름 · 개수 · 기준, 아래 재료 목록 (머리를 누르면 접기 · 펼치기) */
 .score-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -1910,6 +1909,74 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
 .mart-low { margin: 4px 0 0; }
 .mart-low small { font-size: 12px; color: var(--muted); }
 .mart-low b { font-size: 27px; font-weight: 700; color: var(--on-primary-container); letter-spacing: -.3px; }
+.mart-low small { margin-left: 6px; }
+/* 가격 비교 안 소제목: 참가격(오프라인) · 온라인몰 (12/2) */
+.price-sub { margin: 0 0 4px; font-size: 19px; }
+.price-sub small { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.price-basis { margin: 0 0 10px; }
+/* 참가격 카드: 평균 · 가장 비쌈 두 줄 + 아낄 수 있는 % */
+.kca-range { margin: 6px 0 0; display: grid; gap: 2px; font-size: 13px; }
+.kca-range div { display: flex; justify-content: space-between; gap: 8px; }
+.kca-range dt { color: var(--muted); }
+.kca-range dd { margin: 0; font-weight: 600; }
+.kca-range small { font-weight: 400; color: var(--muted); }
+.kca-save { margin: 4px 0 0; font-size: 12.5px; color: var(--down); }
+/* 참가격 보드: 메인 시세 대시보드와 같은 탭 · 흰 카드 (12/2) */
+.kca-board { display: flex; flex-direction: column; }
+.kca-card { height: auto; display: flex; flex-direction: column; gap: 14px; }   /* .slide 의 고정 높이(대시보드 슬라이드용)는 안 씀 */
+.kca-card h3 small { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.kca-card .price-now b { font-size: 15px; }
+.kca-up { color: var(--up); } .kca-down { color: var(--down); }
+.kca-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 28px; }
+.kca-col h4 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 12px; font-size: 14px; color: var(--ink); }
+.kca-chip { display: inline-block; padding: 5px 14px; border-radius: 999px; background: var(--primary-container); color: var(--on-primary-container); font-weight: 700; }   /* 두 그래프 제목: 둥근 칩 */
+.kca-col h4 small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.kca-chart { flex: none; }
+.kca-wins { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.kca-wins a { display: grid; grid-template-columns: 104px minmax(0, 1fr) 52px; align-items: center; gap: 10px; padding: 6px 8px; border: 0; border-radius: 10px;
+  color: inherit; text-decoration: none; font-size: 13px; font-weight: 700; transition: background .15s; }
+.kca-wins a:hover, .kca-wins a:focus-visible { background: var(--surface-variant); }
+.kca-wins b { text-align: right; color: var(--on-primary-container); }
+/* 재료 종류 폴더 탭: 고른 탭 = 카드와 같은 흰 바탕으로 이어짐, 나머지는 연한 초록 (예측률 숫자 칸과 같은 모양) */
+.kca-tabs { display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 0 2px; position: relative; z-index: 1; }
+.kca-tabs::-webkit-scrollbar { display: none; }
+.kca-tabs button { flex: none; padding: 9px 18px 10px; border: 0; border-radius: 14px 14px 0 0; background: #E4EDDA; color: var(--muted);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+.kca-tabs button:hover { background: #EAF1E3; color: var(--ink); }
+.kca-tabs button[aria-selected="true"] { padding: 11px 20px 12px; background: var(--surface); color: var(--primary); font-weight: 800; cursor: default; }
+.kca-tabs button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.kca-tabs + .kca-card { border-top-left-radius: 0; }   /* 탭이 붙는 왼쪽 위는 각지게 */
+html[data-theme="dark"] .kca-tabs button { background: var(--surface-variant); }
+html[data-theme="dark"] .kca-tabs button[aria-selected="true"] { background: var(--surface); }
+/* 참가격 안에서 찾기 */
+#mart .section-head { align-items: center; }
+#mart .section-head .kca-search { margin-left: auto; }   /* 검색창은 제목 줄 오른쪽 끝 */
+.kca-search { display: flex; align-items: center; gap: 8px; min-width: 240px; padding: 8px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--outline-variant); }
+.kca-search:focus-within { border-color: var(--primary); }
+.kca-search svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.kca-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 14px; color: var(--ink); }
+.kca-found h4 { margin: 0 0 8px; font-size: 14px; }
+.kca-found h4 small { margin-left: 6px; font-weight: 400; color: var(--muted); }
+.kca-found ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kca-found button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n p" "n e"; gap: 2px 12px; align-items: center;
+  padding: 12px 14px; border: 1px solid var(--outline-variant); border-radius: 12px; background: var(--surface); font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.kca-found button:hover, .kca-found button:focus-visible { border-color: var(--primary); }
+.kca-fn { grid-area: n; min-width: 0; font-size: 14px; font-weight: 700; }
+.kca-fn .mart-name, .kca-fn .mart-spec { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kca-fn .mart-spec { font-size: 12px; font-weight: 400; color: var(--muted); }
+.kca-fp { grid-area: p; text-align: right; }
+.kca-fp b { font-size: 17px; color: var(--on-primary-container); }
+.kca-fp small { display: block; font-size: 12px; color: var(--muted); }
+.kca-found em { grid-area: e; font-style: normal; font-size: 12px; font-weight: 700; color: var(--down); text-align: right; }
+@media (max-width: 700px) { .kca-found ul { grid-template-columns: minmax(0, 1fr); } .kca-search { min-width: 0; width: 100%; } }
+.kca-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kca-track { position: relative; height: 10px; border-radius: 4px; background: var(--surface-variant); }
+.kca-track i { position: absolute; left: 0; top: 0; height: 10px; border-radius: 4px; background: var(--primary); }
+@media (max-width: 900px) { .kca-cols { grid-template-columns: minmax(0, 1fr); } }
+/* 판매처 상세 페이지 */
+.chain-page { padding-top: 28px; }
+.chain-back { display: inline-block; margin-bottom: 10px; font-size: 14px; font-weight: 700; color: var(--on-primary-container); text-decoration: none; }
+.kca-one, .kca-daegu { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
 .mart-shop-row { margin-top: 4px; }   /* 가격 바로 아래에 바로가기 */
 .mart-shop { display: block; font-size: 15px; font-weight: 700; color: var(--on-primary-container); text-decoration: none; }
 /* 온라인몰 바로가기: 카드 폭 꽉 차는 연한 초록 버튼 (밖으로 나가는 화살표 아이콘) */
@@ -2706,12 +2773,12 @@ html[data-theme="dark"] .mc-seg { background: var(--surface-variant); }
 html[data-theme="dark"] .mc-switch { background: var(--surface-variant); }
 html[data-theme="dark"] .mc-addbox { background: var(--surface); }
 html[data-theme="dark"] .mc-addto { color: var(--muted); }
-html[data-theme="dark"] .score-num { border: 1.5px solid var(--outline-variant); background: var(--primary-container); }
+html[data-theme="dark"] .score-num { background: var(--primary-container); }
 html[data-theme="dark"] .score-num:hover { background: var(--primary-container); }
 html[data-theme="dark"] .score-num.on { background: var(--surface-variant); }
 html[data-theme="dark"] .score-num.on span { color: #B6EE8B; }
 html[data-theme="dark"] .score-num:not(.on) b { color: #CAE1B7; }
-html[data-theme="dark"] .score-detail { border: 1.5px solid var(--outline-variant); background: var(--surface-variant); }
+html[data-theme="dark"] .score-detail { background: var(--surface-variant); }
 html[data-theme="dark"] .mart-chains-none { color: var(--muted); }
 html[data-theme="dark"] .mart-chg.mart-up { background: #4D3023; }
 html[data-theme="dark"] .mart-chg.mart-down { background: var(--primary-container); }

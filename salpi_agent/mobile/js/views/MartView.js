@@ -1,6 +1,6 @@
-// 대형마트 판매가: 검색 · 종류 칩 · 정렬(오른쪽) · 가로 3칸 카드 (30개씩 더 보기) · 누르면 최저가 온라인몰로
+// 한국소비자원 참가격: 검색 · 종류 칩 · 정렬(오른쪽) · 가로 3칸 카드 (30개씩 더 보기)
 import { disposer } from "../core/observable.js";
-import { esc, won, pct, tone, arrow } from "../core/dom.js";
+import { esc, won } from "../core/dom.js";
 import { chips, loading, errorBox, empty } from "../components/index.js";
 import { martVM, SORTS } from "../viewmodels/MartVM.js";
 
@@ -10,21 +10,18 @@ function name(n) {
   return m ? `<span class="m-mc-name">${esc(m[1])}</span><small class="m-mc-spec">${esc(m[2])}</small>` : `<span class="m-mc-name">${esc(n)}</span>`;
 }
 
-const cell = (x) => {
-  const inner = `<h3 title="${esc(x.name)}">${name(x.name)}</h3>
+// 참가격 카드: 최저가 · 최저 판매처 · 평균 (온라인몰 링크 · 2주 전 대비 없음, 12/2)
+const cell = (x) => `<div class="m-mc">
+    <h3 title="${esc(x.name)}">${name(x.name)}</h3>
     <b class="m-mc-price">${won(x.low)}</b>
-    ${x.change_pct ? `<span class="m-mc-chg ${tone(x.change_pct)}">${arrow(x.change_pct)}${Math.abs(x.change_pct).toFixed(1)}%</span>` : `<span class="m-mc-chg flat">–</span>`}
-    ${x.shop ? `<span class="m-mc-go">최저가 바로가기 ↗</span>` : `<span class="m-mc-go off">${esc(x.low_chain || "")} 최저</span>`}`;
-  // 카드를 누르면 최저가 온라인몰(검색 결과)로 — 몰이 없는 회사뿐이면 링크 없이 보여 줌
-  return x.shop
-    ? `<a class="m-mc" href="${esc(x.shop.url)}" target="_blank" rel="noopener noreferrer" title="${esc(x.shop.mall)}로 가요 · ${esc(x.shop.chain)} 매장가 기준">${inner}</a>`
-    : `<div class="m-mc">${inner}</div>`;
-};
+    <span class="m-mc-go off">${esc(x.low_chain || "")} 최저${x.chains?.length > 1 ? ` · 평균 ${won(x.avg)}` : ""}</span>
+  </div>`;
 
 export function mount(outlet) {
   const vm = martVM(), d = disposer();
   outlet.innerHTML = `<div class="m-page mart">
-    <h1 class="m-title">대형마트 판매가</h1>
+    <h1 class="m-title">가격 비교</h1>
+    <p class="m-note">한국소비자원 참가격 · 오프라인 매장 가격</p>
     <label class="m-search"><input type="search" placeholder="재료 이름 (예: 고추장)" value="${esc(vm.query.get())}" aria-label="재료 검색"></label>
     <div id="cats"></div><div id="sorts"></div><div id="list">${loading()}</div>
   </div>`;
@@ -38,7 +35,7 @@ export function mount(outlet) {
     sorts.innerHTML = `<div class="m-sortbar">${chips(SORTS, vm.sort.get(), { small: true, name: "sort" })}</div>`;
     const all = vm.list(), n = vm.shown.get();
     list.innerHTML = all.length
-      ? `<p class="m-note">한국소비자원 참가격 ${esc(st.data.date || "")} 조사 · 카드를 누르면 최저가 온라인몰로 가요</p>
+      ? `<p class="m-note">${esc(st.data.date || "")} 매장 조사 · 2주 간격 업데이트 · 판매처·지역별 가격 차이를 비교해 합리적인 소비를 돕는 자료예요</p>
          <div class="m-mgrid">${all.slice(0, n).map(cell).join("")}</div>
          ${all.length > n ? `<button type="button" class="m-btn wide" data-more>더 보기 (${all.length - n}개 남음)</button>` : ""}`
       : empty("찾는 재료가 없어요");

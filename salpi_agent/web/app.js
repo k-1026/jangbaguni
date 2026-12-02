@@ -4885,8 +4885,11 @@ function costBanner(k) {
     <small>한 달 ${k.days}일 영업 기준</small></div>`;
 }
 
-const numIn = (path, v, label, ph = "0", unit = "만 원") => `<span class="mc-in"><input type="number" inputmode="decimal" min="0" step="any"
-  data-k="${path}" value="${v ?? ""}" placeholder="${esc(ph)}" aria-label="${esc(label)}"><i>${unit}</i></span>`;
+// est: 안 넣었을 때 쓰는 어림값 · 자동값 — 칸에 검정 숫자로 채워 둠 (회색 안내 글자는 못 쓰는 칸처럼 보여서).
+//   손대지 않으면 저장하지 않으므로(oninput 만 저장) 계속 어림값으로 계산되고, 지우면 다시 어림값
+const numIn = (path, v, label, ph = "0", unit = "만 원", est = null) => `<span class="mc-in"><input type="number" inputmode="decimal" min="0" step="any"
+  data-k="${path}" value="${v ?? est ?? ""}" placeholder="${esc(est ?? ph)}"${est != null ? ` data-est="1"` : ""} aria-label="${esc(label)}"><i>${unit}</i></span>`;
+const estTag = (t, auto, on) => `<em class="mc-tag${auto ? " auto" : ""}" data-est-tag${on ? "" : " hidden"}>${t}</em>`;
 // 보기 화면: 금액을 넣은 줄만 진하게, 안 넣은 줄은 흐리게 (off)
 const mcRow = (label, value, tag = "", off = false) => `<div class="mc-row${off ? " off" : ""}"><span class="mc-label">${label}${tag}</span>${value}</div>`;
 const mcVal = (v, pre = "") => (v ? `<span class="v">${pre}${man(v)}</span>` : `<span class="v none">—</span>`);
@@ -4962,8 +4965,10 @@ function costCard() {
   const taxSeg = `<span class="mc-seg" role="group" aria-label="과세 유형">
       <button type="button" data-tax="general" aria-pressed="${c.tax !== "simple"}">일반</button><button type="button" data-tax="simple" aria-pressed="${c.tax === "simple"}">간이</button></span>`;
   const saleRows = (ed
-    ? mcRow("재료비", numIn("material", c.material, "재료비", receiptMaterial != null ? `자동 ${Math.round(receiptMaterial)}` : "0"))
-      + mcRow("카드 수수료", numIn("card", c.card, "카드 수수료", k.card ? `어림 ${Math.round(k.card)}` : "0"))
+    ? mcRow("재료비", numIn("material", c.material, "재료비", "0", "만 원", receiptMaterial != null ? Math.round(receiptMaterial) : null),
+        receiptMaterial != null ? estTag("자동", true, c.material == null) : "")
+      + mcRow("카드 수수료", numIn("card", c.card, "카드 수수료", "0", "만 원", k.card ? Math.round(k.card) : null),
+        k.card ? estTag("어림값", false, c.card == null) : "")
     : mcShow("재료비", k.material, matAuto ? mcTag("자동", true) : "")
       + mcShow("카드 수수료", k.card, c.card == null ? mcTag("어림값") : ""))
     + (ed || k.vat ? mcRow("부가세", mcVal(k.vat, "약 "), taxSeg) : "") + extraRows("sale");
@@ -5309,6 +5314,10 @@ $("#mypageBody").oninput = (e) => {
   if (!p) return;
   setCost(p, e.target.value);
   const k = costCalc(costs()), be = $("#myCost .mc-be");
+  // 어림값 칸: 직접 넣으면 꼬리표를 숨기고, 비우면 다시 보임. 손대지 않은 카드 수수료 칸은 바뀐 어림값으로 따라 바꿈
+  if (e.target.dataset.est) e.target.closest(".mc-row").querySelector("[data-est-tag]")?.toggleAttribute("hidden", e.target.value !== "");
+  const card = $('#myCost [data-k="card"][data-est]');
+  if (card && card !== e.target && costs().card == null) { card.value = card.placeholder = Math.round(k.card); }
   if (be) be.outerHTML = costBanner(k);
   for (const [key, v] of [["fixed", k.fixed], ["sale", k.sale], ["delivery", k.deliv]]) { const t = $(`#myCost [data-total="${key}"]`); if (t) t.textContent = man(v); }
 };

@@ -2461,7 +2461,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
         ${d.skipped_pages ? `<p class="rc-warn">PDF가 길어서 앞 ${PDF_PAGES}쪽만 읽었어요 (${d.skipped_pages}쪽 빠짐). 나머지 줄은 아래 '줄 더하기'로 넣어 주세요.</p>` : ""}
       </div>
       <div class="receipt-meta">
-        <label>날짜 <input type="date" class="rc-date" value="${esc(d.date || "")}"></label>
+        <label>날짜 <input type="date" class="rc-date" value="${esc(d.date || "")}" min="${receiptRange().min}" max="${receiptRange().max}"></label>
         <label>판매처 <input class="rc-supplier" value="${esc(d.supplier ? supplierName(d.supplier) : "")}"></label>
       </div>
     </div>
@@ -2504,6 +2504,8 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
       clearTimeout(stepTimer);
       stepTimer = setTimeout(() => { if (btn.isConnected && btn.disabled) btn.textContent = "원가율 다시 계산하는 중"; }, 2500);
     };
+    const bad = receiptDateErr(box.querySelector(".rc-date").value);   // 최근 6개월 ~ 오늘 밖이면 저장하지 않음
+    if (bad) { btn.disabled = false; btn.textContent = saveLabel; alert(bad); box.querySelector(".rc-date").focus(); return; }
     try {
       await onSave({ date: box.querySelector(".rc-date").value || null, supplier: box.querySelector(".rc-supplier").value || null, items }, go);
     } catch (e) {
@@ -2628,8 +2630,8 @@ function renderReceiptEdit() {
   receiptEditor($("#receiptResult"), receipt.data, {
     image: receipt.image, onCancel: resetReceipt, stockHint: true,
     onSave: async (v, go) => {
-      // 날짜를 못 읽었거나 잘못 읽었어도 그대로 저장되지 않게, 저장 전에 한 번 보여 주고 확인
-      if (!(await askDate(v.date))) {
+      // 날짜를 못 읽었을 때만 저장 전에 확인 (오늘 날짜로 들어감). 기간 밖 날짜는 receiptEditor 가 먼저 막음
+      if (!v.date && !(await askDate(v.date))) {
         const btn = $("#receiptResult .rc-save");
         btn.disabled = false; btn.textContent = "저장";
         return $("#receiptResult .rc-date").focus();
@@ -2670,6 +2672,21 @@ function praiseFrom(j) {
   showPraise(net, best);
 }
 
+// 받는 영수증 기간: 최근 6개월 ~ 오늘 (서버 store/receipts.py receipt_range 와 같은 기준 · 같은 문구). 달력도 이 기간만
+const RECEIPT_MONTHS = 6;
+function receiptRange() {
+  const t = new Date(), ymd = (y, m, d) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  let y = t.getFullYear(), m = t.getMonth() - RECEIPT_MONTHS;
+  if (m < 0) { y -= 1; m += 12; }
+  return { min: ymd(y, m, Math.min(t.getDate(), new Date(y, m + 1, 0).getDate())), max: ymd(t.getFullYear(), t.getMonth(), t.getDate()) };
+}
+function receiptDateErr(date) {
+  if (!date) return "";
+  const { min, max } = receiptRange();
+  if (date > max) return `${date} 영수증이에요. 오늘보다 뒤 날짜는 있을 수 없어서 저장하지 않아요. 날짜를 잘못 읽었다면 날짜 칸을 고쳐 주세요.`;
+  if (date < min) return `${date} 영수증이에요. ${RECEIPT_MONTHS}개월 넘은 영수증은 지금 원가와 달라서 저장하지 않아요. 날짜를 잘못 읽었다면 날짜 칸을 고쳐 주세요.`;
+  return "";
+}
 // 영수증 날짜 확인 창 (살피 캐릭터) → 맞아요 true · 고칠게요 / Esc / 바깥 누르기 false
 function askDate(date) {
   const d = date ? new Date(`${date}T00:00:00`) : null;

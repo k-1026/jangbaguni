@@ -1346,7 +1346,7 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 /* 방금 올린 영수증: 맨 앞 카드가 한 번 살짝 커지며 초록빛 → 원래대로 */
 .rc-flash .rc-thumb { animation: rcFlash 1.6s ease-out 0.3s both; }
 @keyframes rcFlash {
-  25% { transform: scale(1.04); box-shadow: 0 0 0 4px #CFE8B5, 0 6px 18px rgba(59, 122, 10, .35); }
+  25% { box-shadow: 0 0 0 4px #CFE8B5, 0 6px 18px rgba(59, 122, 10, .35); }
 }
 @media (prefers-reduced-motion: reduce) { .rc-flash .rc-thumb { animation: none; } }
 .selecting .rc-sort { display: none; }
@@ -1380,7 +1380,6 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .rc-card { flex: 0 0 150px; display: flex; flex-direction: column; gap: 6px; scroll-snap-align: start; font-size: 12.5px; }
 .rc-strip .rc-thumb { display: block; width: 100%; aspect-ratio: 1 / 1; padding: 0; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 12px; background: #F6F6F6; cursor: pointer; }
 .rc-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform .2s; }
-.rc-thumb:hover img { transform: scale(1.04); }
 .rc-thumb svg { width: 60px; height: 50px; fill: none; stroke: #9A9A9A; stroke-width: 2.5; }
 .rc-thumb svg circle, .rc-thumb svg path { fill: #9A9A9A; stroke: none; }
 /* 맨 앞 올리기 칸: 회색 점선 + 더하기 표시 + 안내 글 → 눌러서 올리는 칸인 게 보이게 */

@@ -596,6 +596,7 @@ EKAPE_LINKS = {
     "한우 양지":       {"op": "beefGrade", "cut": "양지", "price": "hanAvg_2", "count": "hanBoxCnt", "what": "한우 양지 1등급", "count_unit": "상자"},
     "돼지고기 앞다리": {"op": "pigGrade", "grade": "등외제외", "what": "돼지 도체(등외 제외 평균)", "count_unit": "마리"},
     "돼지고기 삼겹살": {"op": "pigGrade", "grade": "등외제외", "what": "돼지 도체(등외 제외 평균)", "count_unit": "마리"},
+    "돼지고기 목심":   {"op": "pigGrade", "grade": "등외제외", "what": "돼지 도체(등외 제외 평균)", "count_unit": "마리"},   # 삼겹살 · 앞다리와 같은 도체 표
 }
 BEEF_GRADES = [("1++", "0"), ("1+", "1"), ("1", "2"), ("2", "3"), ("3", "4")]   # 등급 → hanAvg_<n> · han_<n>Cnt
 PIG_GRADES = ["1+", "1", "2", "등외"]

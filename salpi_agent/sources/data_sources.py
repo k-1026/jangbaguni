@@ -399,7 +399,15 @@ def _vilage_days(now):
 
 
 def _mid_days(now):
+    """중기예보 (4~10일 뒤). 이번 발표가 아직 안 올라왔으면(NO_DATA, 12/2: 06시 발표가 오전 내내 없었음) 12시간 전 발표로."""
     tm = _mid_base(now)
+    try:
+        return _mid_days_at(tm)
+    except ApiError:
+        return _mid_days_at(tm - timedelta(hours=12))
+
+
+def _mid_days_at(tm):
     tm_fc = tm.strftime("%Y%m%d%H%M")
 
     def fetch():

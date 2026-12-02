@@ -1369,7 +1369,7 @@ def _answer(body, on_text=None, on_status=None, ctx=(supabase_db.DEMO_STORE, rec
                 nonlocal agent
                 agent = SalpiAgent(store=store, target=target)   # 버튼 답은 지난 대화와 무관하게 같아야 함
                 return agent.ask(question)
-            key = "chat-" + hashlib.md5(question.encode()).hexdigest()[:8]
+            key = "chat2-" + hashlib.md5(question.encode()).hexdigest()[:8]   # chat2: 12/2 버튼 답 문장 틀을 바꿔 예전 보관 답을 버림
             if ctx == (supabase_db.DEMO_STORE, receipts.TARGET_RATIO):
                 reply = shared(key, fresh, ttl=3 * 3600)
             else:   # 사장님 가게 · 기준마다 답이 달라 따로 (보관함 파일이 쌓이지 않게 메모리에만)

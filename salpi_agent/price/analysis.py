@@ -628,14 +628,17 @@ def item_detail(item_name, days=28):
 # 지금 사면 이득인 재료
 # ---------------------------------------------------------------
 
-def buy_now_recommendations(rows=None):
+def buy_now_recommendations(rows=None, only=None):
     """지금 사기 / 지금 싸요 / 기다리기 로 나눔.
     - 다음 7일 오를 가능성 → 지금 사기
     - 1주 새 5% 넘게 내렸고 더 내릴 신호가 없으면 → 지금 싸요
-    - 다음 7일 내릴 가능성 → 기다리기"""
+    - 다음 7일 내릴 가능성 → 기다리기
+    only: '야채' · '과일'이면 그 종류만 (챗봇 '야채' 버튼 답에 과일이 섞이지 않게)"""
     buy, cheap, wait, normal = [], [], [], []
     ready = {r["item"]: r for r in (rows or []) if r.get("forecast")}   # 첫 화면 보관값이 있으면 다시 계산하지 않음 (챗봇 속도)
     for name in ITEMS:
+        if only and kind_of(name) != only:
+            continue
         if name in ready:
             r0 = ready[name]
             f = r0["forecast"]

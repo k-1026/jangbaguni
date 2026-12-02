@@ -252,6 +252,11 @@ def recommend_buy_now() -> dict:
     return _safe(analysis.buy_now_recommendations, _overview_rows())
 
 
+def _veg_buy():
+    """버튼 답용: 야채만 (과일 제외)."""
+    return _safe(analysis.buy_now_recommendations, _overview_rows(), "야채")
+
+
 def list_standard_menus() -> dict:
     """원가를 바로 계산할 수 있는 표준 레시피 메뉴 목록과 각 메뉴의 1인분 재료."""
     return {"menus": {m: [f"{n} {a:g}{u}" for n, a, u in r] for m, r in menu_cost.STANDARD_RECIPES.items()}}
@@ -581,8 +586,10 @@ def route(message, key=None, before=()):
 
 # 화면 버튼 질문: AI 없이 도구 값으로 바로 답 (chat/quick.py). 도구 값을 못 받으면 아래 미리 불러오기 + AI 한 번
 QUICK = {
-    "야채값 시세변동 추이 말해줘.": lambda: quick.trend(get_market_overview(), recommend_buy_now()),
-    "지금 사면 이득인 야채 알려줘": lambda: quick.buy_now(recommend_buy_now()),
+    # 12/2: '야채' 버튼이라 과일은 뺌 (딸기 · 레몬 · 단감 · 수박이 섞여 나왔음)
+    "야채값 시세변동 추이 말해줘.": lambda: quick.trend(get_market_overview(), _veg_buy()),
+    "지금 사면 이득인 야채 알려줘": lambda: quick.buy_now(_veg_buy()),
+    "다음 주에 오를 야채 알려줘": lambda: quick.rise(_veg_buy(), get_market_overview()),
     "우리 가게 원가율 알려줘": lambda: quick.cost(get_store_cost_ratio()),
     "내일 얼마나 준비할까?": lambda: quick.demand(forecast_store_demand()),
     "이 가격에 팔아도 남아?": lambda: quick.ASK_MENU,
@@ -590,6 +597,7 @@ QUICK = {
 BUTTON_TOOLS = {
     "야채값 시세변동 추이 말해줘.": ["get_market_overview", "recommend_buy_now"],
     "지금 사면 이득인 야채 알려줘": ["recommend_buy_now"],
+    "다음 주에 오를 야채 알려줘": ["recommend_buy_now", "get_market_overview"],
     "우리 가게 원가율 알려줘": ["get_store_cost_ratio"],
     "내일 얼마나 준비할까?": ["forecast_store_demand"],
 }

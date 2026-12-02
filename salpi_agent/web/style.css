@@ -707,7 +707,7 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .chat-close svg { width: 20px; height: 20px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }   /* – · × 같은 크기 */
 .chat-body { flex: 1; overflow-y: auto; padding: 16px; background: var(--bg); display: flex; flex-direction: column; gap: 12px; }
 /* 챗봇 스크롤바: 위아래 화살표 없이 얇고 연하게 (올리면 조금 진해짐) */
-.chat-body::-webkit-scrollbar { width: 6px; }   /* 얇게 (13→6px) */
+.chat-body::-webkit-scrollbar { width: 13px; }
 .chat-body::-webkit-scrollbar-button { display: none; height: 0; }
 .chat-body::-webkit-scrollbar-track { background: transparent; }
 .chat-body::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, .12); border-radius: 999px; }

@@ -2911,14 +2911,14 @@ function receiptList(list, all = false) {
       ${p.image_url ? `<img src="${esc(p.image_url)}" alt="${mmdd(p.purchased_on)} 영수증 사진" loading="lazy">` : rcMini(p)}
     </button>
     <div class="rc-meta"><span class="rc-date">${+p.purchased_on.slice(5, 7)}월 ${+p.purchased_on.slice(8, 10)}일</span>
-      <b title="${esc(supplierName(p.supplier))}">${esc(supplierName(p.supplier))}</b><span class="rc-price">${won(p.total_amount)}</span></div></li>`).join("");
+      <b title="${esc(supplierName(p.supplier))}">${esc(supplierName(p.supplier))}</b><span class="rc-price" title="${won(p.total_amount)}">${p.total_amount >= 1e6 ? `${Math.round(p.total_amount / 1e4).toLocaleString("ko-KR")}만원` : won(p.total_amount)}</span></div></li>`).join("");   // 100만 원 넘으면 만 원 단위 (12/2: 폰 카드에서 옆 카드와 겹침)
   return `<div class="rc-head"><h3 class="sub-h">최근 영수증</h3>
       ${list.length ? `<span class="rc-tools">
         <button class="rc-ic rc-sort" type="button" data-sort="${rcSort === "new" ? "date" : "new"}"
           title="${rcSort === "new" ? "최신순" : "날짜순"} (누르면 ${rcSort === "new" ? "날짜순" : "최신순"})" aria-label="정렬: ${rcSort === "new" ? "최신순" : "날짜순"}">${rcSort === "new" ? RC_SORT_NEW : RC_SORT_DATE}${rcSort === "new" ? "최신순" : "날짜순"}</button>
         <button class="rc-ic rc-all" type="button" aria-expanded="${all}" title="${all ? "접기" : "전체 보기"}" aria-label="${all ? "접기" : "전체 보기"}">${all ? RC_FOLD : RC_GRID}</button>
         <button class="rc-trash" type="button" title="여러 장 골라서 지우기" aria-label="여러 장 골라서 지우기">${RC_TRASH}</button>
-        <span class="rc-sel-bar"><span class="rc-sel-count">지울 영수증을 골라 주세요</span>
+        <span class="rc-sel-bar"><span class="rc-sel-count">골라 주세요</span>
           <button class="rc-remove rc-sel-del" type="button" disabled>지우기</button><button class="rc-sel-cancel" type="button">취소</button></span>
       </span>` : ""}</div>
     <div class="rc-strip-wrap">
@@ -3477,7 +3477,7 @@ function rcSelectMode(on) {
 }
 function rcSelCount() {
   const n = rcPicked().length;
-  $("#receiptList .rc-sel-count").textContent = n ? `${n}장 골랐어요` : "지울 영수증을 골라 주세요";
+  $("#receiptList .rc-sel-count").textContent = n ? `${n}장 골랐어요` : "골라 주세요";
   $("#receiptList .rc-sel-del").disabled = !n;
 }
 async function rcDeletePicked() {
@@ -3601,7 +3601,9 @@ function drawKcaChart(level) {
   const canvas = $("#kcaChart");
   if (!canvas || !level.length) return;
   canvas.parentNode.style.height = `${level.length * 30 + 34}px`;
-  const vals = level.map((r) => +r.p.toFixed(1)), lim = Math.max(4, Math.ceil(Math.max(...vals.map(Math.abs)) * 1.5));
+  const vals = level.map((r) => +r.p.toFixed(1));
+  // 막대 끝 '9.1% 비쌈' 글자 자리를 남김 — 폰처럼 좁으면 더 넓게 (12/2: 폰에서 글자가 오른쪽에서 잘렸음)
+  const lim = Math.max(4, Math.ceil(Math.max(...vals.map(Math.abs)) * (canvas.parentNode.clientWidth < 480 ? 2.3 : 1.5)));
   kcaChart = new Chart(canvas.getContext("2d"), {
     type: "bar",
     data: { labels: level.map((r) => r.c), datasets: [{ data: vals, backgroundColor: vals.map((v) => (v > 0 ? "#E2453C" : "#1E9E7A")), borderRadius: 4, barThickness: 16 }] },
@@ -5377,7 +5379,9 @@ async function showAppPush() {
     : Notification.permission === "denied"
       ? `<p class="rc-warn">알림이 막혀 있어요. 휴대폰 설정 → 앱(또는 크롬) → 살피 → 알림을 허용해 주세요.</p>`
       : `<div class="toggle-row"><span><b>앱 알림</b><small>매일 아침 시세 알림을 휴대폰 알림으로 받아요.</small></span>
-          <button class="btn primary" id="pushOn" type="button" ${st.ready ? "" : "disabled"}>알림 켜기</button></div>`);
+          <button class="btn primary" id="pushOn" type="button" ${st.ready ? "" : "disabled"}>알림 켜기</button></div>
+        <div class="toggle-row"><span><b>지금 보내 보기</b><small id="pushMsg">이 브라우저에 지금 알림을 띄워요</small></span>
+          <button class="btn" id="pushTest" type="button">보내기</button></div>`);
   if ($("#appInstall")) $("#appInstall").onclick = async () => { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; showAppPush(); };
   if ($("#pushOn")) $("#pushOn").onclick = async () => {
     try {
@@ -5393,11 +5397,20 @@ async function showAppPush() {
     try { await authCall("/api/push/unsubscribe", { token, body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); } catch (e) {}
     showAppPush();
   };
+  // 지금 보내 보기: 알림을 켠 기기로 보내고, 켠 기기가 없으면 같은 내용을 이 브라우저에 바로 띄움 (12/2 발표 시연용)
   if ($("#pushTest")) $("#pushTest").onclick = async () => {
     const msg = $("#pushMsg");
     msg.textContent = "보내는 중이에요";
-    try { const r = await authCall("/api/push/test", { token }); msg.textContent = `보냈어요 (기기 ${r.sent}대). 휴대폰 알림을 확인해 주세요`; }
-    catch (e) { msg.textContent = e.message; }
+    try {
+      const r = await authCall("/api/push/test", { token });
+      if (r.sent) { msg.textContent = `보냈어요 (기기 ${r.sent}대). 알림을 확인해 주세요`; return; }
+      if (Notification.permission === "default") await Notification.requestPermission();
+      if (Notification.permission !== "granted") { msg.textContent = "알림이 막혀 있어요. 주소창 왼쪽 자물쇠에서 알림을 허용해 주세요"; return; }
+      const opt = { body: r.body, icon: "/static/img/icon-192.png", badge: "/static/img/badge-96.png", tag: r.tag, data: { url: r.url } };
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.showNotification(r.title, opt); else new Notification(r.title, opt);
+      msg.textContent = "이 브라우저에 알림을 띄웠어요";
+    } catch (e) { msg.textContent = e.message; }
   };
 }
 

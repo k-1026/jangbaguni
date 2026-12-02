@@ -133,6 +133,10 @@ button { font: inherit; cursor: pointer; }
 .nav { display: flex; gap: 4px; }
 .nav a { padding: 8px 14px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 500; transition: background .15s, color .15s; }
 .nav a:hover { background: var(--primary-container); color: var(--on-primary-container); }
+/* 12/2: 창을 줄이면 메뉴 글자가 한 글자씩 세로로 꺾이던 것 — 메뉴가 한 줄에 다 안 들어가는 폭(1200px 이하)에서는 메뉴를 숨기고 검색창만 (700px 이하는 아래 메뉴) */
+.nav a { white-space: nowrap; }
+@media (max-width: 1200px) { .nav { display: none; } .search { flex: 1 1 400px; } }
+@media (max-width: 1080px) { .top-actions .store-btn { width: 40px; padding: 0; } .top-actions .store-btn span { display: none; } }
 .topbar .top-actions { margin-left: auto; }   /* 알림 · 마이페이지는 메뉴줄 맨 오른쪽 */
 .search { position: relative; flex: 0 1 400px; min-width: 0; }   /* 대형마트 품목까지 찾으면서 목록이 넓어져 검색창도 같이 넓힘 */
 .search input { width: 100%; height: 44px; padding: 0 50px 0 20px; border: 1px solid var(--primary); border-radius: 999px; background: var(--surface);   /* 흰 바탕 + 초록 테두리 */
@@ -1764,7 +1768,9 @@ a.my-link { color: inherit; text-decoration: none; }
 .mc-in input::placeholder, .mc-name::placeholder { color: #A5ABA7; }
 .mc-in input:placeholder-shown { border-color: #9DA59F; }   /* 빈 칸도 채운 칸과 같은 테두리 */
 /* 입력칸도 비어 있으면 흐리게, 숫자를 넣으면 진하게 */
-.mc-in input:not(:placeholder-shown) { border-color: #9DA59F; font-weight: 600; }.mc-in i { font-style: normal; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.mc-in input:not(:placeholder-shown) { border-color: #9DA59F; font-weight: 600; }
+.mc-name { border-color: #9DA59F; }   /* 12/2: 새로 추가한 비용 줄(이름 · 금액)이 연한 회색 테두리라 입력이 안 되는 칸처럼 보였음 — 다른 칸과 같은 테두리 */
+.mc-in input::placeholder, .mc-name::placeholder { color: #7F8882; }.mc-in i { font-style: normal; color: var(--muted); font-size: 14px; white-space: nowrap; }
 .mc-del { width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 20px; line-height: 1; }
 .mc-del:hover { background: #FFF0EE; color: var(--up); }
 
@@ -2609,6 +2615,18 @@ body:has(#appNav) .modal-box { max-height: calc(100dvh - 64px - 32px); }
 /* 12/1 ② 나의 가게 · 챗봇 */
 .head-sub-btn[hidden] { display: none; }   /* 구독한 사장님은 숨김 (display 가 hidden 을 덮던 것) */
 .head-sub-btn.on, html[data-theme="dark"] .head-sub-btn.on { background: var(--primary-container); color: var(--on-primary-container); }   /* 살피 플러스 구독 중 */
+/* 12/2 폰 점검: 탭 줄 회색 스크롤 막대 숨김 · 사진·PDF 버튼 · 금액 · 지우기 줄 글자가 꺾이거나 넘치던 것 */
+body.store-view .store-toc { scrollbar-width: none; }
+body.store-view .store-toc::-webkit-scrollbar { display: none; }
+.upload-btn, .rc-meta .rc-price, .rc-head .sub-h, .rc-sel-bar button { white-space: nowrap; }
+.rc-head .sub-h { flex: none; }
+.rc-tools, .rc-sel-bar { min-width: 0; }
+.rc-sel-count { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 700px) {
+  .upload-btn { font-size: 15px; padding-left: 10px; padding-right: 10px; }
+  .rc-add-tile b { word-break: keep-all; font-size: 12px; }
+}
+@media (max-width: 430px) { #receipt .section-head .muted { display: none; } }   /* 폰: 제목 · 구독 버튼만 (설명은 자리가 모자람) */
 /* 영수증 분석 제목 줄: 제목 · 짧은 설명 · 구독 버튼을 한 줄에 (폰도) */
 #receipt .section-head { flex-wrap: nowrap; align-items: center; gap: 10px; }
 #receipt .section-head h2, #receipt .section-head .muted, #receipt .head-sub-btn { white-space: nowrap; }
@@ -2882,6 +2900,9 @@ html[data-theme="dark"] .sales-grid tbody tr.has, html[data-theme="dark"] .sales
 html[data-theme="dark"] .sales-grid tbody tr:focus-within { background: var(--primary-container); }
 /* 12/2 다크: 내일 준비 근거 그래프 (막대가 카드색과 같아 안 보이던 것) · 챗봇 자주 묻는 질문 버튼은 밝은 노랑 */
 html[data-theme="dark"] .spark i { background: #6F7C6A; }
+/* 12/2: 위 줄이 지난 같은 요일(초록) · 내일(주황) 막대까지 회색으로 덮어 다크 모드에서 그래프가 안 보였음 */
+html[data-theme="dark"] .spark i.same { background: var(--down); }
+html[data-theme="dark"] .spark i.next { background: var(--accent); }
 html[data-theme="dark"] .spark-usual { border-top-color: #C9D2C5; }
 html[data-theme="dark"] .spark-usual em { background: rgba(29, 43, 27, .85); color: var(--ink); }
 html[data-theme="dark"] .quick button { background: #FFE9A8; color: #3A2400; }

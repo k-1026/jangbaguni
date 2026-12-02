@@ -2555,8 +2555,8 @@ function stockGainHTML({ added, skipped }, title) {
       <span class="rcs-gains">${added.map((a) => `<span class="rcs-g">${esc(a.name)} +${qty(a.q, a.unit)}</span>`).join("")}</span>
       <button class="rcs-btn rc-stock-open" type="button">재고 보기</button>
       ${skipped.length ? `<button class="btn primary rcs-btn rcs-finish" type="button" hidden>완료</button>` : ""}</div>
-    ${skipped.length ? `<div class="rcs-ask"><span>재료로 못 알아본 줄이 <b>${skipped.length}개</b> 있어요 (${skipped.map(esc).join(", ")})</span>
-      <button class="rcs-btn rcs-expand" type="button">재료로 넣기</button></div>
+    ${skipped.length ? `<button class="rcs-ask rcs-expand" type="button"><span>재료로 못 알아본 줄이 <b>${skipped.length}개</b> 있어요 (${skipped.map(esc).join(", ")})</span>
+      <em>재료로 넣기 ›</em></button>
     <div class="rcs-body" hidden>
       <div class="rcs-list"><div class="rcs-list-head"><span>미인식 항목 (<b class="rcs-left">${skipped.length}</b>)</span><span>재료만 선택</span></div>
         ${skipped.map((n) => `<button type="button" class="rcs-item" data-raw="${esc(n)}"><span>${esc(n)}</span><i aria-hidden="true">→</i></button>`).join("")}</div>
@@ -2621,7 +2621,8 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
   box.onchange = (e) => { if (e.target.closest(".rcs-pick")) fields(); };
   box.onclick = async (e) => {
     if (e.target.closest(".rcs-finish")) return stockFinish(box, purchaseId);   // 완료: 남은 줄은 재고에 안 넣고 끝
-    if (e.target.closest(".rcs-expand")) { box.querySelector(".rcs-ask").hidden = true; box.querySelector(".rcs-body").hidden = false; box.querySelector(".rcs-finish").hidden = false; return; }    const item = e.target.closest(".rcs-item:not(.put)");
+    if (e.target.closest(".rcs-expand")) { box.querySelector(".rcs-ask").hidden = true; box.querySelector(".rcs-body").hidden = false; box.querySelector(".rcs-finish").hidden = false; return; }
+    const item = e.target.closest(".rcs-item:not(.put)");
     if (item) return open(item);
     const cur = box.querySelector(".rcs-item.on");
     const btn = e.target.closest(".rcs-put");

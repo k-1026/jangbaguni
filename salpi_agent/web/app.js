@@ -3902,17 +3902,11 @@ function closeChat() {
 $("#chatMin").addEventListener("click", closeChat);
 $("#chatClose").addEventListener("click", () => { closeChat(); body.innerHTML = ""; history.length = 0; });
 // □ : 크게 보기 ↔ 원래 크기 (아이콘도 네모 하나 ↔ 겹친 네모 둘). 윗부분을 두 번 눌러도 같음
-// 살피는 제자리 그대로, 채팅창만 살피 옆에서 세로 끝까지 · 가로 760px까지 커짐. 크게 본 채로도 윗부분을 끌어 옮기기 · 가장자리 크기 조절 됨
-// 되돌리면 크게 보기 전 크기로 (자리는 살피 옆)
+// 크게 보기 = 브라우저 화면 전체 (위 메뉴 · 살피까지 덮음, style.css .chat.max). 전체 화면에서는 끌어 옮기기 · 크기 조절 안 함
+// 되돌리면 크게 보기 전 크기 · 자리 그대로 (끌어서 바꾼 것도 유지)
 const chatMaxed = () => chatEl.classList.contains("max");
-let chatPrev = null;
 function setChatMax(on) {
-  if (on) {
-    chatPrev = { width: chatEl.style.width, height: chatEl.style.height };
-    Object.assign(chatEl.style, { width: `${Math.min(760, window.innerWidth - fab.offsetWidth - 40)}px`, height: `${window.innerHeight - 88}px` });
-  } else Object.assign(chatEl.style, chatPrev || { width: "", height: "" });
   chatEl.classList.toggle("max", on);
-  placeChat();
   const b = $("#chatMax"), label = on ? "원래 크기로" : "크게 보기";
   b.setAttribute("aria-label", label); b.title = label;
   b.querySelector("svg").innerHTML = on
@@ -3927,6 +3921,7 @@ const EDGE = 8, CORNER = 22;   // 모서리는 둥글어서 끝점이 창 밖 �
 const CURSOR = { n: "ns-resize", s: "ns-resize", e: "ew-resize", w: "ew-resize",
                  ne: "nesw-resize", sw: "nesw-resize", nw: "nwse-resize", se: "nwse-resize" };
 function edgeAt(e) {
+  if (chatMaxed()) return "";   // 전체 화면에서는 크기 조절 안 함
   const r = chatEl.getBoundingClientRect();
   const near = (d) => (d < EDGE ? 2 : d < CORNER ? 1 : 0);   // 2: 가장자리 위, 1: 모서리 근처
   const t = near(e.clientY - r.top), b = near(r.bottom - e.clientY), l = near(e.clientX - r.left), rt = near(r.right - e.clientX);
@@ -3961,7 +3956,7 @@ chatEl.addEventListener("pointermove", (e) => {
   chatEl.style.cursor = CURSOR[edgeAt(e)] || (onChatHead(e) ? "move" : "");
 });
 // 채팅창 윗부분 (× 빼고). 모바일은 아래에서 올라오는 고정 창이라 옮기지 않음
-const onChatHead = (e) => window.innerWidth > 700 && e.target.closest(".chat-head") && !e.target.closest(".chat-close");
+const onChatHead = (e) => window.innerWidth > 700 && !chatMaxed() && e.target.closest(".chat-head") && !e.target.closest(".chat-close");
 chatEl.addEventListener("pointerdown", (e) => {
   const dir = edgeAt(e) || (onChatHead(e) ? "m" : "");
   if (!dir) return;

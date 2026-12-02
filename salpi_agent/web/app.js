@@ -4708,9 +4708,13 @@ async function renderMypage(view) {
         <input type="checkbox" class="switch" data-pref="${k}" ${prefs[k] ? "checked" : ""}></label>`).join("")}
     </section>
     <section class="my-card" id="appCard">
-      <h4>살피 앱</h4>
+      <h4>${NATIVE_APP ? "앱 알림" : "웹페이지 알림"}</h4>
       <div id="appBody"><p class="muted small">확인하는 중이에요</p></div>
     </section>
+    ${NATIVE_APP ? "" : `<section class="my-card" id="phoneCard">
+      <h4>휴대폰 앱 알림</h4>
+      <div id="phoneBody"><p class="muted small">확인하는 중이에요</p></div>
+    </section>`}
     <section class="my-card" id="kakaoCard">
       <h4>카카오톡 시세 알림</h4>
       <p class="muted small">매일 아침 내 카카오톡 '나와의 채팅'으로 보내 드려요.</p>
@@ -5315,13 +5319,13 @@ async function showNativePush(box, token) {
   const on = perm.receive === "granted" && !!localStorage.getItem(FCM_KEY) && st.fcm_devices > 0;
   box.innerHTML = on ? `
     <div class="toggle-row"><span><b>앱 알림 켜짐</b><small>${st.last_sent ? `마지막 알림 ${esc(st.last_sent.replace("T", " "))}` : "매일 아침 시세 알림이 이 기기로 와요"}${st.devices > 1 ? ` · 기기 ${st.devices}대` : ""}</small></span>
-      <button class="btn" id="pushOff" type="button">끄기</button></div>
+      <input type="checkbox" class="switch" id="pushOff" checked aria-label="앱 알림 끄기"></div>
     <div class="toggle-row"><span><b>지금 보내 보기</b><small id="pushMsg">이 계정의 기기로 지금 알림을 보내요</small></span>
       <button class="btn" id="pushTest" type="button">보내기</button></div>`
     : perm.receive === "denied"
       ? `<p class="rc-warn">알림이 막혀 있어요. 휴대폰 설정 → 앱 → 살피 → 알림을 허용해 주세요.</p>`
       : `<div class="toggle-row"><span><b>앱 알림</b><small>매일 아침 시세 알림을 휴대폰 알림으로 받아요.</small></span>
-          <button class="btn primary" id="pushOn" type="button" ${st.fcm_ready ? "" : "disabled"}>알림 켜기</button></div>`;
+          <input type="checkbox" class="switch" id="pushOn" aria-label="앱 알림 켜기" ${st.fcm_ready ? "" : "disabled"}></div>`;
   if ($("#pushOn")) $("#pushOn").onclick = async () => {
     try {
       let r = perm.receive;
@@ -5357,11 +5361,12 @@ async function showAppPush() {
   const box = $("#appBody"), token = readLogin()?.access_token;
   if (!box) return;
   if (NATIVE_APP) return showNativePush(box, token);
-  const install = IS_APP ? `<div class="toggle-row"><span><b>살피 앱</b><small>홈 화면 앱으로 쓰고 있어요</small></span><span class="perm-on">설치됨</span></div>`
-    : installPrompt ? `<div class="toggle-row"><span><b>앱 설치</b><small>살피를 휴대폰에 앱으로 설치해요</small></span>
-        <button class="btn primary" id="appInstall" type="button">앱 설치</button></div>`
-    : IS_IOS ? `<div class="toggle-row"><span><b>앱 설치 (아이폰)</b><small>Safari 아래 공유 버튼 → "홈 화면에 추가" → 그 앱에서 알림을 켜 주세요</small></span></div>`
-    : `<div class="toggle-row"><span><b>앱 설치</b><small>크롬 메뉴(⋮) → "앱 설치" 또는 "홈 화면에 추가"</small></span></div>`;
+  // 12/3: '앱 설치'는 휴대폰 앱으로만 알아들어서 '바로가기 만들기'로 (바탕화면 · 홈 화면에 살피 아이콘)
+  const install = IS_APP ? `<div class="toggle-row"><span><b>바로가기</b><small>바탕화면 · 홈 화면 바로가기로 쓰고 있어요</small></span><span class="perm-on">만들어짐</span></div>`
+    : installPrompt ? `<div class="toggle-row"><span><b>바로가기 만들기</b><small>바탕화면 · 홈 화면에 살피 아이콘을 만들어요</small></span>
+        <button class="btn primary" id="appInstall" type="button">만들기</button></div>`
+    : IS_IOS ? `<div class="toggle-row"><span><b>바로가기 만들기 (아이폰)</b><small>Safari 아래 공유 버튼 → "홈 화면에 추가" → 그 아이콘으로 열어서 알림을 켜 주세요</small></span></div>`
+    : `<div class="toggle-row"><span><b>바로가기 만들기</b><small>크롬 메뉴(⋮) → "앱 설치" 또는 "홈 화면에 추가"를 누르면 살피 아이콘이 생겨요</small></span></div>`;
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     box.innerHTML = install + `<p class="muted small">${IS_IOS && !IS_APP ? "아이폰은 홈 화면에 추가한 살피 앱에서만 알림을 켤 수 있어요." : "이 브라우저는 앱 알림을 쓸 수 없어요."}</p>`;
     return;
@@ -5371,18 +5376,22 @@ async function showAppPush() {
   catch (e) { box.innerHTML = install + `<p class="muted small">${esc(e.message)}</p>`; return; }
   const sub = await mySub().catch(() => null);
   const on = !!sub && Notification.permission === "granted";
-  box.innerHTML = install + (on ? `
-    <div class="toggle-row"><span><b>앱 알림 켜짐</b><small>${st.last_sent ? `마지막 알림 ${esc(st.last_sent.replace("T", " "))}` : "매일 아침 시세 알림이 이 기기로 와요"}${st.devices > 1 ? ` (기기 ${st.devices}대)` : ""}</small></span>
-      <button class="btn" id="pushOff" type="button">끄기</button></div>
-    <div class="toggle-row"><span><b>지금 보내 보기</b><small id="pushMsg">이 계정의 기기로 지금 알림을 보내요</small></span>
-      <button class="btn" id="pushTest" type="button">보내기</button></div>`
-    : Notification.permission === "denied"
-      ? `<p class="rc-warn">알림이 막혀 있어요. 휴대폰 설정 → 앱(또는 크롬) → 살피 → 알림을 허용해 주세요.</p>`
-      : `<div class="toggle-row"><span><b>앱 알림</b><small>매일 아침 시세 알림을 휴대폰 알림으로 받아요.</small></span>
-          <button class="btn primary" id="pushOn" type="button" ${st.ready ? "" : "disabled"}>알림 켜기</button></div>
-        <div class="toggle-row"><span><b>지금 보내 보기</b><small id="pushMsg">이 브라우저에 지금 알림을 띄워요</small></span>
-          <button class="btn" id="pushTest" type="button">보내기</button></div>`);
+  // 12/3 브라우저 알림 · 휴대폰 앱 알림을 따로: 이 카드는 이 브라우저만 (허용 · 매일 아침 받기 · 바로 띄워 보기)
+  const perm = Notification.permission;
+  box.innerHTML = install + `
+    <div class="toggle-row"><span><b>알림 허용</b><small>${perm === "granted" ? "허용됨" : perm === "denied" ? "막혀 있어요. 주소창 왼쪽 자물쇠 → 알림 → 허용으로 바꿔 주세요" : "아직 허용하지 않았어요"}</small></span>
+      ${perm === "default" ? `<button class="btn primary" id="webAllow" type="button">허용하기</button>` : perm === "granted" ? `<span class="perm-on">허용됨</span>` : ""}</div>
+    <div class="toggle-row"><span><b>매일 아침 받기</b><small>${on ? (st.last_sent ? `켜짐 · 마지막 알림 ${esc(st.last_sent.replace("T", " "))}` : "켜짐 · 매일 아침 시세 알림이 웹페이지 알림으로 와요") : "매일 아침 시세 알림을 웹페이지 알림으로 받아요"}</small></span>
+      ${on ? `<input type="checkbox" class="switch" id="pushOff" checked aria-label="매일 아침 받기 끄기">` : `<input type="checkbox" class="switch" id="pushOn" aria-label="매일 아침 받기 켜기" ${st.ready && perm !== "denied" ? "" : "disabled"}>`}</div>
+    <div class="toggle-row"><span><b>웹페이지로 보내 보기</b><small id="webMsg">오늘 시세 알림을 웹페이지 알림으로 바로 띄워요</small></span>
+      <button class="btn" id="webTest" type="button" ${perm === "denied" ? "disabled" : ""}>보내기</button></div>`;
+  // 휴대폰 앱 알림 카드: 알림을 켠 휴대폰 수 · 휴대폰으로만 보내 보기 (켜기는 휴대폰 살피 앱에서)
+  const phone = $("#phoneBody");
+  if (phone) phone.innerHTML = `<div class="toggle-row"><span><b>휴대폰 살피 앱</b><small>${st.fcm_devices ? `알림을 켠 휴대폰 ${st.fcm_devices}대` : "휴대폰 살피 앱 › 마이페이지 › 알림 › 앱 알림 켜기를 먼저 눌러 주세요"}</small></span></div>
+    <div class="toggle-row"><span><b>휴대폰으로 보내 보기</b><small id="appMsg">오늘 시세 알림을 휴대폰 앱으로 보내요</small></span>
+      <button class="btn" id="appTest" type="button" ${st.fcm_devices ? "" : "disabled"}>보내기</button></div>`;
   if ($("#appInstall")) $("#appInstall").onclick = async () => { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; showAppPush(); };
+  if ($("#webAllow")) $("#webAllow").onclick = async () => { await Notification.requestPermission(); showAppPush(); };
   if ($("#pushOn")) $("#pushOn").onclick = async () => {
     try {
       if ((await Notification.requestPermission()) !== "granted") return showAppPush();
@@ -5391,26 +5400,32 @@ async function showAppPush() {
       const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(st.public_key) });
       await authCall("/api/push/subscribe", { token, body: s.toJSON() });
       showAppPush();
-    } catch (e) { box.insertAdjacentHTML("beforeend", `<p class="rc-warn">앱 알림을 켜지 못했어요: ${esc(e.message)}</p>`); }
+    } catch (e) { box.insertAdjacentHTML("beforeend", `<p class="rc-warn">알림을 켜지 못했어요: ${esc(e.message)}</p>`); }
   };
   if ($("#pushOff")) $("#pushOff").onclick = async () => {
     try { await authCall("/api/push/unsubscribe", { token, body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); } catch (e) {}
     showAppPush();
   };
-  // 지금 보내 보기: 알림을 켠 기기로 보내고, 켠 기기가 없으면 같은 내용을 이 브라우저에 바로 띄움 (12/2 발표 시연용)
-  if ($("#pushTest")) $("#pushTest").onclick = async () => {
-    const msg = $("#pushMsg");
-    msg.textContent = "보내는 중이에요";
+  // 이 브라우저로 보내 보기: 서버에서 오늘 알림 내용만 받아 이 브라우저에 바로 띄움 (다른 기기로는 안 감)
+  if ($("#webTest")) $("#webTest").onclick = async () => {
+    const msg = $("#webMsg");
+    msg.textContent = "띄우는 중이에요";
     try {
-      const r = await authCall("/api/push/test", { token });
-      if (r.sent) { msg.textContent = `보냈어요 (기기 ${r.sent}대). 알림을 확인해 주세요`; return; }
       if (Notification.permission === "default") await Notification.requestPermission();
-      if (Notification.permission !== "granted") { msg.textContent = "알림이 막혀 있어요. 주소창 왼쪽 자물쇠에서 알림을 허용해 주세요"; return; }
-      const opt = { body: r.body, icon: "/static/img/icon-192.png", badge: "/static/img/badge-96.png", tag: r.tag, data: { url: r.url } };
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (reg) await reg.showNotification(r.title, opt); else new Notification(r.title, opt);
-      msg.textContent = "이 브라우저에 알림을 띄웠어요";
-    } catch (e) { msg.textContent = e.message; }
+      if (Notification.permission !== "granted") { msg.textContent = "알림이 막혀 있어요. 주소창 왼쪽 자물쇠 → 알림 → 허용으로 바꿔 주세요"; return showAppPush(); }
+      const r = await authCall("/api/push/test?to=web", { token });
+      const opt = { body: r.body, icon: "/static/img/icon-192.png", badge: "/static/img/badge-96.png", tag: `salpi-test-${Date.now()}`, data: { url: r.url } };
+      const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register("/sw.js"));
+      await navigator.serviceWorker.ready;
+      await reg.showNotification(r.title, opt);
+      msg.textContent = "띄웠어요. 화면 오른쪽 아래(Windows 알림)를 확인해 주세요";
+    } catch (e) { msg.textContent = `띄우지 못했어요: ${e.message}`; }
+  };
+  if ($("#appTest")) $("#appTest").onclick = async () => {
+    const msg = $("#appMsg");
+    msg.textContent = "보내는 중이에요";
+    try { const r = await authCall("/api/push/test?to=app", { token }); msg.textContent = `휴대폰 ${r.sent}대로 보냈어요. 휴대폰 알림을 확인해 주세요`; }
+    catch (e) { msg.textContent = e.message; }
   };
 }
 

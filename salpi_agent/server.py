@@ -1169,9 +1169,9 @@ def push_fcm_unsubscribe(body: FcmIn, authorization: str | None = Header(None)):
 
 
 @app.post("/api/push/test")
-def push_test(authorization: str | None = Header(None)):
-    """설정 '지금 보내 보기' — 이 계정의 기기 모두(웹 · 안드로이드 앱)에 지금 앱 알림."""
-    return _auth(lambda: app_push.test(_bearer(authorization), _price_outlook()))
+def push_test(to: str = "all", authorization: str | None = Header(None)):
+    """설정 '지금 보내 보기' — to=web: 알림 내용만(브라우저가 바로 띄움) · app: 휴대폰 앱만 · all: 켠 기기 모두."""
+    return _auth(lambda: app_push.test(_bearer(authorization), _price_outlook(), to if to in ("web", "app") else "all"))
 
 
 def _alert_stores():

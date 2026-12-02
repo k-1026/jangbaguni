@@ -2460,18 +2460,17 @@ a, button, input, select, summary, label, [role="button"] { touch-action: manipu
 .bp-chip.on { background: #D5EADB; color: #1F4304; font-weight: 700; }
 
 /* 폰 챗봇: 자주 묻는 질문을 카카오톡 챗봇 메뉴처럼 — 입력창 위 노란 패널에 큰 선택 버튼이 세로로 전부 보임 (누르면 바로 질문, 글자를 쓰는 중에는 패널을 숨김) */
-@media (max-width: 700px) {
-  .quick-menu { background: #FFF3CF; border-top: 1px solid #F3D78A; padding: 10px 12px 12px; }
-  /* '자주 묻는 질문': 가운데 정렬 + 위에 손잡이 막대 — 위아래로 끌어 펼치고 접음 (눌러도 토글) */
-  .quick-menu summary { display: block; list-style: none; text-align: center; padding: 0 4px 10px; font-size: 13px; font-weight: 800; color: #6B5200; touch-action: none; user-select: none; cursor: grab; }
-  .quick-menu summary::before { content: ""; display: block; width: 44px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: #D9B95C; }
-  .quick-menu:not([open]) { padding-bottom: 6px; } .quick-menu:not([open]) summary { padding-bottom: 0; }
-  /* 질문 버튼: 3칸 × 2줄 = 6칸 격자 (글자는 작게, 버튼 안에서 줄바꿈) */
-  .quick-menu .quick { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; animation: none; }
-  .quick button { width: 100%; min-height: 52px; text-align: center; font-size: 12.5px; line-height: 1.3; word-break: keep-all; font-weight: 700; padding: 8px 6px; border-radius: 10px; border: 0; background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20, 30, 22, .12); }
-  .quick button:active { background: var(--primary-container); }
-  .chat:has(#chatText:focus) .quick-menu { display: none; }
-}
+/* (12/2: 폰만 → 웹 · 앱 모두 같은 방식) */
+.quick-menu { background: #FFF3CF; border-top: 1px solid #F3D78A; padding: 10px 12px 12px; }
+/* '자주 묻는 질문': 가운데 정렬 + 위에 손잡이 막대 — 위아래로 끌어 펼치고 접음 (눌러도 토글) */
+.quick-menu summary { display: block; list-style: none; text-align: center; padding: 0 4px 10px; font-size: 13px; font-weight: 800; color: #6B5200; touch-action: none; user-select: none; cursor: grab; }
+.quick-menu summary::before { content: ""; display: block; width: 44px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: #D9B95C; }
+.quick-menu:not([open]) { padding-bottom: 6px; } .quick-menu:not([open]) summary { padding-bottom: 0; }
+/* 질문 버튼: 3칸 × 2줄 = 6칸 격자 (글자는 작게, 버튼 안에서 줄바꿈) */
+.quick-menu .quick { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; animation: none; }
+.quick button { width: 100%; min-height: 52px; text-align: center; font-size: 12.5px; line-height: 1.3; word-break: keep-all; font-weight: 700; padding: 8px 6px; border-radius: 10px; border: 0; background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20, 30, 22, .12); }
+.quick button:active { background: var(--primary-container); }
+.chat:has(#chatText:focus) .quick-menu { display: none; }
 
 /* 12/1 나의 가게 · 폰 정리 */
 @media (max-width: 700px) {
@@ -2741,12 +2740,10 @@ html[data-theme="dark"] .pay-box:has(.pay-intro) { background: var(--surface-var
 html[data-theme="dark"] .pay-refund { color: var(--muted); }
 html[data-theme="dark"] .mart-modal li.mart-min span, html[data-theme="dark"] .mart-modal li.mart-min b { color: #8BAEEE; }
 html[data-theme="dark"] .bp-chip.on { background: var(--primary-container); color: #B6EE8B; }
-@media (max-width: 700px) {
-  html[data-theme="dark"] .quick-menu { background: #4A4128; border-top: 1px solid var(--outline-variant); }
-  html[data-theme="dark"] .quick-menu summary { color: #EED78B; }
-  html[data-theme="dark"] .quick-menu summary::before { background: #5A4E2C; }
-  html[data-theme="dark"] .quick button { background: var(--surface); }
-}
+html[data-theme="dark"] .quick-menu { background: #4A4128; border-top: 1px solid var(--outline-variant); }
+html[data-theme="dark"] .quick-menu summary { color: #EED78B; }
+html[data-theme="dark"] .quick-menu summary::before { background: #5A4E2C; }
+html[data-theme="dark"] .quick button { background: var(--surface); }
 html[data-theme="dark"] #appMartHint { color: var(--muted); }
 html[data-theme="dark"] #appModal .box { background: var(--surface); }
 html[data-theme="dark"] #appModal .x { background: var(--primary-container); color: #B6EE8B; }

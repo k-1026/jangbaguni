@@ -2434,6 +2434,12 @@ body:has(#appNav) .login-page { min-height: calc(100dvh - 65px - 64px); }   /* �
 .mart-modal ul { list-style: none; margin: 0; padding: 0; display: block; }
 .mart-modal li { display: flex; justify-content: space-between; gap: 10px; padding: 11px 2px; border-top: 1px solid var(--outline-variant); font-size: 15px; }
 .mart-modal li.mart-min span, .mart-modal li.mart-min b { color: #1D5FD6; font-weight: 700; }
+/* 판매처별 가격 줄: 누르면 그 회사 온라인몰 (줄 전체가 눌림, 줄 높이는 그대로) */
+.mart-chain-link { display: flex; justify-content: space-between; gap: 10px; flex: 1; min-width: 0; color: inherit; text-decoration: none; border-radius: 6px; }
+.mart-chain-link b { display: inline-flex; align-items: center; gap: 4px; }
+.mart-chain-link .ext { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+.mart-chain-link:hover span { text-decoration: underline; }
+.mart-chain-link:hover .ext { opacity: 1; }
 
 /* 터치 반응: 버튼 · 링크를 한 번 눌러도 바로 눌리게(더블탭 확대 대기 없애기). 시세보드 슬라이더는 위아래 보이지 않는 여백(±32px)이 있어 분류 탭 · 넘기기 버튼 위를 덮어 터치를 가로채던 것을 막음 */
 a, button, input, select, summary, label, [role="button"] { touch-action: manipulation; }

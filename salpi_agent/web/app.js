@@ -795,7 +795,7 @@ function martModalKey(e) { if (e.key === "Escape") closeMartModal(); }
 function openMartPopup(x) {
   if (!x) return;
   closeMartModal();
-  const rows = x.chains.length > 1 ? `<h4>판매처별 가격</h4><ul>${x.chains.map((c) => `<li${c.price === x.low ? ' class="mart-min"' : ""}><span>${esc(c.chain)}</span><b>${won(c.price)}</b></li>`).join("")}</ul>` : "";
+  const rows = x.chains.length > 1 ? `<h4>판매처별 가격</h4>${martChainList(x)}` : "";
   const m = document.createElement("div");
   m.className = "mart-modal";
   m.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${esc(x.name)} 대형마트 판매가"><button type="button" class="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -3492,6 +3492,12 @@ function martName(name) {
   return `<span class="mart-name">${esc(base)}</span>${spec ? `<small class="mart-spec">${esc(spec)}</small>` : ""}`;
 }
 
+// 판매처별 가격 목록: 줄마다 그 회사 온라인몰 검색으로 가는 링크 (몰이 없는 회사는 글자만)
+const martChainList = (x) => `<ul>${x.chains.map((c) => {
+  const body = `<span>${esc(c.chain)}</span><b>${won(c.price)}${c.url ? EXT_ICON : ""}</b>`;
+  return `<li${c.price === x.low ? ' class="mart-min"' : ""}>${c.url ? `<a class="mart-chain-link" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer" title="${esc(c.chain)} 온라인몰에서 보기">${body}</a>` : body}</li>`;
+}).join("")}</ul>`;
+
 function martCard(x) {
   const one = x.chains.length === 1;   // 한 회사에서만 조사된 재료는 비교 없이
   return `<article class="mart-item${one ? "" : " has-cmp"}">
@@ -3499,7 +3505,7 @@ function martCard(x) {
     <p class="mart-low"><b>${won(x.low)}</b></p>
     ${martShop(x.shop)}
     ${one ? `<div class="mart-chains" aria-hidden="true"></div>` : `<details class="mart-chains"><summary>판매처별 가격</summary>
-      <ul>${x.chains.map((c) => `<li${c.price === x.low ? ' class="mart-min"' : ""}><span>${esc(c.chain)}</span><b>${won(c.price)}</b></li>`).join("")}</ul>
+      ${martChainList(x)}
     </details>`}
   </article>`;
 }
@@ -3545,12 +3551,6 @@ async function loadMart() {
 document.addEventListener("click", (e) => {
   if (e.target.closest("#martQClear")) { martQ = ""; martPage = 1; renderMart(); }
 });
-$("#martFilter").onclick = (e) => {
-  const b = e.target.closest("[data-cat]");
-  if (b) { martCat = b.dataset.cat; martPage = 1; renderMart(); }
-};
-// 회사별 가격은 한 번에 하나만 펼침 (다른 카드를 펼치면 앞에 펼친 것은 접힘 — 겹쳐서 가려지지 않게)
-$("#martGrid").addEventListener("toggle", (e) => {
 // 위 검색창에서 대형마트 품목을 고르면: 대형마트 판매가 칸의 그 카드까지 펼쳐서 내려가고 잠깐 테두리로 표시
 async function goMartItem(name) {
   await ensureMart();
@@ -3565,6 +3565,12 @@ async function goMartItem(name) {
   card.classList.add("mart-flash");
   setTimeout(() => card.classList.remove("mart-flash"), 2400);
 }
+$("#martFilter").onclick = (e) => {
+  const b = e.target.closest("[data-cat]");
+  if (b) { martCat = b.dataset.cat; martPage = 1; renderMart(); }
+};
+// 회사별 가격은 한 번에 하나만 펼침 (다른 카드를 펼치면 앞에 펼친 것은 접힘 — 겹쳐서 가려지지 않게)
+$("#martGrid").addEventListener("toggle", (e) => {
   if (!e.target.open) return;
   $("#martGrid").querySelectorAll(".mart-chains[open]").forEach((d) => { if (d !== e.target) d.open = false; });
 }, true);

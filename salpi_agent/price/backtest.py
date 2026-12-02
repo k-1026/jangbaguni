@@ -9,8 +9,8 @@
   수산물 · 육류: data/raw/1112_2020-2025_농수축산물_일자별_도소매가격.csv.xz (KAMIS 대구, 육류는 2022-04까지만 있음)
 - 공휴일 · 대구 행사 · 협신식품 경락가는 과거 자료가 없어 채점에서 뺌 (모든 공식에 똑같이 빠짐)
 - 채점표 (plan/forecast/1112_forecast_validation_agent.md 2절)
-  방향 적중: 오를(+2% 이상) · 비슷 · 내릴(−2% 이하) 이 실제와 같은 비율
-  정반대: 오른다고 했는데 내렸거나 그 반대 (사장님께 가장 손해)
+  방향 정답률: 오를(+2% 이상) · 비슷 · 내릴(−2% 이하) 이 실제와 같은 비율
+  오답률(정반대): 오른다고 했는데 내렸거나 그 반대 (사장님께 가장 손해)
   평균 오차: |예측 변화율 − 실제 변화율| 평균 (%p). "그대로"(변화 0%)라고 했을 때보다 작아야 의미 있음
 """
 import csv
@@ -100,7 +100,7 @@ def score(cases):
     n = len(cases) or 1
     hit = sum(cls(p) == cls(a) for p, a in cases)
     opp = sum(cls(p) * cls(a) == -1 for p, a in cases)
-    return (f"{len(cases):>6}건 · 방향 적중 {hit / n * 100:5.1f}% · 정반대 {opp / n * 100:5.1f}% · "
+    return (f"{len(cases):>6}건 · 방향 정답률 {hit / n * 100:5.1f}% · 오답률(정반대) {opp / n * 100:5.1f}% · "
             f"평균 오차 {statistics.mean(abs(p - a) for p, a in cases):5.2f}%p "
             f"(그대로라 했을 때 {statistics.mean(abs(a) for _, a in cases):5.2f}%p)")
 

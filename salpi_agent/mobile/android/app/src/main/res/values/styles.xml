@@ -9,6 +9,7 @@
         <item name="colorAccent">@color/colorAccent</item>
     </style>
 
+    <!-- DayNight: 폰이 다크 모드인지 웹 화면이 알 수 있게 (마이페이지 › 화면 모드 › 시스템 설정). 12/1 Light 로 고정했다가 되돌림 — 로그인 때 까만 화면은 카카오톡 화면이라 테마와 상관없었음 -->
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
@@ -17,6 +18,7 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <item name="android:background">@drawable/splash_image</item>
+        <item name="windowSplashScreenBackground">#DDE3D6</item>   <!-- 스플래시 사진 바탕색과 같게 (안드로이드 12+ 시스템 스플래시가 흰색으로 번짝이지 않게) -->
     </style>
 </resources>

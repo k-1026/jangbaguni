@@ -201,8 +201,8 @@ def extra_series(item_name, days=35):
     return retail_extra_series(item_name, days)
 
 
-def _with_context(series, rain=True, days=40):
-    """날짜마다 그날 비 · 공휴일 · 대구 행사를 붙임 (야채 대시보드와 같은 칸)."""
+def _with_context(series, rain=True, days=40, holiday=True):
+    """날짜마다 그날 비 · 공휴일 · 대구 행사를 붙임 (야채 대시보드와 같은 칸). holiday=False 면 공휴일 칸은 비움 (명절 영향이 없는 품목)."""
     if not series:
         return series
     start, end = date.fromisoformat(series[0]["date"]), kst_today()
@@ -218,7 +218,7 @@ def _with_context(series, rain=True, days=40):
         return [e["title"] for e in events if (e["start"] or "") <= k <= (e["end"] or "")]
 
     return [{**p, "rain_mm": weather.get(p["date"], {}).get("rain_mm") if rain else None,
-             "holiday": hols.get(p["date"]), "events": active(p["date"])} for p in series]
+             "holiday": hols.get(p["date"]) if holiday else None, "events": active(p["date"])} for p in series]
 
 
 def _grade_table(item_name):
@@ -285,7 +285,8 @@ def extra_trend(item_name):
         "week_change_pct": week_pct, "direction": _direction(week_pct),
         "month_change_pct": month_pct, "month_from": series[0]["date"] if series else None,
         # 약 4주 + 그날 비(수산물만) · 공휴일 · 행사 (대시보드 그래프 · 재료 페이지 시세판에 씀)
-        "history": _with_context(series, rain=cfg["group"] == "수산물"),
+        # 공휴일 점선은 명절 영향이 있는 품목만 (닭고기 · 수입 돼지고기 · 고등어 등은 영향 0이라 그래프에 점선이 있으면 헷갈림, 12/2)
+        "history": _with_context(series, rain=cfg["group"] == "수산물", holiday=item_name in HOLIDAY_DEMAND),
         "forecast": extra_forecast(item_name, series),
         "grade_table": _grade_table(item_name) if item_name in EKAPE_LINKS else None,   # 재료 페이지 참고 표
         "foodspring_url": foodspring_url(item_name),
@@ -325,11 +326,11 @@ def weather_summary(days=7):
 
 # 과거 자료로 채점해 정한 계수 (salpi_agent/price/backtest.py 로 다시 잴 수 있음, 2026-11-12)
 #   - '최근 2주 흐름'(오르면 더 오른다)은 뺌: 농산물 2021~2026 채점에서 정반대로 맞힌 비율 40%, '그대로'라고 한 것보다 오차가 큼
-#   - 대신 '평균과의 차이'(평소보다 비싸면 내려오고 싸면 올라옴): 고를 때 안 쓴 2025~26 에서 정반대 41.5% → 26.1%
+#   - 대신 '평균과의 차이'(평소보다 비싸면 내려오고 싸면 올라옴): 고를 때 안 쓴 2025~26 에서 오답률(정반대) 41.5% → 26.1%
 FORMULA_VERSION = "2026-11-12"   # 예측 공식 버전: 계수를 바꾸면 날짜를 바꿈 → forecast_log 에서 버전별로 따로 채점
 VEG_REVERSION = (0.3, 15)     # 농산물: 4주 평균과의 차이 × −0.3, 최대 ±15%
 VEG_VOLUME = (-0.1, 6)        # 농산물: 반입량 변화율 × −0.1, 최대 ±6% (예전 −0.25 는 채점에서 더 나빴음)
-FRUIT_REVERSION = (0.2, 15)   # 과일: 4주 평균과의 차이 × −0.2 (2025~26 정반대 27.7% → 20.1%)
+FRUIT_REVERSION = (0.2, 15)   # 과일: 4주 평균과의 차이 × −0.2 (2025~26 오답률(정반대) 27.7% → 20.1%)
 FRUIT_VOLUME = (-0.05, 6)     # 과일: 반입량 × −0.05. 대구 날씨는 과일 채점에서 더 나빠져 안 씀
 EXTRA_REVERSION = (0.2, 4)    # 수산물 · 육류: 한 달 평균과의 차이 × −0.2, 최대 ±4% (값이 잘 안 움직여 약하게)
 
@@ -385,6 +386,16 @@ def weather_effect(item_name, rain_total_mm, freezing_days, hot_days):
         effect += 2
         notes.append(f"33도 이상 {hot_days}일")
     return effect, notes
+
+
+def upcoming_holidays(base_date):
+    """기준일 다음 날부터 7일 사이 공휴일 [{date: 'YYYY-MM-DD', name}] — 그래프 예측 구간에 점선으로 그릴 용도."""
+    base = date.fromisoformat(base_date)
+    try:
+        return [{"date": f"{h['date'][:4]}-{h['date'][4:6]}-{h['date'][6:]}", "name": h["name"]}
+                for h in holidays_between(base + timedelta(1), base + timedelta(7))]
+    except Exception:   # 참고 정보라 못 받아도 예측은 그대로 보여 줌
+        return []
 
 
 def forecast_item(item_name):
@@ -447,7 +458,7 @@ def forecast_item(item_name):
                                     round(last["kg_price"] * (1 + (total + spread) / 100))] if last else None,
         "direction": direction, "suggestion": tip,
         "confidence": "보통" if enough and spread < 8 else "낮음",
-        "factors": factors,
+        "factors": factors, "holidays": upcoming_holidays(last["date"]) if last else [],
         "method": "규칙 기반 추정(4주 평균과의 차이 · 반입량 · 날씨 · 공휴일 · 행사, 계수는 2021~2026 채점으로 정함)."
                   " 주산지 날씨와 수입량은 아직 반영하지 않음",
         "version": FORMULA_VERSION,
@@ -467,6 +478,8 @@ def _with_ai(out, item_name, series):
         return out
     if not ai:
         return out
+    if ai.get("target") == "week" and ai.get("week_avg"):
+        return _with_week_ai(out, ai)
     total, (lo, hi), base = ai["expected_change_pct"], ai["range_pct"], out["base_kg_price"]
     if total >= 2:
         direction, tip = "오를 가능성이 있어요", "필요한 양은 미리 사 두는 편이 나아요"
@@ -479,8 +492,36 @@ def _with_ai(out, item_name, series):
             "expected_kg_price_range": [round(base * (1 + lo / 100)), round(base * (1 + hi / 100))],
             "direction": direction, "suggestion": tip, "factors": ai["factors"], "version": ai["version"],
             "confidence": "보통" if hi - lo < 20 else "낮음",
-            "method": f"AI 학습 모델(부스팅, 매일 새벽 다시 학습). 최근 1년 시험: 정반대 {m.get('opposite_pct')}% · "
-                      f"평균 오차 {m.get('mae_pp')}%p · 범위 적중 {m.get('range_hit_pct')}%",
+            "method": f"AI 학습 모델(부스팅, 매일 새벽 다시 학습). 최근 1년 시험: 오답률(정반대) {m.get('opposite_pct')}% · "
+                      f"평균 오차 {m.get('mae_pp')}%p · 범위 적중률 {m.get('range_hit_pct')}%",
+            "model": {"version": ai["version"], "metrics": m}}
+
+
+def _with_week_ai(out, ai):
+    """주 평균 모델(11/25~): 다음 주 평균값을 맞히고, 4% 넘게 움직일 때만 "오를 · 내릴" 이라고 말함.
+    - week_change_pct · range_pct: 다음 주 평균 ÷ 이번 주 평균 − 1 (방향 · 채점 기준)
+    - expected_change_pct · expected_kg_price_range: 오늘 값(base_kg_price) 대비 → 화면 '○원 안팎' · 원가 · 알림이 그대로 씀"""
+    w, (lo, hi), wk, base = ai["expected_change_pct"], ai["range_pct"], ai["week_avg"], out["base_kg_price"]
+    sure = ai.get("confident_pct") or 4.0
+    nxt = wk * (1 + w / 100)
+    if w >= sure:
+        code, direction, tip = "up", "다음 주 평균이 오를 가능성이 커요", "필요한 양은 이번 주에 미리 사 두는 편이 나아요"
+    elif w <= -sure:
+        code, direction, tip = "down", "다음 주 평균이 내릴 가능성이 커요", "급하지 않으면 다음 주에 사는 편이 나아요"
+    else:
+        # 작은 변화도 방향은 말함 (11/30: 방향 정답률은 모든 예측을 오를 / 내릴로 채점). 'unsure' 는 화면 색 · 조언만 차분하게
+        lean = "조금 오를" if w > 0 else "조금 내릴" if w < 0 else "비슷할"
+        code, direction, tip = "unsure", f"다음 주 평균이 {lean} 것 같아요 (큰 변화는 아니에요)", "평소대로 사면 돼요"
+    m = ai.get("metrics") or {}
+    return {**out, "horizon": "다음 주 평균 (내일 ~ 7일)",
+            "expected_change_pct": round((nxt / base - 1) * 100, 1) if base else w,
+            "week_change_pct": w, "base_week_avg": round(wk), "range_pct": [lo, hi],
+            "expected_kg_price_range": [round(wk * (1 + lo / 100)), round(wk * (1 + hi / 100))],
+            "direction": direction, "direction_code": code, "suggestion": tip, "factors": ai["factors"], "version": ai["version"],
+            "confidence": "보통" if code != "unsure" else "낮음",
+            "method": f"AI 학습 모델(부스팅, 매일 새벽 다시 학습)이 다음 주 평균값을 예측. 최근 1년 시험: "
+                      f"말한 방향 정답률 {m.get('stated_hit_pct')}% (예측의 {m.get('stated_share_pct')}%에서 방향을 말함) · "
+                      f"오답률(정반대) {m.get('opposite_pct')}% · 평균 오차 {m.get('mae_pp')}%p",
             "model": {"version": ai["version"], "metrics": m}}
 
 
@@ -546,7 +587,7 @@ def extra_forecast(item_name, series=None):
                                  round(last["price"] * (1 + (total + spread) / 100))],
         "direction": direction, "suggestion": tip,
         "confidence": "낮음" if len(series) < 10 or spread >= 8 else "보통",
-        "factors": factors,
+        "factors": factors, "holidays": upcoming_holidays(last["date"]) if item_name in HOLIDAY_DEMAND else [],   # 예측 구간 점선도 같게
         "method": "규칙 기반 추정(한 달 평균과의 차이 · 명절 · 행사). 평균과의 차이 계수는 2020~2026 채점으로 정함."
                   " 명절 · 행사 계수는 아직 채점 전. 경락가 이유는 채점에서 더 나빠져 넣지 않음",
     }
@@ -587,24 +628,31 @@ def item_detail(item_name, days=28):
 # 지금 사면 이득인 재료
 # ---------------------------------------------------------------
 
-def buy_now_recommendations():
+def buy_now_recommendations(rows=None):
     """지금 사기 / 지금 싸요 / 기다리기 로 나눔.
     - 다음 7일 오를 가능성 → 지금 사기
     - 1주 새 5% 넘게 내렸고 더 내릴 신호가 없으면 → 지금 싸요
     - 다음 7일 내릴 가능성 → 기다리기"""
     buy, cheap, wait, normal = [], [], [], []
+    ready = {r["item"]: r for r in (rows or []) if r.get("forecast")}   # 첫 화면 보관값이 있으면 다시 계산하지 않음 (챗봇 속도)
     for name in ITEMS:
-        f = forecast_item(name)
-        t = item_trend(name)["wholesale"]
+        if name in ready:
+            r0 = ready[name]
+            f = r0["forecast"]
+            t = {"kg_price": r0.get("wholesale_kg"), "week_change_pct": r0.get("wholesale_change_pct")}
+        else:
+            f = forecast_item(name)
+            t = item_trend(name)["wholesale"]
         row = {"item": name, "kg_price": t["kg_price"], "week_change_pct": t["week_change_pct"],
                "next_week": f.get("direction"), "expected_change_pct": f.get("expected_change_pct"),
                "range_pct": f.get("range_pct"), "confidence": f.get("confidence"),
                "main_reason": max(f.get("factors", []), key=lambda x: abs(x["effect_pct"]), default={}).get("detail"),
                "foodspring_url": foodspring_url(name)}
         exp = f.get("expected_change_pct") or 0
-        if exp >= 2:
+        code = f.get("direction_code") or ("up" if exp >= 2 else "down" if exp <= -2 else "flat")   # 주 평균 모델은 4% 기준
+        if code == "up":
             buy.append(row)
-        elif exp <= -2:
+        elif code == "down":
             wait.append(row)
         elif (t["week_change_pct"] or 0) <= -5:
             cheap.append(row)

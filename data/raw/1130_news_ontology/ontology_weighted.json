@@ -1,0 +1,2535 @@
+{
+ "_설명": "품목 관계도 (11/30). stations = 주산지 기상청 ASOS 지점(철마다 산지가 바뀌면 여러 곳), subs = 대체 · 함께 움직이는 품목, query = 구글 뉴스 검색어(동음이의어 피함). 수입 품목은 산지 날씨 없음 | weights (11/30 ontology_weights.py): perm_pp = 섞으면 예측 오차가 커지는 정도(%p), effect_pp = 평소 → 많음(상위 10%)일 때 예측 변화(%p), stable = 시험 1년 앞뒤 반년 방향 같음",
+ "stations": {
+  "100": "대관령",
+  "105": "강릉",
+  "136": "안동",
+  "137": "상주",
+  "143": "대구",
+  "155": "창원",
+  "156": "광주",
+  "165": "목포",
+  "175": "진도",
+  "184": "제주",
+  "189": "서귀포",
+  "192": "진주",
+  "232": "천안",
+  "236": "부여",
+  "253": "김해",
+  "261": "해남",
+  "262": "고흥",
+  "272": "영주",
+  "281": "영천",
+  "284": "거창",
+  "288": "밀양",
+  "138": "포항"
+ },
+ "items": {
+  "배추": {
+   "stations": [
+    "100",
+    "261"
+   ],
+   "subs": [
+    "양배추",
+    "무"
+   ],
+   "query": "배추",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "해남(261)",
+     "factor": "28일 비",
+     "perm_pp": 0.283,
+     "effect_pp": 0.15,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "배추",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.056,
+     "effect_pp": 0.32,
+     "stable": false
+    },
+    {
+     "group": "대체 품목",
+     "source": "양배추",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.039,
+     "effect_pp": 1.38,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "배추",
+     "factor": "기사 급증",
+     "perm_pp": 0.038,
+     "effect_pp": 0.27,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "해남(261)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.033,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "대체 품목",
+     "source": "무",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.026,
+     "effect_pp": -0.52,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대관령(100)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "해남(261)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.006,
+     "effect_pp": 0.37,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "배추",
+     "factor": "7일 논조",
+     "perm_pp": -0.03,
+     "effect_pp": -0.06,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "해남(261)",
+     "factor": "7일 비",
+     "perm_pp": -0.078,
+     "effect_pp": -0.84,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대관령(100)",
+     "factor": "7일 비",
+     "perm_pp": -0.097,
+     "effect_pp": -0.07,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대관령(100)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.138,
+     "effect_pp": 1.89,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대관령(100)",
+     "factor": "28일 비",
+     "perm_pp": -0.229,
+     "effect_pp": -2.37,
+     "stable": false
+    }
+   ]
+  },
+  "무": {
+   "stations": [
+    "100",
+    "184"
+   ],
+   "subs": [
+    "배추"
+   ],
+   "query": "무값 OR 월동무 OR 가을무 OR 고랭지무",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "7일 비",
+     "perm_pp": 0.04,
+     "effect_pp": -0.79,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "무",
+     "factor": "기사 급증",
+     "perm_pp": 0.033,
+     "effect_pp": 1.05,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대관령(100)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.005,
+     "effect_pp": 0.23,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대관령(100)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.011,
+     "effect_pp": 0.46,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "무",
+     "factor": "7일 논조",
+     "perm_pp": -0.016,
+     "effect_pp": -0.06,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "무",
+     "factor": "7일 기사 수",
+     "perm_pp": -0.025,
+     "effect_pp": 0.45,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대관령(100)",
+     "factor": "7일 비",
+     "perm_pp": -0.035,
+     "effect_pp": -0.86,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대관령(100)",
+     "factor": "28일 비",
+     "perm_pp": -0.049,
+     "effect_pp": -0.67,
+     "stable": false
+    },
+    {
+     "group": "대체 품목",
+     "source": "배추",
+     "factor": "7일 값 변화",
+     "perm_pp": -0.128,
+     "effect_pp": 1.19,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "28일 비",
+     "perm_pp": -0.184,
+     "effect_pp": 0.55,
+     "stable": false
+    }
+   ]
+  },
+  "양배추": {
+   "stations": [
+    "100",
+    "184"
+   ],
+   "subs": [
+    "배추"
+   ],
+   "query": "양배추",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "대관령(100)",
+     "factor": "7일 비",
+     "perm_pp": 0.207,
+     "effect_pp": -0.88,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "7일 비",
+     "perm_pp": 0.176,
+     "effect_pp": -1.17,
+     "stable": true
+    },
+    {
+     "group": "대체 품목",
+     "source": "배추",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.084,
+     "effect_pp": 1.45,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "양배추",
+     "factor": "기사 급증",
+     "perm_pp": 0.029,
+     "effect_pp": 0.17,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "양배추",
+     "factor": "7일 논조",
+     "perm_pp": 0.012,
+     "effect_pp": -0.15,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대관령(100)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대관령(100)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.008,
+     "effect_pp": 0.49,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.019,
+     "effect_pp": 0.49,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "양배추",
+     "factor": "7일 기사 수",
+     "perm_pp": -0.024,
+     "effect_pp": 0.18,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대관령(100)",
+     "factor": "28일 비",
+     "perm_pp": -0.041,
+     "effect_pp": -0.98,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "28일 비",
+     "perm_pp": -0.166,
+     "effect_pp": 0.47,
+     "stable": false
+    }
+   ]
+  },
+  "양파": {
+   "stations": [
+    "165",
+    "288"
+   ],
+   "subs": [
+    "대파"
+   ],
+   "query": "양파",
+   "weights": [
+    {
+     "group": "대체 품목",
+     "source": "대파",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.1,
+     "effect_pp": 1.96,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "양파",
+     "factor": "7일 논조",
+     "perm_pp": 0.073,
+     "effect_pp": -0.52,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "목포(165)",
+     "factor": "28일 비",
+     "perm_pp": 0.022,
+     "effect_pp": -0.78,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "양파",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.018,
+     "effect_pp": 0.13,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "양파",
+     "factor": "기사 급증",
+     "perm_pp": 0.014,
+     "effect_pp": 0.09,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "목포(165)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.013,
+     "effect_pp": -0.33,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.012,
+     "effect_pp": 0.42,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.009,
+     "effect_pp": 0.17,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "목포(165)",
+     "factor": "7일 비",
+     "perm_pp": -0.01,
+     "effect_pp": 0.08,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "목포(165)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.01,
+     "effect_pp": 0.05,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "28일 비",
+     "perm_pp": -0.051,
+     "effect_pp": 0.72,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 비",
+     "perm_pp": -0.155,
+     "effect_pp": -1.85,
+     "stable": false
+    }
+   ]
+  },
+  "대파": {
+   "stations": [
+    "175",
+    "156"
+   ],
+   "subs": [
+    "양파"
+   ],
+   "query": "대파",
+   "weights": [
+    {
+     "group": "대체 품목",
+     "source": "양파",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.113,
+     "effect_pp": 0.84,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "광주(156)",
+     "factor": "28일 비",
+     "perm_pp": 0.09,
+     "effect_pp": -0.17,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "광주(156)",
+     "factor": "7일 비",
+     "perm_pp": 0.041,
+     "effect_pp": -1.43,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "광주(156)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.013,
+     "effect_pp": 0.1,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "광주(156)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.005,
+     "effect_pp": 0.53,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "대파",
+     "factor": "7일 기사 수",
+     "perm_pp": -0.012,
+     "effect_pp": 0.37,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "대파",
+     "factor": "기사 급증",
+     "perm_pp": -0.022,
+     "effect_pp": 0.22,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "대파",
+     "factor": "7일 논조",
+     "perm_pp": -0.078,
+     "effect_pp": -0.02,
+     "stable": false
+    }
+   ]
+  },
+  "감자": {
+   "stations": [
+    "105",
+    "288"
+   ],
+   "subs": [
+    "당근"
+   ],
+   "query": "감자",
+   "weights": [
+    {
+     "group": "대체 품목",
+     "source": "당근",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.072,
+     "effect_pp": 1.2,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "강릉(105)",
+     "factor": "7일 비",
+     "perm_pp": 0.05,
+     "effect_pp": 0.26,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "감자",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.037,
+     "effect_pp": -0.17,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "28일 비",
+     "perm_pp": 0.026,
+     "effect_pp": 0.68,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "강릉(105)",
+     "factor": "28일 비",
+     "perm_pp": 0.02,
+     "effect_pp": -1.53,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.015,
+     "effect_pp": 0.08,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "강릉(105)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.014,
+     "effect_pp": 0.09,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "감자",
+     "factor": "7일 논조",
+     "perm_pp": 0.007,
+     "effect_pp": -0.2,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "강릉(105)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.001,
+     "effect_pp": -0.08,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.004,
+     "effect_pp": 0.57,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "감자",
+     "factor": "기사 급증",
+     "perm_pp": -0.008,
+     "effect_pp": 0.3,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 비",
+     "perm_pp": -0.041,
+     "effect_pp": -1.2,
+     "stable": false
+    }
+   ]
+  },
+  "당근": {
+   "stations": [
+    "184"
+   ],
+   "subs": [
+    "감자"
+   ],
+   "query": "당근",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "7일 비",
+     "perm_pp": 0.07,
+     "effect_pp": 1.53,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "당근",
+     "factor": "7일 논조",
+     "perm_pp": 0.032,
+     "effect_pp": 0.05,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.002,
+     "effect_pp": -0.13,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "28일 비",
+     "perm_pp": -0.021,
+     "effect_pp": -0.76,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "당근",
+     "factor": "7일 기사 수",
+     "perm_pp": -0.043,
+     "effect_pp": 0.06,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "당근",
+     "factor": "기사 급증",
+     "perm_pp": -0.062,
+     "effect_pp": 0.44,
+     "stable": false
+    },
+    {
+     "group": "대체 품목",
+     "source": "감자",
+     "factor": "7일 값 변화",
+     "perm_pp": -0.068,
+     "effect_pp": 0.48,
+     "stable": false
+    }
+   ]
+  },
+  "애호박": {
+   "stations": [
+    "192"
+   ],
+   "subs": [
+    "오이",
+    "가지"
+   ],
+   "query": "애호박",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "7일 비",
+     "perm_pp": 0.575,
+     "effect_pp": 3.82,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "28일 비",
+     "perm_pp": 0.282,
+     "effect_pp": -2.14,
+     "stable": true
+    },
+    {
+     "group": "대체 품목",
+     "source": "오이",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.25,
+     "effect_pp": 2.59,
+     "stable": true
+    },
+    {
+     "group": "대체 품목",
+     "source": "가지",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.145,
+     "effect_pp": -0.95,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "애호박",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.034,
+     "effect_pp": -0.21,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.021,
+     "effect_pp": 0.66,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.003,
+     "effect_pp": 0.28,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "애호박",
+     "factor": "기사 급증",
+     "perm_pp": -0.008,
+     "effect_pp": 0.21,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "애호박",
+     "factor": "7일 논조",
+     "perm_pp": -0.107,
+     "effect_pp": -0.14,
+     "stable": false
+    }
+   ]
+  },
+  "오이": {
+   "stations": [
+    "232",
+    "137"
+   ],
+   "subs": [
+    "애호박"
+   ],
+   "query": "오이",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "천안(232)",
+     "factor": "7일 비",
+     "perm_pp": 0.65,
+     "effect_pp": 4.84,
+     "stable": true
+    },
+    {
+     "group": "대체 품목",
+     "source": "애호박",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.23,
+     "effect_pp": 3.7,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "상주(137)",
+     "factor": "7일 비",
+     "perm_pp": 0.194,
+     "effect_pp": 2.38,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "오이",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.045,
+     "effect_pp": -0.18,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "오이",
+     "factor": "기사 급증",
+     "perm_pp": 0.022,
+     "effect_pp": 0.46,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "상주(137)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.021,
+     "effect_pp": 0.42,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "상주(137)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.005,
+     "effect_pp": 0.14,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "천안(232)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.004,
+     "effect_pp": -0.38,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "천안(232)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.023,
+     "effect_pp": 0.92,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "오이",
+     "factor": "7일 논조",
+     "perm_pp": -0.023,
+     "effect_pp": -0.17,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "상주(137)",
+     "factor": "28일 비",
+     "perm_pp": -0.161,
+     "effect_pp": 0.23,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "천안(232)",
+     "factor": "28일 비",
+     "perm_pp": -0.281,
+     "effect_pp": -1.53,
+     "stable": false
+    }
+   ]
+  },
+  "청양고추": {
+   "stations": [
+    "288",
+    "192"
+   ],
+   "subs": [
+    "가지"
+   ],
+   "query": "청양고추 OR 풋고추",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.09,
+     "effect_pp": 1.88,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "28일 비",
+     "perm_pp": 0.082,
+     "effect_pp": 0.13,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.032,
+     "effect_pp": 0.09,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "청양고추",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.011,
+     "effect_pp": -0.13,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.008,
+     "effect_pp": -1.05,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 비",
+     "perm_pp": -0.014,
+     "effect_pp": -0.85,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "7일 비",
+     "perm_pp": -0.022,
+     "effect_pp": -1.07,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "청양고추",
+     "factor": "기사 급증",
+     "perm_pp": -0.029,
+     "effect_pp": 0.46,
+     "stable": false
+    },
+    {
+     "group": "대체 품목",
+     "source": "가지",
+     "factor": "7일 값 변화",
+     "perm_pp": -0.04,
+     "effect_pp": 2.11,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.042,
+     "effect_pp": 0.54,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "청양고추",
+     "factor": "7일 논조",
+     "perm_pp": -0.066,
+     "effect_pp": -0.16,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "28일 비",
+     "perm_pp": -0.184,
+     "effect_pp": -1.39,
+     "stable": false
+    }
+   ]
+  },
+  "깻잎": {
+   "stations": [
+    "288"
+   ],
+   "subs": [
+    "상추"
+   ],
+   "query": "깻잎",
+   "weights": [
+    {
+     "group": "대체 품목",
+     "source": "상추",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.88,
+     "effect_pp": 3.33,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 비",
+     "perm_pp": 0.074,
+     "effect_pp": 3.04,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "28일 비",
+     "perm_pp": 0.051,
+     "effect_pp": -1.99,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "깻잎",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.026,
+     "effect_pp": -0.22,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "깻잎",
+     "factor": "7일 논조",
+     "perm_pp": 0.008,
+     "effect_pp": -0.23,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.006,
+     "effect_pp": 1.05,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.48,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "깻잎",
+     "factor": "기사 급증",
+     "perm_pp": -0.006,
+     "effect_pp": -0.15,
+     "stable": false
+    }
+   ]
+  },
+  "상추": {
+   "stations": [
+    "232"
+   ],
+   "subs": [
+    "깻잎",
+    "시금치"
+   ],
+   "query": "상추",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "천안(232)",
+     "factor": "7일 비",
+     "perm_pp": 0.67,
+     "effect_pp": 5.27,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "천안(232)",
+     "factor": "28일 비",
+     "perm_pp": 0.094,
+     "effect_pp": -2.04,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "상추",
+     "factor": "7일 논조",
+     "perm_pp": 0.061,
+     "effect_pp": -0.39,
+     "stable": true
+    },
+    {
+     "group": "대체 품목",
+     "source": "깻잎",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.029,
+     "effect_pp": 2.37,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "상추",
+     "factor": "기사 급증",
+     "perm_pp": 0.013,
+     "effect_pp": 0.06,
+     "stable": true
+    },
+    {
+     "group": "대체 품목",
+     "source": "시금치",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.009,
+     "effect_pp": -1.13,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "천안(232)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.003,
+     "effect_pp": 0.39,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "천안(232)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.018,
+     "effect_pp": -1.38,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "상추",
+     "factor": "7일 기사 수",
+     "perm_pp": -0.02,
+     "effect_pp": -0.36,
+     "stable": false
+    }
+   ]
+  },
+  "시금치": {
+   "stations": [
+    "138",
+    "261"
+   ],
+   "subs": [
+    "상추"
+   ],
+   "query": "시금치",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "해남(261)",
+     "factor": "28일 비",
+     "perm_pp": 0.228,
+     "effect_pp": 0.22,
+     "stable": false
+    },
+    {
+     "group": "대체 품목",
+     "source": "상추",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.206,
+     "effect_pp": 2.16,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "포항(138)",
+     "factor": "7일 비",
+     "perm_pp": 0.1,
+     "effect_pp": -0.22,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "시금치",
+     "factor": "7일 논조",
+     "perm_pp": 0.049,
+     "effect_pp": -0.23,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "시금치",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.032,
+     "effect_pp": -0.38,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "해남(261)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.019,
+     "effect_pp": -0.25,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "포항(138)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.03,
+     "effect_pp": 0.43,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "시금치",
+     "factor": "기사 급증",
+     "perm_pp": -0.03,
+     "effect_pp": 0.71,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "포항(138)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.045,
+     "effect_pp": 0.3,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "해남(261)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.052,
+     "effect_pp": 1.4,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "해남(261)",
+     "factor": "7일 비",
+     "perm_pp": -0.125,
+     "effect_pp": -0.91,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "포항(138)",
+     "factor": "28일 비",
+     "perm_pp": -0.173,
+     "effect_pp": -2.15,
+     "stable": false
+    }
+   ]
+  },
+  "토마토": {
+   "stations": [
+    "236",
+    "253"
+   ],
+   "subs": [
+    "오이"
+   ],
+   "query": "토마토",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "부여(236)",
+     "factor": "28일 비",
+     "perm_pp": 0.232,
+     "effect_pp": -0.54,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "김해(253)",
+     "factor": "7일 비",
+     "perm_pp": 0.059,
+     "effect_pp": -0.68,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "김해(253)",
+     "factor": "28일 비",
+     "perm_pp": 0.042,
+     "effect_pp": 0.98,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "토마토",
+     "factor": "기사 급증",
+     "perm_pp": 0.016,
+     "effect_pp": 0.39,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "김해(253)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.011,
+     "effect_pp": 0.4,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "부여(236)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.008,
+     "effect_pp": 0.56,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "부여(236)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.006,
+     "effect_pp": 0.16,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "토마토",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.004,
+     "effect_pp": -0.17,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "김해(253)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.006,
+     "effect_pp": 0.04,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "토마토",
+     "factor": "7일 논조",
+     "perm_pp": -0.006,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "부여(236)",
+     "factor": "7일 비",
+     "perm_pp": -0.051,
+     "effect_pp": 0.44,
+     "stable": false
+    },
+    {
+     "group": "대체 품목",
+     "source": "오이",
+     "factor": "7일 값 변화",
+     "perm_pp": -0.208,
+     "effect_pp": 3.01,
+     "stable": false
+    }
+   ]
+  },
+  "가지": {
+   "stations": [
+    "156"
+   ],
+   "subs": [
+    "애호박"
+   ],
+   "query": "가지 채소 OR 가지값",
+   "weights": [
+    {
+     "group": "대체 품목",
+     "source": "애호박",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.413,
+     "effect_pp": 3.27,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "광주(156)",
+     "factor": "7일 비",
+     "perm_pp": 0.172,
+     "effect_pp": 2.17,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "광주(156)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.022,
+     "effect_pp": -0.01,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "광주(156)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.005,
+     "effect_pp": -0.09,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "가지",
+     "factor": "7일 논조",
+     "perm_pp": -0.021,
+     "effect_pp": -0.22,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "광주(156)",
+     "factor": "28일 비",
+     "perm_pp": -0.024,
+     "effect_pp": -2.09,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "가지",
+     "factor": "기사 급증",
+     "perm_pp": -0.038,
+     "effect_pp": 0.15,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "가지",
+     "factor": "7일 기사 수",
+     "perm_pp": -0.065,
+     "effect_pp": -0.07,
+     "stable": false
+    }
+   ]
+  },
+  "사과": {
+   "stations": [
+    "136",
+    "272",
+    "284"
+   ],
+   "subs": [
+    "배"
+   ],
+   "query": "사과값 OR 사과 가격 OR 사과 작황",
+   "weights": [
+    {
+     "group": "대체 품목",
+     "source": "배",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.022,
+     "effect_pp": 0.33,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "영주(272)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.013,
+     "effect_pp": 0.47,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "거창(284)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.008,
+     "effect_pp": 0.11,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "안동(136)",
+     "factor": "28일 비",
+     "perm_pp": 0.006,
+     "effect_pp": -2.17,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "안동(136)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.005,
+     "effect_pp": 0.11,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "거창(284)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.004,
+     "effect_pp": -0.13,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "사과",
+     "factor": "7일 논조",
+     "perm_pp": 0.004,
+     "effect_pp": 0.12,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "영주(272)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.002,
+     "effect_pp": -0.26,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "거창(284)",
+     "factor": "7일 비",
+     "perm_pp": -0.002,
+     "effect_pp": 0.09,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "영주(272)",
+     "factor": "28일 비",
+     "perm_pp": -0.025,
+     "effect_pp": -0.45,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "안동(136)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.026,
+     "effect_pp": -0.13,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "안동(136)",
+     "factor": "7일 비",
+     "perm_pp": -0.031,
+     "effect_pp": -0.3,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "사과",
+     "factor": "7일 기사 수",
+     "perm_pp": -0.039,
+     "effect_pp": 0.01,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "거창(284)",
+     "factor": "28일 비",
+     "perm_pp": -0.04,
+     "effect_pp": 0.57,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "영주(272)",
+     "factor": "7일 비",
+     "perm_pp": -0.042,
+     "effect_pp": -1.0,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "사과",
+     "factor": "기사 급증",
+     "perm_pp": -0.055,
+     "effect_pp": -0.5,
+     "stable": false
+    }
+   ]
+  },
+  "배": {
+   "stations": [
+    "156",
+    "232"
+   ],
+   "subs": [
+    "사과"
+   ],
+   "query": "배값 OR 신고배 OR 배 과수",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "광주(156)",
+     "factor": "28일 비",
+     "perm_pp": 0.168,
+     "effect_pp": -1.35,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "천안(232)",
+     "factor": "28일 비",
+     "perm_pp": 0.096,
+     "effect_pp": 0.65,
+     "stable": false
+    },
+    {
+     "group": "대체 품목",
+     "source": "사과",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.046,
+     "effect_pp": 0.1,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "배",
+     "factor": "기사 급증",
+     "perm_pp": 0.039,
+     "effect_pp": -0.17,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "배",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.025,
+     "effect_pp": 0.19,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "광주(156)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.023,
+     "effect_pp": 0.1,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "광주(156)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.002,
+     "effect_pp": -0.39,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "배",
+     "factor": "7일 논조",
+     "perm_pp": -0.012,
+     "effect_pp": 0.33,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "천안(232)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.014,
+     "effect_pp": 0.15,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "광주(156)",
+     "factor": "7일 비",
+     "perm_pp": -0.022,
+     "effect_pp": -0.34,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "천안(232)",
+     "factor": "7일 비",
+     "perm_pp": -0.022,
+     "effect_pp": -0.87,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "천안(232)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.023,
+     "effect_pp": -0.14,
+     "stable": false
+    }
+   ]
+  },
+  "감귤": {
+   "stations": [
+    "189",
+    "184"
+   ],
+   "subs": [
+    "딸기"
+   ],
+   "query": "감귤 OR 귤값",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "28일 비",
+     "perm_pp": 0.09,
+     "effect_pp": 0.63,
+     "stable": true
+    },
+    {
+     "group": "대체 품목",
+     "source": "딸기",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.057,
+     "effect_pp": 1.0,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "감귤",
+     "factor": "7일 논조",
+     "perm_pp": 0.021,
+     "effect_pp": 0.27,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "서귀포(189)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "감귤",
+     "factor": "7일 기사 수",
+     "perm_pp": -0.001,
+     "effect_pp": 0.16,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "서귀포(189)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.006,
+     "effect_pp": 0.11,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "7일 비",
+     "perm_pp": -0.03,
+     "effect_pp": -0.06,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "제주(184)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.035,
+     "effect_pp": 0.56,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "서귀포(189)",
+     "factor": "7일 비",
+     "perm_pp": -0.049,
+     "effect_pp": -0.45,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "감귤",
+     "factor": "기사 급증",
+     "perm_pp": -0.067,
+     "effect_pp": -0.29,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "서귀포(189)",
+     "factor": "28일 비",
+     "perm_pp": -0.483,
+     "effect_pp": 1.36,
+     "stable": false
+    }
+   ]
+  },
+  "포도": {
+   "stations": [
+    "137",
+    "281"
+   ],
+   "subs": [
+    "복숭아"
+   ],
+   "query": "포도 OR 샤인머스캣",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "상주(137)",
+     "factor": "28일 비",
+     "perm_pp": 0.069,
+     "effect_pp": -1.58,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "영천(281)",
+     "factor": "28일 비",
+     "perm_pp": 0.029,
+     "effect_pp": 0.91,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "포도",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.029,
+     "effect_pp": 0.18,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "상주(137)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.022,
+     "effect_pp": -0.22,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "포도",
+     "factor": "기사 급증",
+     "perm_pp": 0.015,
+     "effect_pp": -0.28,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "상주(137)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.001,
+     "effect_pp": 0.13,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "포도",
+     "factor": "7일 논조",
+     "perm_pp": -0.018,
+     "effect_pp": 0.49,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "상주(137)",
+     "factor": "7일 비",
+     "perm_pp": -0.028,
+     "effect_pp": -0.84,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "영천(281)",
+     "factor": "7일 비",
+     "perm_pp": -0.037,
+     "effect_pp": -0.67,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "영천(281)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.048,
+     "effect_pp": 0.28,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "영천(281)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.063,
+     "effect_pp": 0.06,
+     "stable": false
+    }
+   ]
+  },
+  "단감": {
+   "stations": [
+    "155",
+    "192"
+   ],
+   "subs": [
+    "사과"
+   ],
+   "query": "단감",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "창원(155)",
+     "factor": "28일 비",
+     "perm_pp": 0.235,
+     "effect_pp": -2.68,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "28일 비",
+     "perm_pp": 0.072,
+     "effect_pp": 0.17,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.068,
+     "effect_pp": -0.31,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "창원(155)",
+     "factor": "7일 비",
+     "perm_pp": 0.055,
+     "effect_pp": -0.23,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "7일 비",
+     "perm_pp": 0.013,
+     "effect_pp": 0.04,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "단감",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.002,
+     "effect_pp": 0.28,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "창원(155)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "단감",
+     "factor": "기사 급증",
+     "perm_pp": -0.005,
+     "effect_pp": 0.02,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "단감",
+     "factor": "7일 논조",
+     "perm_pp": -0.006,
+     "effect_pp": 0.16,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "창원(155)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.028,
+     "effect_pp": -0.16,
+     "stable": false
+    },
+    {
+     "group": "대체 품목",
+     "source": "사과",
+     "factor": "7일 값 변화",
+     "perm_pp": -0.034,
+     "effect_pp": 0.42,
+     "stable": false
+    }
+   ]
+  },
+  "바나나": {
+   "stations": [],
+   "subs": [
+    "키위"
+   ],
+   "query": "바나나",
+   "weights": [
+    {
+     "group": "뉴스",
+     "source": "바나나",
+     "factor": "7일 논조",
+     "perm_pp": 0.023,
+     "effect_pp": 0.12,
+     "stable": true
+    },
+    {
+     "group": "대체 품목",
+     "source": "키위",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.015,
+     "effect_pp": 0.09,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "바나나",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.005,
+     "effect_pp": 0.16,
+     "stable": true
+    },
+    {
+     "group": "뉴스",
+     "source": "바나나",
+     "factor": "기사 급증",
+     "perm_pp": -0.009,
+     "effect_pp": -0.09,
+     "stable": false
+    }
+   ]
+  },
+  "딸기": {
+   "stations": [
+    "236",
+    "192"
+   ],
+   "subs": [
+    "감귤"
+   ],
+   "query": "딸기",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "7일 비",
+     "perm_pp": 0.304,
+     "effect_pp": 1.14,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "부여(236)",
+     "factor": "28일 비",
+     "perm_pp": 0.142,
+     "effect_pp": 1.14,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "딸기",
+     "factor": "기사 급증",
+     "perm_pp": 0.04,
+     "effect_pp": -0.23,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.036,
+     "effect_pp": -0.07,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "28일 비",
+     "perm_pp": 0.028,
+     "effect_pp": 0.67,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "딸기",
+     "factor": "7일 기사 수",
+     "perm_pp": 0.028,
+     "effect_pp": -0.29,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "부여(236)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "진주(192)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.0,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "대체 품목",
+     "source": "감귤",
+     "factor": "7일 값 변화",
+     "perm_pp": -0.001,
+     "effect_pp": 0.52,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "딸기",
+     "factor": "7일 논조",
+     "perm_pp": -0.008,
+     "effect_pp": 0.15,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "부여(236)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.025,
+     "effect_pp": -0.2,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "부여(236)",
+     "factor": "7일 비",
+     "perm_pp": -0.029,
+     "effect_pp": 0.48,
+     "stable": false
+    }
+   ]
+  },
+  "수박": {
+   "stations": [
+    "288",
+    "236"
+   ],
+   "subs": [
+    "참외"
+   ],
+   "query": "수박",
+   "weights": [
+    {
+     "group": "대체 품목",
+     "source": "참외",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.068,
+     "effect_pp": 1.31,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "부여(236)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.033,
+     "effect_pp": 0.2,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 비",
+     "perm_pp": 0.032,
+     "effect_pp": -0.16,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.006,
+     "effect_pp": 0.0,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "부여(236)",
+     "factor": "7일 비",
+     "perm_pp": 0.004,
+     "effect_pp": -0.27,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.011,
+     "effect_pp": -0.2,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "수박",
+     "factor": "7일 기사 수",
+     "perm_pp": -0.014,
+     "effect_pp": 0.03,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "수박",
+     "factor": "7일 논조",
+     "perm_pp": -0.016,
+     "effect_pp": 0.19,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "밀양(288)",
+     "factor": "28일 비",
+     "perm_pp": -0.019,
+     "effect_pp": -0.46,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "부여(236)",
+     "factor": "28일 비",
+     "perm_pp": -0.023,
+     "effect_pp": 0.2,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "수박",
+     "factor": "기사 급증",
+     "perm_pp": -0.041,
+     "effect_pp": -0.42,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "부여(236)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.061,
+     "effect_pp": -0.0,
+     "stable": false
+    }
+   ]
+  },
+  "참외": {
+   "stations": [
+    "143"
+   ],
+   "subs": [
+    "수박"
+   ],
+   "query": "참외",
+   "weights": [
+    {
+     "group": "대체 품목",
+     "source": "수박",
+     "factor": "7일 값 변화",
+     "perm_pp": 0.238,
+     "effect_pp": 1.67,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대구(143)",
+     "factor": "28일 비",
+     "perm_pp": 0.201,
+     "effect_pp": 0.48,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대구(143)",
+     "factor": "7일 비",
+     "perm_pp": 0.065,
+     "effect_pp": -0.06,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대구(143)",
+     "factor": "7일 폭염일",
+     "perm_pp": 0.056,
+     "effect_pp": 0.29,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "참외",
+     "factor": "7일 논조",
+     "perm_pp": 0.002,
+     "effect_pp": 0.26,
+     "stable": true
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "대구(143)",
+     "factor": "7일 한파일",
+     "perm_pp": -0.014,
+     "effect_pp": -0.12,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "참외",
+     "factor": "7일 기사 수",
+     "perm_pp": -0.029,
+     "effect_pp": -0.22,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "참외",
+     "factor": "기사 급증",
+     "perm_pp": -0.057,
+     "effect_pp": -0.42,
+     "stable": false
+    }
+   ]
+  },
+  "키위": {
+   "stations": [
+    "262"
+   ],
+   "subs": [
+    "바나나"
+   ],
+   "query": "키위",
+   "weights": [
+    {
+     "group": "주산지 날씨",
+     "source": "고흥(262)",
+     "factor": "7일 한파일",
+     "perm_pp": 0.06,
+     "effect_pp": -0.6,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "키위",
+     "factor": "7일 논조",
+     "perm_pp": 0.045,
+     "effect_pp": 0.06,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "고흥(262)",
+     "factor": "7일 비",
+     "perm_pp": 0.031,
+     "effect_pp": -0.25,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "키위",
+     "factor": "7일 기사 수",
+     "perm_pp": -0.003,
+     "effect_pp": -0.43,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "고흥(262)",
+     "factor": "7일 폭염일",
+     "perm_pp": -0.016,
+     "effect_pp": 0.11,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "키위",
+     "factor": "기사 급증",
+     "perm_pp": -0.051,
+     "effect_pp": -0.47,
+     "stable": false
+    },
+    {
+     "group": "주산지 날씨",
+     "source": "고흥(262)",
+     "factor": "28일 비",
+     "perm_pp": -0.107,
+     "effect_pp": -0.82,
+     "stable": false
+    },
+    {
+     "group": "대체 품목",
+     "source": "바나나",
+     "factor": "7일 값 변화",
+     "perm_pp": -0.107,
+     "effect_pp": 0.19,
+     "stable": false
+    }
+   ]
+  },
+  "레몬": {
+   "stations": [],
+   "subs": [
+    "바나나"
+   ],
+   "query": "레몬",
+   "weights": [
+    {
+     "group": "뉴스",
+     "source": "레몬",
+     "factor": "기사 급증",
+     "perm_pp": -0.013,
+     "effect_pp": -0.03,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "레몬",
+     "factor": "7일 논조",
+     "perm_pp": -0.014,
+     "effect_pp": 0.28,
+     "stable": false
+    },
+    {
+     "group": "뉴스",
+     "source": "레몬",
+     "factor": "7일 기사 수",
+     "perm_pp": -0.017,
+     "effect_pp": -0.12,
+     "stable": false
+    },
+    {
+     "group": "대체 품목",
+     "source": "바나나",
+     "factor": "7일 값 변화",
+     "perm_pp": -0.023,
+     "effect_pp": 0.29,
+     "stable": false
+    }
+   ]
+  }
+ },
+ "news_up": [
+  "폭염",
+  "폭우",
+  "장마",
+  "태풍",
+  "냉해",
+  "한파",
+  "가뭄",
+  "우박",
+  "병해",
+  "탄저병",
+  "병충해",
+  "작황 부진",
+  "생산량 감소",
+  "출하량 감소",
+  "출하 감소",
+  "급등",
+  "금값",
+  "강세",
+  "오름세",
+  "상승",
+  "치솟",
+  "비싸"
+ ],
+ "news_down": [
+  "풍작",
+  "과잉",
+  "출하 증가",
+  "출하량 증가",
+  "생산량 증가",
+  "폭락",
+  "하락",
+  "약세",
+  "내림세",
+  "산지 폐기",
+  "비축",
+  "방출",
+  "할인",
+  "수입 확대",
+  "할당관세",
+  "떨어",
+  "안정"
+ ]
+}

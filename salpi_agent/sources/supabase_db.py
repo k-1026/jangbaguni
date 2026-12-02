@@ -26,9 +26,16 @@ DEMO_STORE = "00000000-0000-0000-0000-000000000001"   # 시연용 가게 '살피
 DEMO_ACCOUNTS = {x.strip().lower() for x in os.getenv("DEMO_ACCOUNTS", "").split(",") if x.strip()}
 
 
-def store_of(meta):
-    """계정 정보(user_metadata) → 그 사장님 가게 번호. 시연 계정은 시연 가게 (화면 · 앱 알림 · 카카오 알림이 같은 가게를 보게)."""
-    return DEMO_STORE if (meta.get("login_id") or "").lower() in DEMO_ACCOUNTS else meta.get("store_id")
+def store_of(user):
+    """계정 → 그 사장님 가게 번호 (없으면 None). 시연 계정은 시연 가게 (화면 · 앱 알림 · 카카오 알림이 같은 가게를 보게).
+    12/3 보안: user_metadata 는 로그인한 사용자가 Supabase 에 직접 고칠 수 있는 칸이라 믿지 않음
+    (가게 번호를 남의 것으로 바꾸면 남의 영수증 · 메뉴 · 판매 기록이 보였음) →
+    가게는 서버만 쓰는 stores.owner_id 로, 시연 계정은 서버가 만든 로그인 이메일(아이디@…)로 판단."""
+    login = (user.get("email") or "").split("@")[0].lower()
+    if login and login in DEMO_ACCOUNTS:
+        return DEMO_STORE
+    rows = select("stores", owner_id=f"eq.{user['id']}", select="id", order="created_at", limit="1")
+    return rows[0]["id"] if rows else None
 
 
 def together(*fns):

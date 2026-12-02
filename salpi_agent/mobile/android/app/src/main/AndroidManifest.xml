@@ -64,6 +64,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 영수증 찍기 (웹 카메라): 없으면 마이페이지 '카메라 허용하기'를 눌러도 안드로이드가 묻지 않고 거절 (12/2) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- 앱 알림(푸시): 안드로이드 13 이상은 사용자가 알림을 허용해야 보임 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

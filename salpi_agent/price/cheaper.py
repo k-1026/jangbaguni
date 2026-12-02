@@ -9,7 +9,6 @@
 """
 
 import re
-from urllib.parse import quote
 
 from sources import foodspring, mart_price
 from store import receipts
@@ -65,10 +64,9 @@ def _mart(item):
         if not pack:
             continue
         for c in x["chains"]:
-            if c["chain"] in mart_price.SHOPS:
-                mall, url = mart_price.SHOPS[c["chain"]]
-                out.append((f"{mall}({c['chain']} 매장가)", x["name"], c["price"], *pack,
-                            url.format(q=quote(mart_price._search_word(x["name"]))), data["date"]))
+            if c.get("url"):   # 대형마트 판매가 바로가기와 같은 확인한 검색어 (12/2)
+                mall = mart_price.SHOPS[c["chain"]][0]
+                out.append((f"{mall}({c['chain']} 매장가)", x["name"], c["price"], *pack, c["url"], data["date"]))
     return out
 
 

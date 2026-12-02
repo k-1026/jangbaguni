@@ -819,13 +819,13 @@ function fitSliderHeight() {
 setInterval(() => { if (!document.hidden) fitSliderHeight(); }, 350);   // shortcut: 주기적으로 재는 방식, 매우 무거워지면 ResizeObserver 로 바꾸기
 
 // 대형마트 품목 하나를 판매처별 가격까지 넣어 창으로 띄움 (X 버튼 · 바깥 누르기 · Esc 로 닫음)
-// 폰에서 대형마트 카드를 누를 때와 위 검색창에서 대형마트 품목을 고를 때 같이 씀
+// 대형마트 판매가 카드를 누를 때 씀
 function closeMartModal() { document.querySelector(".mart-modal")?.remove(); document.removeEventListener("keydown", martModalKey); }
 function martModalKey(e) { if (e.key === "Escape") closeMartModal(); }
 function openMartPopup(x) {
   if (!x) return;
   closeMartModal();
-  const rows = x.chains.length > 1 ? `<h4>판매처별 가격</h4><ul>${x.chains.map((c) => `<li${c.price === x.low ? ' class="mart-min"' : ""}><span>${esc(c.chain)}</span><b>${won(c.price)}</b></li>`).join("")}</ul>` : "";
+  const rows = x.chains.length > 1 ? `<h4>판매처별 가격</h4>${martChainList(x)}` : "";
   const m = document.createElement("div");
   m.className = "mart-modal";
   m.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${esc(x.name)} 대형마트 판매가"><button type="button" class="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -835,11 +835,11 @@ function openMartPopup(x) {
   document.body.appendChild(m);
   m.querySelector(".x").focus();
 }
-// 폰: 대형마트 카드를 누르면 그 카드 품목이 창으로 뜸. 최저가 바로가기 버튼은 그대로 몰로 감
-// 안드로이드 앱은 자기 쪽(appnav.js)이 띄우므로 여기서는 빠짐 (창이 두 번 뜨지 않게)
+// 대형마트 카드를 누르면 그 카드 품목이 창으로 뜸. 최저가 바로가기 버튼 · 판매처별 가격 펼치기는 그대로
+// 안드로이드 앱 · 폰 아래 메뉴는 자기 쪽(appnav.js)이 띄우므로 여기서는 빠짐 (창이 두 번 뜨지 않게)
 document.addEventListener("click", (e) => {
   const card = e.target.closest("#martGrid .mart-item");
-  if (!card || !IS_PHONE() || navigator.userAgent.includes("SalpiApp") || document.getElementById("appNav") || e.target.closest(".mart-shop")) return;
+  if (!card || navigator.userAgent.includes("SalpiApp") || document.getElementById("appNav") || e.target.closest(".mart-shop, .mart-chains")) return;
   openMartPopup(martItems().find((x) => x.name === card.querySelector("h3").title));
 });
 
@@ -3544,6 +3544,12 @@ function martName(name) {
   return `<span class="mart-name">${esc(base)}</span>${spec ? `<small class="mart-spec">${esc(spec)}</small>` : ""}`;
 }
 
+// 판매처별 가격 목록: 줄마다 그 회사 온라인몰 검색으로 가는 링크 (몰이 없는 회사는 글자만)
+const martChainList = (x) => `<ul>${x.chains.map((c) => {
+  const body = `<span>${esc(c.chain)}</span><b>${won(c.price)}${c.url ? EXT_ICON : ""}</b>`;
+  return `<li${c.price === x.low ? ' class="mart-min"' : ""}>${c.url ? `<a class="mart-chain-link" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer" title="${esc(c.chain)} 온라인몰에서 보기">${body}</a>` : body}</li>`;
+}).join("")}</ul>`;
+
 function martCard(x) {
   const one = x.chains.length === 1;   // 한 회사에서만 조사된 재료는 비교 없이
   return `<article class="mart-item${one ? "" : " has-cmp"}">
@@ -3551,7 +3557,7 @@ function martCard(x) {
     <p class="mart-low"><b>${won(x.low)}</b></p>
     ${martShop(x.shop)}
     ${one ? `<div class="mart-chains" aria-hidden="true"></div>` : `<details class="mart-chains"><summary>판매처별 가격</summary>
-      <ul>${x.chains.map((c) => `<li${c.price === x.low ? ' class="mart-min"' : ""}><span>${esc(c.chain)}</span><b>${won(c.price)}</b></li>`).join("")}</ul>
+      ${martChainList(x)}
     </details>`}
   </article>`;
 }
@@ -3597,6 +3603,20 @@ async function loadMart() {
 document.addEventListener("click", (e) => {
   if (e.target.closest("#martQClear")) { martQ = ""; martPage = 1; renderMart(); }
 });
+// 위 검색창에서 대형마트 품목을 고르면: 대형마트 판매가 칸의 그 카드까지 펼쳐서 내려가고 잠깐 테두리로 표시
+async function goMartItem(name) {
+  await ensureMart();
+  martQ = ""; martCat = "전체";
+  const idx = [...mart.items].sort((a, b) => a.name.localeCompare(b.name, "ko")).findIndex((x) => x.name === name);
+  martPage = Math.floor(Math.max(idx, 0) / MART_FIRST) + 1;
+  renderMart();
+  if (!$("#mart").offsetParent) document.querySelector('#appNav button[data-tab="buy"]')?.click();   // 폰 아래 메뉴: 대형마트 화면으로 바꾼 뒤
+  const card = [...$("#martGrid").querySelectorAll(".mart-item h3")].find((h) => h.title === name)?.closest(".mart-item");
+  if (!card) return;
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  card.classList.add("mart-flash");
+  setTimeout(() => card.classList.remove("mart-flash"), 2400);
+}
 $("#martFilter").onclick = (e) => {
   const b = e.target.closest("[data-cat]");
   if (b) { martCat = b.dataset.cat; martPage = 1; renderMart(); }
@@ -4124,7 +4144,7 @@ function setupSearch(searchInput, searchList, idp) {
     searchInput.removeAttribute("aria-activedescendant");
     const hit = (h, i) => `<a class="search-hit" id="${idp}${i}" role="option" aria-selected="false" href="${h.url ? esc(h.url) : `/?item=${encodeURIComponent(h.name)}`}"
       ${h.url ? 'target="_blank" rel="noopener"' : ""}><span>${markHit(h.name, word)}</span><small>${esc(h.note)}</small></a>`;
-    // 대형마트 줄: 이름 + 규격(작게), 오른쪽에 최저가 · 최저 판매처. 누르면 판매처별 가격 창
+    // 대형마트 줄: 이름 + 규격(작게), 오른쪽에 최저가 · 최저 판매처. 누르면 대형마트 판매가 칸의 그 카드로 이동
     const martHit = (x, i) => {
       const m = x.name.match(/^(.+?)\s*(\(.*\))$/);
       return `<a class="search-hit mart-hit" id="${idp}${i}" role="option" aria-selected="false" href="#" data-mart="${esc(x.name)}">
@@ -4174,8 +4194,9 @@ function setupSearch(searchInput, searchList, idp) {
   });
   searchList.addEventListener("click", (e) => {
     const m = e.target.closest("[data-mart]"), more = e.target.closest("[data-mart-more]");
-    if (m) { e.preventDefault(); openMartPopup(martItems().find((x) => x.name === m.dataset.mart)); }
-    // 첫 화면이면 그 자리에서 대형마트 칸을 검색어로 거르고, 다른 화면이면 첫 화면으로 가서 거름
+    // 대형마트 품목: 첫 화면이면 그 자리에서 카드로 이동, 다른 화면이면 첫 화면으로 가서 이동
+    if (m) { e.preventDefault(); if (!ITEM && !document.body.classList.contains("store-view")) goMartItem(m.dataset.mart); else location.assign(`/?mi=${encodeURIComponent(m.dataset.mart)}#mart`); }
+    // 더 보기: 첫 화면이면 그 자리에서 대형마트 칸을 검색어로 거르고, 다른 화면이면 첫 화면으로 가서 거름
     if (more && !ITEM && !document.body.classList.contains("store-view")) {
       e.preventDefault();
       martQ = more.dataset.martMore; martCat = "전체"; martPage = 1;
@@ -4193,7 +4214,7 @@ const topSearch = setupSearch($("#searchInput"), $("#searchList"), "hit");
 martQ = new URLSearchParams(location.search).get("mq") || "";   // 다른 화면에서 '대형마트 판매가에서 더 보기'로 넘어온 검색어
 // 휴대폰은 검색창이 좁아서 안내 글자가 '어떤 식…'으로 잘림 → 짧은 문구로
 const narrowSearch = matchMedia("(max-width: 520px)");
-const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "검색" : "재료나 대형마트 품목 검색"; };
+const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "검색" : "재료의 시세나 대형마트 품목 검색"; };
 searchHint(); narrowSearch.addEventListener("change", searchHint);
 $("#searchBtn").addEventListener("click", topSearch.goFirst);
 
@@ -4284,7 +4305,8 @@ if (STORE_VIEW) {
   }
 } else if (!ITEM && !AUTH_VIEW) {
   loadContext();
-  loadMart();
+  const mi = new URLSearchParams(location.search).get("mi");   // 다른 화면 검색창에서 고른 대형마트 품목
+  loadMart().then(() => mi && goMartItem(mi));
   loadScore();
 }
 if (location.hash === "#chat") openChat();   // 주소 끝에 #chat 을 붙이면 채팅창이 열린 채로 시작
@@ -4665,16 +4687,22 @@ function boardSettings() {
         <button type="button" class="bp-all" ${full ? `data-bp-none="${g}">전체 해제` : `data-bp-all="${g}">전체 선택`}</button></div>
         <div class="bp-chips">${names.length ? names.map((n) => `<button type="button" class="bp-chip${on.has(n) ? " on" : ""}" aria-pressed="${on.has(n)}" data-bp="${esc(g)}|${esc(n)}">${esc(n)}</button>`).join("")
           : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></div>`; }).join("")}</section>
-    <div class="bp-actions"><button class="btn" type="button" data-bp-cancel>취소</button><button class="btn primary" type="button" data-bp-save>저장</button></div>`;
+    <div class="bp-actions"><button class="btn" type="button" data-bp-cancel>취소</button>${bpSaveBtn()}</div>`;
 }
+// 저장 버튼이 지금 상태를 보여 줌: 바꾼 게 있으면 초록 [저장], 저장된 그대로면 회색 [저장 완료 ✓] (못 누름)
+const bpNorm = (p) => JSON.stringify(Object.keys(p).filter((g) => p[g]?.length).sort().map((g) => [g, [...p[g]].sort()]));   // 순서 · 빈 분류 차이는 같은 것으로
+const bpSaveBtn = () => (bpNorm(bpDraft) === bpNorm(boardPick())
+  ? `<button class="btn primary bp-save" type="button" data-bp-save disabled>저장 완료 ✓</button>`
+  : `<button class="btn primary bp-save" type="button" data-bp-save>저장</button>`);
 function boardPickClick(e) {
-  // [취소]: 고른 것 버리고 마이페이지로 · [저장]: 저장하고 시세보드를 새로 그린 뒤 마이페이지로 (12/2 사용자 요청으로 다시 넣음)
+  // [취소]: 고른 것 버리고 마이페이지로 · [저장]: 저장하고 시세보드를 새로 그림. 설정 화면에 그대로 두고 버튼은 [저장 완료 ✓]로 (12/2 마이페이지로 튕기던 것)
   if (e.target.closest("[data-bp-cancel]")) { renderMypage("home"); return true; }
-  if (e.target.closest("[data-bp-save]")) {
+  const save = e.target.closest("[data-bp-save]");
+  if (save) {
     try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(bpDraft)); } catch (err) { /* 저장 못 함 */ }
     // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
     Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
-    renderMypage("home");
+    save.outerHTML = bpSaveBtn();
     return true;
   }
   const chip = e.target.closest("[data-bp]"), all = e.target.closest("[data-bp-all]"), none = e.target.closest("[data-bp-none]"), mine = e.target.closest("[data-bp-mine]");
@@ -4914,8 +4942,11 @@ function costBanner(k) {
     <small>한 달 ${k.days}일 영업 기준</small></div>`;
 }
 
-const numIn = (path, v, label, ph = "0", unit = "만 원") => `<span class="mc-in"><input type="number" inputmode="decimal" min="0" step="any"
-  data-k="${path}" value="${v ?? ""}" placeholder="${esc(ph)}" aria-label="${esc(label)}"><i>${unit}</i></span>`;
+// est: 안 넣었을 때 쓰는 어림값 · 자동값 — 칸에 검정 숫자로 채워 둠 (회색 안내 글자는 못 쓰는 칸처럼 보여서).
+//   손대지 않으면 저장하지 않으므로(oninput 만 저장) 계속 어림값으로 계산되고, 지우면 다시 어림값
+const numIn = (path, v, label, ph = "0", unit = "만 원", est = null) => `<span class="mc-in"><input type="number" inputmode="decimal" min="0" step="any"
+  data-k="${path}" value="${v ?? est ?? ""}" placeholder="${esc(est ?? ph)}"${est != null ? ` data-est="1"` : ""} aria-label="${esc(label)}"><i>${unit}</i></span>`;
+const estTag = (t, auto, on) => `<em class="mc-tag${auto ? " auto" : ""}" data-est-tag${on ? "" : " hidden"}>${t}</em>`;
 // 보기 화면: 금액을 넣은 줄만 진하게, 안 넣은 줄은 흐리게 (off)
 const mcRow = (label, value, tag = "", off = false) => `<div class="mc-row${off ? " off" : ""}"><span class="mc-label">${label}${tag}</span>${value}</div>`;
 const mcVal = (v, pre = "") => (v ? `<span class="v">${pre}${man(v)}</span>` : `<span class="v none">—</span>`);
@@ -4991,8 +5022,10 @@ function costCard() {
   const taxSeg = `<span class="mc-seg" role="group" aria-label="과세 유형">
       <button type="button" data-tax="general" aria-pressed="${c.tax !== "simple"}">일반</button><button type="button" data-tax="simple" aria-pressed="${c.tax === "simple"}">간이</button></span>`;
   const saleRows = (ed
-    ? mcRow("재료비", numIn("material", c.material, "재료비", receiptMaterial != null ? `자동 ${Math.round(receiptMaterial)}` : "0"))
-      + mcRow("카드 수수료", numIn("card", c.card, "카드 수수료", k.card ? `어림 ${Math.round(k.card)}` : "0"))
+    ? mcRow("재료비", numIn("material", c.material, "재료비", "0", "만 원", receiptMaterial != null ? Math.round(receiptMaterial) : null),
+        receiptMaterial != null ? estTag("자동", true, c.material == null) : "")
+      + mcRow("카드 수수료", numIn("card", c.card, "카드 수수료", "0", "만 원", k.card ? Math.round(k.card) : null),
+        k.card ? estTag("어림값", false, c.card == null) : "")
     : mcShow("재료비", k.material, matAuto ? mcTag("자동", true) : "")
       + mcShow("카드 수수료", k.card, c.card == null ? mcTag("어림값") : ""))
     + (ed || k.vat ? mcRow("부가세", mcVal(k.vat, "약 "), taxSeg) : "") + extraRows("sale");
@@ -5343,6 +5376,10 @@ $("#mypageBody").oninput = (e) => {
   if (!p) return;
   setCost(p, e.target.value);
   const k = costCalc(costs()), be = $("#myCost .mc-be");
+  // 어림값 칸: 직접 넣으면 꼬리표를 숨기고, 비우면 다시 보임. 손대지 않은 카드 수수료 칸은 바뀐 어림값으로 따라 바꿈
+  if (e.target.dataset.est) e.target.closest(".mc-row").querySelector("[data-est-tag]")?.toggleAttribute("hidden", e.target.value !== "");
+  const card = $('#myCost [data-k="card"][data-est]');
+  if (card && card !== e.target && costs().card == null) { card.value = card.placeholder = Math.round(k.card); }
   if (be) be.outerHTML = costBanner(k);
   for (const [key, v] of [["fixed", k.fixed], ["sale", k.sale], ["delivery", k.deliv]]) { const t = $(`#myCost [data-total="${key}"]`); if (t) t.textContent = man(v); }
 };

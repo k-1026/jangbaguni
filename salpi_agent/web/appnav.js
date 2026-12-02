@@ -39,7 +39,7 @@
     #martGrid .mart-item h3 .mart-name, #martGrid .mart-item h3 .mart-spec { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; display: block; margin: 0; }
     #martGrid .mart-item h3 .mart-spec { font-size: 13px; font-weight: 400; }
     #martGrid .mart-low b { font-size: 22px; white-space: nowrap; }
-    #martGrid .kca-cheap, #martGrid .kca-range { font-size: 14px; } #martGrid .kca-range small { font-size: 12.5px; } #martGrid .kca-daegu { font-size: 13px; }
+    #martGrid .kca-cheap, #martGrid .kca-range { font-size: 14px; } #martGrid .kca-range small { font-size: 12.5px; } #martGrid .kca-daegu { font-size: 14px; }
     #martGrid .mart-item { cursor: pointer; }
     #martGrid .mart-go { padding: 8px 2px; gap: 2px; white-space: nowrap; overflow: hidden; font-size: clamp(11px, 3.3vw, 14px); }   /* 한 줄에 들어가는 선에서 최대한 크게 */
     #martGrid .mart-go .ext { width: 1em; height: 1em; flex: none; }
@@ -55,7 +55,7 @@
     #appModal h3 .mart-spec { margin-top: 2px; font-size: 14px; font-weight: 400; color: #5B645E; }
     #appModal .mart-low { margin: 14px 0 0; } #appModal .mart-low b { font-size: 30px; color: #1F4304; }
     #appModal .mart-go { font-size: 16px; padding: 14px 8px; }
-    #appModal .kca-cheap { margin-top: 4px; font-size: 14px; } #appModal .kca-daegu { display: inline-block; margin-top: 8px; font-size: 13px; }
+    #appModal .kca-cheap { margin-top: 4px; font-size: 14px; } #appModal .kca-daegu { display: inline-block; margin-top: 8px; font-size: 14px; }
     #appModal h4 { margin: 20px 0 6px; font-size: 15px; }
     #appModal ul { list-style: none; margin: 0; padding: 0; }
     #appModal li { display: flex; justify-content: space-between; gap: 10px; padding: 11px 2px; border-top: 1px solid #E3E8E0; font-size: 15px; }

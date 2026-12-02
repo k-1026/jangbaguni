@@ -344,6 +344,15 @@ def _vilage_base(now):
     return (now - timedelta(1)).strftime("%Y%m%d"), "2300"
 
 
+def _vilage_latest_base(now):
+    """가장 최근 단기예보 발표 시각 (하루 8번: 02 · 05 · … · 23시, 15분 여유). 17시 뒤 발표는 4일 뒤까지 들어 있음."""
+    t = now - timedelta(minutes=15)
+    hour = (t.hour - 2) // 3 * 3 + 2
+    if hour < 2:
+        return (t - timedelta(1)).strftime("%Y%m%d"), "2300"
+    return t.strftime("%Y%m%d"), f"{hour:02d}00"
+
+
 def _mid_base(now):
     """중기예보 발표 시각: 하루 두 번 06시 · 18시 (10분 여유)."""
     minutes = now.hour * 60 + now.minute
@@ -354,8 +363,8 @@ def _mid_base(now):
     return (now - timedelta(1)).replace(hour=18, minute=0)
 
 
-def _vilage_days(now):
-    base_date, base_time = _vilage_base(now)
+def _vilage_days(now, latest=False):
+    base_date, base_time = _vilage_latest_base(now) if latest else _vilage_base(now)
 
     def fetch():
         url = os.getenv("KMA_VILAGE_ENDPOINT", "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0") + "/getVilageFcst"
@@ -446,6 +455,14 @@ def weather_forecast(days=7):
         try:
             for d in fetch(now):
                 if d["date"] in want:
+                    by_date[d["date"]] = d
+        except (ApiKeyMissing, ApiError) as e:
+            errors.append(e)
+    # 저녁 18시 중기예보는 5일 뒤부터라 02시 단기예보(3일 뒤까지)와의 사이 하루가 빔 → 빈 날만 최근 단기예보 발표로 채움
+    if want - set(by_date):
+        try:
+            for d in _vilage_days(now, latest=True):
+                if d["date"] in want and d["date"] not in by_date:
                     by_date[d["date"]] = d
         except (ApiKeyMissing, ApiError) as e:
             errors.append(e)

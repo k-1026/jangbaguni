@@ -493,6 +493,11 @@ body.store-view .store-btn { color: #fff; background: var(--primary); }
 .board-switch { display: inline-flex; flex: none; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); cursor: pointer; }
 .board-switch span.on { color: var(--on-primary-container); font-weight: 700; }
 .board-switch .switch { margin: 0; }
+/* 12/3: 켜고 끄는 스위치가 아니라 "등락액 ⇄ 등락률" 고르는 스위치라, 어느 쪽이든 초록 바탕 · 흰 동그라미 (등락액 쪽일 때 꺼진 것처럼 회색이던 것) */
+.board-switch .switch { background: var(--primary); border-color: var(--primary); }
+.board-switch .switch::after { top: 2px; left: 2px; width: 20px; height: 20px; background: #fff; }
+.board-switch .switch:checked::after { transform: translateX(20px); }
+html[data-theme="dark"] .board-switch .switch::after { background: var(--surface); }
 .board-toggle { display: flex; flex: none; gap: 0; padding: 0; border: 1px solid var(--outline); border-radius: 999px; overflow: hidden; background: var(--surface); font: inherit; cursor: pointer; }
 .board-toggle span { padding: 8px 18px; color: var(--muted); font-size: 14px; transition: background .2s, color .2s; }
 .board-toggle span + span { border-left: 1px solid var(--outline); }

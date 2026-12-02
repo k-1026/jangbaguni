@@ -111,7 +111,47 @@
       background: #fff; border-top: 1px solid #E3E8E0; box-shadow: 0 -2px 12px rgba(20, 30, 22, .05); }
     #appNav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; padding: 0;
       color: #5B645E; font: 600 11.5px "Noto Sans KR", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
-    #appNav button.on { color: #3B7A0A; } #appNav button.on svg { stroke-width: 2.3; }`;
+    #appNav button.on { color: #3B7A0A; } #appNav button.on svg { stroke-width: 2.3; }
+    /* ── 12/3 폰 글자 키우기 (대시보드 · 시세보드는 그대로): 11 ~ 13px 이던 설명 · 보조 글자를 13 ~ 14px 로 ── */
+    #appNav button { font-size: 12.5px; }
+    /* 살피 예측률 */
+    #score .score-tabs button, #score .score-num span, #score .score-num small, #score .score-group-head small { font-size: 14px; }
+    /* 가격 비교 (참가격) */
+    #mart .kca-wins a { font-size: 14px; } #mart .kca-card h3 small { font-size: 14px; } #mart .kca-col h4 small { font-size: 13px; }
+    #mart .kca-card .legend { font-size: 12.5px; }
+    /* 판매처 상세 */
+    #chainPage .mart-filter button { font-size: 14px; } #chainPage .mart-all { font-size: 14px; }
+    #martGrid .mart-item h3 .mart-spec { font-size: 14px; } #martGrid .kca-range small { font-size: 13.5px; }
+    #chainPage .section-head .muted, #chainPage #martBasis { font-size: 14px; }
+    /* 재료 상세 */
+    #itemPage .item-sum small, #itemPage .item-sum span { font-size: 14px; }
+    #itemPage .product .vendor, #itemPage .product .orig, #itemPage .product .per, #itemPage .product .salpi { font-size: 13.5px; }
+    #itemPage .img .flag { font-size: 12.5px; }
+    #itemPage .board-stat small, #itemPage .board-stat > span, #itemPage .board-legend, #itemPage .board-switch { font-size: 14px; }
+    #itemPage .fc-hd small, #itemPage .fc-note, #itemPage .month-say, #itemPage .reason { font-size: 14px; }
+    #itemPage .month-range small { font-size: 13px; } #itemPage .item-sum b { word-break: keep-all; }
+    #itemPage .slide .legend span { font-size: 12.5px; }
+    /* 나의 가게 */
+    #receipt .rc-meta .rc-date { font-size: 12.5px; } #receipt .rc-meta b { font-size: 13px; } #receipt .rc-meta .rc-price { font-size: 12.5px; }
+    #receipt .demo-fold summary, #receipt .rc-sort { font-size: 14px; } #receipt .demo-fold button span { font-size: 13.5px; }
+    #sales th small, #sales .sales-status, #sales .sp-m-btn { font-size: 14px; }
+    #store .demand-detail li, #store .dm-ing li, #store .dm-ing h4, #store .dm-why small { font-size: 14px; }
+    #store .demand-legend, #store .demand-chip, #store .spark-usual em { font-size: 13px; }
+    #store .order-name small, #store .order-foot, #store h4 small { font-size: 13.5px; }
+    #store .order-all { font-size: 14px; }
+    #costs .cost-stats dt, #costs .cost-verdict, #costs .cost-edit, #costs .cost-plan dl, #costs .cp-origin { font-size: 14px; }
+    #costs .cp-what { font-size: 13px; word-break: keep-all; } #costs .muted.small { font-size: 13.5px; }
+    /* 마이페이지 */
+    #mypageBody small, #mypageBody .pf-edit, #mypageBody .my-plan-on em, #mypageBody .my-plan-link, #mypageBody .mc-be small { font-size: 14px; }
+    /* 챗봇 */
+    /* 최근 영수증 [전체 보기]: 한 줄에 3장 · 글자 크게 (밀어 보는 기본 줄은 5장 그대로) */
+    #receiptList.all .rc-card { flex: 0 0 calc((100% - 12px) / 3); gap: 5px; }
+    #receiptList.all .rc-meta .rc-date { font-size: 13px; } #receiptList.all .rc-meta b { font-size: 14px; } #receiptList.all .rc-meta .rc-price { font-size: 14px; }
+    #receiptList.all .rc-mini { padding: 6px; } #receiptList.all .rc-mini b { font-size: 11px; } #receiptList.all .rc-mini small { font-size: 10px; }
+    #receiptList.all .rc-strip .rc-mini i { font-size: 10.5px; } #receiptList.all .rc-mini em { font-size: 11px; }
+    #receiptList.all .rc-add-tile b { font-size: 14px; } #receiptList.all .rc-add-tile .rc-add-icon svg { width: 34px; height: 28px; }
+    .chat .quick button, .chat .quick-menu > summary { font-size: 14px; } .chat .msg .alert-more { font-size: 13.5px; }
+    .chat .msg .alert-tag { font-size: 12.5px; }   /* 아래 안내 한 줄(chat-note)은 키우면 끝이 잘려 그대로 */ .chat .chat-head small, .chat div > small { font-size: 13.5px; }`;
   document.head.appendChild(css);
   const nav = document.createElement("nav");
   nav.id = "appNav";

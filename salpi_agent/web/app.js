@@ -2558,7 +2558,7 @@ function stockGainHTML({ added, skipped }, title) {
     ${skipped.length ? `<button class="rcs-ask rcs-expand" type="button"><span>재료로 못 알아본 줄이 <b>${skipped.length}개</b> 있어요 (${skipped.map(esc).join(", ")})</span>
       <em>재료로 넣기 ›</em></button>
     <div class="rcs-body" hidden>
-      <div class="rcs-list"><div class="rcs-list-head"><span>미인식 항목 (<b class="rcs-left">${skipped.length}</b>)</span><span>재료만 선택</span></div>
+      <div class="rcs-list"><div class="rcs-list-head"><span>미인식 항목 (<b class="rcs-left">${skipped.length}</b>)</span></div>
         ${skipped.map((n) => `<button type="button" class="rcs-item" data-raw="${esc(n)}"><span>${esc(n)}</span><i aria-hidden="true">→</i></button>`).join("")}</div>
       <div class="rcs-form"></div></div>` : ""}
   </div>`;
@@ -2567,7 +2567,8 @@ function stockGainHTML({ added, skipped }, title) {
 function stockFinish(box, purchaseId) {
   if (!box?.isConnected || box.classList.contains("done")) return;
   box.classList.add("done");
-  if (box.querySelector(".rcs-item")) box.querySelector(".rcs-title").textContent = box.querySelector(".rcs-item:not(.put)") ? "재고 정리 끝" : "재고에 다 넣었어요";
+  const n = box.querySelectorAll(".rcs-item:not(.put)").length;   // 완료를 일찍 누르면 안 넣은 줄 수도 같이 알림
+  box.querySelector(".rcs-title").textContent = n ? `재고 정리 끝 (${n}줄은 넣지 않았어요)` : "재고에 다 넣었어요";
   setTimeout(() => {
     const note = box.previousElementSibling?.matches(".ok") ? box.previousElementSibling : null;   // 위 '영수증 n줄을 저장했어요'도 같이
     [box, note].forEach((x) => x?.classList.add("bye"));
@@ -2681,7 +2682,8 @@ function renderReceiptEdit() {
       loadDemand();   // 산 만큼 재고가 늘어남 → 재고 관리 칸 다시 (안 하면 '재고 0kg'이 그대로 보임)
       menusStale();   // 재료 가격이 바뀜 → 메뉴 창 자료도 새로
       $("#receiptResult .rc-stock-open").onclick = openStock;
-      if (!$("#receiptResult .rcs-item")) stockFinish($("#receiptResult .rc-stock"), r.purchase_id);   // 다 알아봤으면 바로 끝
+      // 다 알아봤으면 할 일이 없음: ✓ 표시만 하고 카드는 남겨 둠 (2초 만에 닫으면 칭찬 창에 가려 결과를 못 봄)
+      if (!$("#receiptResult .rcs-item")) $("#receiptResult .rc-stock").classList.add("done");
       else if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id, list, { date: v.date || r.date, supplier: v.supplier, items: v.items.map((x) => ({ ...x })) });
       renderCosts(r, true);
       rcFlash = r.purchase_id; rcSort = "new";   // 방금 올린 영수증이 맨 앞에서 한 번 반짝이게

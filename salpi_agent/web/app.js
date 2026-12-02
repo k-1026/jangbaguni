@@ -1278,59 +1278,38 @@ function renderExtraItemPage(r) {
   renderItemToc();
 }
 
-// 등급별 도매 경락가 표 (한우 · 돼지만, 재료 페이지에만 — 대시보드에는 넣지 않음)
-// 그래프 없이 표 한 장 + 한 문장 ("사장님이 사는 값은 경락가의 ○배") — 출처는 화면 맨 아래 안내 문구에
+// 등급별 도매 경락가 (한우 · 돼지만, 재료 페이지에만 — 대시보드에는 넣지 않음). 로그인 없이 다 보임
+// 등급 카드를 가로 한 줄로: 등급 이름 + 값만. 한우는 [kg당 | 120g | 150g | 200g] 로 1인분 값 보기
+// (돼지는 통째(도체) 값이라 1인분으로 나누면 틀린 숫자 → 버튼 없음)
+// 한우 1등급 카드만 연두 + '마트에서는 ○원' (맨 위 시세가 KAMIS 1등급 소매가라서). 아래 두 줄로 무슨 값인지 풀이
+// 소매가와 견준 '○배' · 나온 양 · 전국 평균 · 내 메뉴 원가율은 뺌 (12/2: 틀리게 읽히거나 사장님이 쓸 수 없는 숫자)
+let gradeG = 0;   // 카드 값 단위: 0 = kg당, 그 밖 = 1인분 g (한우만)
 function renderGradeTable(t) {
   $("#gradeTable")?.remove();
-  if (!t || !t.rows?.length) return;
-  const pig = t.rows.some((x) => x.all_price != null);
-  const unitCnt = pig ? "마리" : "상자";
-  const r = t.retail;
-  const times = r && t.compare_price ? r.price / t.compare_price : null;
-  const cmpName = t.compare_grade ? `${t.compare_grade}등급 도매 경락가` : "통째(도체) 도매 경락가";
-  const serving = r ? Math.round((r.price * SERVING_G) / 1000 / 10) * 10 : null;
+  const rows = (t?.rows || []).filter((x) => x.price);
+  if (!rows.length) return;
+  const beef = !!t.compare_grade, g = beef ? gradeG : 0;
+  const val = (kg) => won(g ? Math.round((kg * g) / 1000 / 10) * 10 : kg);   // 1인분은 10원 단위
+  const name = (x) => (/^\d+$/.test(x.grade) ? `${x.grade}등급` : x.grade);
+  const mart = beef && t.retail ? t.retail.price : null;   // 맨 위 시세 (마트 · 정육점 1등급 값, kg당)
   $("#priceBoard").insertAdjacentHTML("beforebegin", `
     <section class="card grade-table" id="gradeTable">
-      <div class="grade-head"><h3>등급별 도매 경락가</h3>
-        <p class="muted">${esc(t.market)}, ${mmdd(t.date)} 경매, kg당${pig ? " (돼지 통째)" : ""}</p></div>
-      <div class="g-body"><div>
-      <table class="g-table">
-        <thead><tr><th>등급</th><th class="r">경락가</th>${pig ? `<th class="r">전국 평균</th>` : ""}<th class="r">나온 양</th></tr></thead>
-        <tbody>${t.rows.map((x) => `<tr class="${x.grade === t.compare_grade ? "on" : ""}">
-          <th scope="row">${esc(x.grade)}${x.grade === t.compare_grade ? "<small>소매와 같은 등급</small>" : ""}</th>
-          <td class="r">${x.price ? won(x.price) : "-"}</td>
-          ${pig ? `<td class="r muted">${x.all_price ? won(x.all_price) : "-"}</td>` : ""}
-          <td class="r">${x.count ? `${Math.round(x.count).toLocaleString("ko-KR")}${unitCnt}` : "-"}</td>
-        </tr>`).join("")}</tbody>
-      </table>
-      ${pig ? `<p class="muted small g-pig">돼지는 부위 경매가 없어 통째 값과 견줬어요</p>` : ""}
-      </div>
-      ${times ? `<aside class="g-side">
-        <p class="g-times"><small>사장님이 사는 값 ${won(r.price)}은</small>${esc(cmpName)}의<b>${times.toFixed(1)}배</b></p>
-        <p class="g-serving">1인분(${SERVING_G}g)이면 재료비 약 <b>${won(serving)}</b></p>
-        <div class="g-menus" id="gMenus"></div>
-      </aside>` : ""}
-      </div>
+      <div class="grade-head"><div><h3>등급별 도매 경락가</h3>
+        <span>도매상이 경매장에서 사는 값이에요, ${esc(t.market)} ${mmdd(t.date)} 경매${beef ? "" : " (통째 kg당)"}</span></div>
+        ${beef ? `<div class="g-seg" role="group" aria-label="값 단위">${[0, 120, 150, 200].map((n) =>
+          `<button type="button" data-g="${n}" class="${n === g ? "on" : ""}" aria-pressed="${n === g}">${n ? `${n}g` : "kg당"}</button>`).join("")}</div>` : ""}</div>
+      <div class="g-cards">${rows.map((x) => {
+        const me = mart && x.grade === t.compare_grade;
+        return `<div class="${me ? "on" : ""}"><p>${esc(name(x))}</p><b>${val(x.price)}</b>${me ? `<small>마트에서는 ${val(mart)}</small>` : ""}</div>`;
+      }).join("")}</div>
+      <ul class="g-note">
+        ${mart ? `<li>맨 위에 나온 <b>${won(mart)}</b>은 마트, 정육점에서 파는 <b>${esc(t.compare_grade)}등급</b> 값이에요.</li>` : ""}
+        ${beef ? "" : `<li>돼지는 부위별이 아니라 <b>통째</b> 값이라, 맨 위 값과 바로 견줄 수 없어요.</li>`}
+        <li>여기는 도매상이 사는 값이라, 사장님이 사는 값은 이보다 비싸요.</li>
+      </ul>
     </section>`);
-  fillGradeMenus(ITEM);
-}
-
-const SERVING_G = 150;   // 고기 1인분 기준 무게 (식당 1인분 보통 150g · 화면에 '약'으로 표시)
-
-// 오른쪽 맨 아래: 이 재료가 들어가는 내 메뉴 · 원가율 (로그인 · 내 메뉴에 있을 때만)
-async function fillGradeMenus(item) {
-  if (!SIGNED_IN || !item) return;
-  try {
-    const [mine, costs] = await Promise.all([getJSON("/api/my-items"), getJSON("/api/costs", { auth: true })]);
-    const names = (mine.items || {})[item] || [];
-    const el = $("#gMenus");
-    if (!names.length || !el) return;
-    const rate = Object.fromEntries((costs.menus || []).map((m) => [m.menu, m]));
-    el.innerHTML = `<p class="g-menus-h">이 재료가 들어가는 내 메뉴</p>
-      <ul>${names.slice(0, 4).map((n) => `<li><span>${esc(n)}</span>${rate[n]
-        ? `<b class="${rate[n].high ? "up" : ""}">원가율 ${rate[n].cost_ratio_pct}%</b>` : ""}</li>`).join("")}</ul>
-      <a href="/?page=store#costs">메뉴별 원가율 보기 ›</a>`;
-  } catch (e) { /* 못 불러오면 이 줄만 안 보여 줌 */ }
+  const seg = $("#gradeTable .g-seg");
+  if (seg) seg.onclick = (e) => { const btn = e.target.closest("[data-g]"); if (btn) { gradeG = +btn.dataset.g; renderGradeTable(t); } };
 }
 
 function renderItemGoods() {

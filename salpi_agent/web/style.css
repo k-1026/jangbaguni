@@ -296,34 +296,24 @@ button.chip:hover { background: #F7FAF3; }
 .lg.event { background: #FFE9A8; }
 .lg.hol { border-left: 2px dashed var(--up); width: 0; }
 .lg.up { background: var(--up); } .lg.down { background: var(--down); }
-/* 재료 페이지 · 등급별 도매 경락가 표 (한우 · 돼지) */
-.grade-table { padding: 20px 22px; margin-bottom: 18px; }
-.grade-head h3 { margin: 0; font-size: 18px; } .grade-head p { margin: 4px 0 12px; font-size: 13px; }
-/* 등급별 경락가: 그래프 없이 표 + 한 문장 */
-.g-table { width: 100%; max-width: 600px; border-collapse: collapse; font-size: 15px; }   /* 넓으면 숫자 사이가 멀어 읽기 어려움 */
-.g-table thead th { text-align: left; font-size: 12px; font-weight: 500; color: var(--muted); padding: 0 10px 8px; }
-.g-table tbody th { text-align: left; padding: 12px 10px; font-size: 16px; white-space: nowrap; }
-.g-table tbody th small { margin-left: 8px; font-size: 11px; font-weight: 700; color: var(--accent); }
-.g-table td { padding: 12px 10px; border-top: 1px solid var(--outline-variant); white-space: nowrap; }
-.g-table tbody th { border-top: 1px solid var(--outline-variant); }
-.g-table .r { text-align: right; }
-.g-table tr.on th, .g-table tr.on td { background: var(--accent-container); font-weight: 700; }
-.g-body { display: grid; grid-template-columns: minmax(0, 600px) minmax(240px, 1fr); gap: 28px; align-items: start; }
-.g-pig { margin: 8px 0 0; }
-.g-side { padding: 20px 22px; border-radius: 14px; background: var(--surface-variant); display: grid; gap: 14px; }
-.g-times { margin: 0; font-size: 15px; font-weight: 700; }
-.g-times small { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 500; color: var(--muted); }
-.g-times b { display: block; margin-top: 2px; font-size: 34px; font-weight: 800; color: var(--up); line-height: 1.2; }
-.g-serving { margin: 0; padding-top: 12px; border-top: 1px solid var(--outline-variant); font-size: 14px; }
-.g-serving b { font-size: 16px; }
-.g-menus:empty { display: none; }
-.g-menus { padding-top: 12px; border-top: 1px solid var(--outline-variant); font-size: 14px; }
-.g-menus-h { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
-.g-menus ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
-.g-menus li { display: flex; justify-content: space-between; gap: 8px; }
-.g-menus li b { font-weight: 700; } .g-menus li b.up { color: var(--up); }
-.g-menus a { font-size: 13px; font-weight: 700; color: var(--primary, #2e7d5b); text-decoration: none; }
-@media (max-width: 860px) { .g-body { grid-template-columns: 1fr; } }
+/* 재료 페이지 · 등급별 도매 경락가 (한우 · 돼지): 등급 카드를 가로 한 줄로 꽉 채움 + 아래 풀이 두 줄 */
+.grade-table { padding: 18px 20px; margin-bottom: 18px; }
+.grade-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+.grade-head h3 { display: inline; margin: 0; font-size: 18px; }
+.grade-head span { margin-left: 10px; font-size: 13px; color: var(--muted); }
+.g-seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--surface-variant); }   /* kg당 | 120g | 150g | 200g */
+.g-seg button { padding: 6px 14px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; }
+.g-seg button.on { background: var(--primary-container); color: var(--on-primary-container); }
+.g-seg button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.g-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.g-cards div { padding: 14px 16px; border: 1px solid var(--outline-variant); border-radius: 14px; background: var(--surface); }
+.g-cards div.on { border-color: var(--primary); background: var(--primary-container); }   /* 맨 위 시세와 같은 등급 */
+.g-cards p { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+.g-cards b { display: block; font-size: 22px; font-weight: 800; line-height: 1.2; }
+.g-cards small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.g-note { margin: 12px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.7; color: var(--muted); }
+.g-note b { color: var(--ink); }
+@media (max-width: 700px) { .grade-head span { display: block; margin: 4px 0 0; } .g-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g-cards b { font-size: 19px; } }
 .chart-box { position: relative; flex: 1; min-height: 0; }
 
 /* 대시보드 아래 예측 문구 · 근거 */

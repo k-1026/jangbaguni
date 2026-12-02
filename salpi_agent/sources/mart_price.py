@@ -82,20 +82,14 @@ def _ingredient(name):
     return base
 
 
-# 바로가기는 검색하면 실제 상품이 나오는 것을 확인한 몰만 (12/2): 롯데마트 제타 · 농협몰은 그 상품이 없으면 엉뚱한 상품이 나옴
-# (예: 냉동 갈치 → 제타에서 '갈비'). 가격 비교(최저가)는 SHOPS 그대로 — 카드 가격 · 최저가 표시는 바뀌지 않음
-LINK_CHAINS = ("이마트", "신세계백화점")
-
-
 def shop_link(item):
-    """이마트몰 · SSG 중 더 싼 곳의 검색 결과로 가는 바로가기 (둘 다 조사 가격이 없으면 SSG)."""
-    q = quote(_ingredient(item["name"]))
+    """가장 싼 회사의 온라인몰 검색 결과로 가는 바로가기 (검색어는 재료 이름, _ingredient). 그 회사에 몰이 없으면 몰이 있는 회사 중 가장 싼 곳."""
     for c in item["chains"]:   # 이미 가격 낮은 순
-        if c["chain"] in LINK_CHAINS:
+        if c["chain"] in SHOPS:
             mall, url = SHOPS[c["chain"]]
-            return {"chain": c["chain"], "mall": mall, "price": c["price"], "lowest": c["chain"] == item["low_chain"], "url": url.format(q=q)}
-    mall, url = SHOPS["신세계백화점"]
-    return {"chain": item["low_chain"], "mall": mall, "price": None, "lowest": False, "url": url.format(q=q)}
+            return {"chain": c["chain"], "mall": mall, "price": c["price"], "lowest": c["chain"] == item["low_chain"],
+                    "url": url.format(q=quote(_ingredient(item["name"])))}
+    return None
 
 
 def category(name):

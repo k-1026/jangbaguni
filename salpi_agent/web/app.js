@@ -1395,12 +1395,12 @@ function renderBoard() {
   const scroll = $("#priceBoard .board-scroll");
   scroll.scrollLeft = scroll.scrollWidth;   // 좁은 화면은 최근 날짜부터 보이게
 }
-// 바꾸기 버튼 아무 곳이나 누르면 원 ↔ % 전환
-$("#priceBoard").addEventListener("click", (e) => {
-  if (!e.target.closest(".board-toggle")) return;
-  boardMode = boardMode === "won" ? "pct" : "won";
+// 토글을 바꾸면 원 ↔ % 전환 (12/3: 두 칸 버튼 → 토글)
+$("#priceBoard").addEventListener("change", (e) => {
+  if (e.target.id !== "boardSwitch") return;
+  boardMode = e.target.checked ? "pct" : "won";
   renderBoard();
-  $("#priceBoard .board-toggle").focus();   // 다시 그려도 키보드 초점이 버튼에 남게
+  $("#boardSwitch").focus();   // 다시 그려도 키보드 초점이 토글에 남게
 });
 function boardCard(d, rows, last) {
   const wonMode = boardMode === "won";
@@ -1436,15 +1436,9 @@ function boardCard(d, rows, last) {
         <p class="board-now"><b>${number(last.kg_price)}<small>원</small></b>
           ${change == null ? "" : `<span><strong class="${cls(change)}">${arrow(change)} ${boardSigned(change)}</strong> 직전 거래일${prev ? `(${mmdd(prev.date)})` : ""} 대비</span>`}</p>
       </div>
-      <button class="board-toggle" type="button" aria-label="증감 표시 단위 바꾸기 (지금 ${wonMode ? "등락액 (원)" : "등락률 (%)"})">
-        <span class="${wonMode ? "on" : ""}">등락액 (원)</span>
-        <span class="${wonMode ? "" : "on"}">등락률 (%)</span>
-      </button>
-    </div>
-    <div class="board-stats">
-      <div class="board-stat"><small>상승한 날</small><b>${ups.length}일</b><span>${totalName} ${ups.length ? boardSigned(total(ups)) : "-"}</span></div>
-      <div class="board-stat"><small>하락한 날</small><b>${downs.length}일</b><span>${totalName} ${downs.length ? boardSigned(total(downs)) : "-"}</span></div>
-      <div class="board-stat"><small>가장 크게 움직인 날</small><b>${big ? `${mmdd(big.date)} <span class="${cls(boardValue(big))}" style="margin:0;font-size:inherit">${arrow(boardValue(big))} ${boardText(boardValue(big))}</span>` : "-"}</b></div>
+      <label class="board-switch"><span class="${wonMode ? "on" : ""}">등락액 (원)</span>
+        <input type="checkbox" class="switch" id="boardSwitch" ${wonMode ? "" : "checked"} aria-label="등락률 (%)로 보기">
+        <span class="${wonMode ? "" : "on"}">등락률 (%)</span></label>
     </div>
     <div class="board-scroll"><div class="board-inner" style="--days:${rows.length}">
       <div class="board-plot">
@@ -1453,6 +1447,11 @@ function boardCard(d, rows, last) {
       </div>
       <div class="board-days">${days}</div>
     </div></div>
+    <div class="board-stats">
+      <div class="board-stat"><small>상승한 날</small><b>${ups.length}일</b><span>${totalName} ${ups.length ? boardSigned(total(ups)) : "-"}</span></div>
+      <div class="board-stat"><small>하락한 날</small><b>${downs.length}일</b><span>${totalName} ${downs.length ? boardSigned(total(downs)) : "-"}</span></div>
+      <div class="board-stat"><small>가장 크게 움직인 날</small><b>${big ? `${mmdd(big.date)} <span class="${cls(boardValue(big))}" style="margin:0;font-size:inherit">${arrow(boardValue(big))} ${boardText(boardValue(big))}</span>` : "-"}</b></div>
+    </div>
     <p class="board-legend">
       <span><i style="background:var(--up)"></i>상승</span><span><i style="background:var(--down)"></i>하락</span>
     </p></div>`;
@@ -5788,7 +5787,9 @@ function goToAlert(id) {
   if (a.href) { location.href = a.href; return; }
   if (a.item) { location.href = `/?item=${encodeURIComponent(a.item)}`; return; }
   closeChat();
-  if (ITEM) { location.href = "/#dashboard"; return; }
+  // 시세보드가 없는 화면(재료 · 판매처 상세 · 나의 가게 · 로그인)에서는 첫 화면으로 (12/3: 판매처 상세에서 눌러도 안 움직였음)
+  if (ITEM || CHAIN || document.body.classList.contains("store-view") || AUTH_VIEW) { location.href = "/#dashboard"; return; }
+  document.querySelector('#appNav button[data-tab="home"]')?.click();   // 앱 · 폰: 가격 비교 · 예측률 탭이면 홈 탭으로 바꾼 뒤
   goSlide(0, "auto");
   setPaused(true);   // 보는 동안 다른 야채로 넘어가지 않게 (일시정지 버튼으로 다시 자동)
   $("#dashboard").scrollIntoView({ behavior: "smooth" });

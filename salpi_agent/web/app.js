@@ -102,6 +102,13 @@ if (ITEM) {
   document.body.classList.add("item-view");
   $("#itemPage").hidden = false;
 }
+// 판매처 상세 페이지(/?chain=농협하나로마트): 참가격에서 그 판매처가 가장 싼 재료 카드만 (12/2)
+const CHAIN = !ITEM && new URLSearchParams(location.search).get("chain");
+if (CHAIN) {
+  document.body.classList.add("chain-view");
+  $("#chainPage").hidden = false;
+  document.title = `${CHAIN} 최저가 재료 - 살피`;
+}
 // 로그인 상태: 서버(/api/auth/*, Supabase 로그인)가 준 로그인 표를 이 브라우저에 보관 → 서버에 'Authorization: Bearer' 로 보냄
 // '로그인 유지'를 켜면 브라우저를 닫아도 유지(localStorage), 끄면 창을 닫으면 풀림(sessionStorage). 비밀번호는 보관하지 않음
 const LOGIN_KEY = "salpi_login";
@@ -828,18 +835,20 @@ function openMartPopup(x) {
   const rows = x.chains.length > 1 ? `<h4>판매처별 가격</h4>${martChainList(x)}` : "";
   const m = document.createElement("div");
   m.className = "mart-modal";
-  m.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${esc(x.name)} 대형마트 판매가"><button type="button" class="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <h3>${martName(x.name)}</h3><p class="mart-low"><b>${won(x.low)}</b></p>${martShop(x.shop)}${rows}</div>`;
+  m.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${esc(x.name)} 참가격"><button type="button" class="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h3>${martName(x.name)}</h3><p class="mart-low"><b>${won(x.low)}</b></p>
+    ${x.daegu ? `<p class="kca-daegu">대구 매장 <b>${won(x.daegu.price)}</b></p>` : ""}
+    <p class="kca-cheap">${x.chains.length > 1 ? "가장 쌈 · " : "한 곳만 조사 · "}${esc(x.low_chain)}</p>${rows}</div>`;   // 평균 · 가장 비쌈은 아래 목록에 다 있어 창에서는 뺌 (12/2: 웹 창 줄이 안 맞았음)
   m.addEventListener("click", (ev) => { if (ev.target === m || ev.target.closest(".x")) closeMartModal(); });
   document.addEventListener("keydown", martModalKey);
   document.body.appendChild(m);
   m.querySelector(".x").focus();
 }
-// 대형마트 카드를 누르면 그 카드 품목이 창으로 뜸. 최저가 바로가기 버튼 · 판매처별 가격 펼치기는 그대로
+// 참가격 카드를 누르면 그 카드 품목이 창으로 뜸. 판매처별 가격 펼치기는 그대로
 // 안드로이드 앱 · 폰 아래 메뉴는 자기 쪽(appnav.js)이 띄우므로 여기서는 빠짐 (창이 두 번 뜨지 않게)
 document.addEventListener("click", (e) => {
   const card = e.target.closest("#martGrid .mart-item");
-  if (!card || navigator.userAgent.includes("SalpiApp") || document.getElementById("appNav") || e.target.closest(".mart-shop, .mart-chains")) return;
+  if (!card || navigator.userAgent.includes("SalpiApp") || document.getElementById("appNav") || e.target.closest(".mart-chains")) return;
   openMartPopup(martItems().find((x) => x.name === card.querySelector("h3").title));
 });
 
@@ -3539,11 +3548,10 @@ function skyIcon(s) {
 }
 
 // ---------------------------------------------------------------
-// 대형마트 판매가 (한국소비자원 참가격, 음식 재료만): 가장 싼 회사 · 보통 가격 · 2주 전 대비
+// 한국소비자원 참가격 (매장 판매가, 음식 재료만): 최저 · 평균 · 최고 막대 · 대구 매장 · 2주 전 대비
 // ---------------------------------------------------------------
 const MART_FIRST = 12;   // 처음에 보여 줄 카드 수 (더보기마다 12개씩 더)
 let mart = null, martCat = "전체", martPage = 1;
-let martQ = "";   // 위 검색창의 '대형마트 판매가에서 더 보기'로 들어온 검색어 (첫 화면 대형마트 칸을 이 말로 거름)
 let martReq = null;
 const martItems = () => (Array.isArray(mart?.items) ? mart.items : []);
 // 대형마트 판매가는 한 번만 받음 (첫 화면 칸과 위 검색창이 같이 씀). 실패하면 다음에 다시 시도
@@ -3552,16 +3560,73 @@ function ensureMart() {
   return martReq;
 }
 
-const martChange = (v) => (v == null ? "" : v > 0
-  ? `<span class="mart-chg mart-up">2주 전보다 ▲${v.toFixed(1)}%</span>`
-  : v < 0 ? `<span class="mart-chg mart-down">2주 전보다 ▼${Math.abs(v).toFixed(1)}%</span>`
-  : `<span class="mart-chg">2주 전과 같아요</span>`);
 
-// 최저가 회사의 온라인몰 검색 결과로 가는 바로가기 (그 회사에 몰이 없으면 몰 있는 회사 중 가장 싼 곳)
-// 온라인몰 바로가기 버튼 (새 창)
+// 밖으로 나가는 링크 아이콘 (새 창)
 const EXT_ICON = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
-const martShop = (s) => (!s ? "" : `<div class="mart-shop-row"><a class="mart-shop" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"
-    title="${esc(s.mall)}로 가요. ${esc(s.chain)} 매장가 기준이라 온라인몰 가격은 다를 수 있어요"><span class="mart-go">최저가 바로가기${EXT_ICON}</span></a></div>`);
+
+// 참가격 카드 아래쪽: 평균 · 가장 비싼 값(그 아래 판매처) — 12/2 정보가 많아 정리 (평균보다 몇 % 싼지는 뺌)
+function kcaBar(x) {
+  if (!x || x.chains.length < 2) return "";
+  const hi = x.chains[x.chains.length - 1];
+  return `<dl class="kca-range">
+      <div><dt>평균</dt><dd>${won(x.avg)}</dd></div>
+      <div><dt>가장 비쌈</dt><dd>${won(x.high)}<small>${esc(hi.chain)}</small></dd></div>
+    </dl>`;
+}
+
+// 참가격 보드 (고른 종류 기준): 왼쪽 판매처별 가격 수준 막대(차트) · 오른쪽 판매처별 최저가 재료 수(누르면 상세)
+// 가격 수준 = 같은 재료의 판매처 평균보다 몇 % 싼지 · 비싼지의 평균 (재료 5개 이상 조사된 곳만)
+function kcaStats(list) {
+  const lvl = {}, wins = {};
+  for (const x of list.filter((i) => i.chains.length > 1)) {
+    for (const c of x.chains) (lvl[c.chain] ||= []).push((c.price / x.avg - 1) * 100);
+    wins[x.low_chain] = (wins[x.low_chain] || 0) + 1;
+  }
+  const level = Object.entries(lvl).filter(([, v]) => v.length >= 5)
+    .map(([c, v]) => ({ c, p: v.reduce((s, a) => s + a, 0) / v.length, n: v.length })).sort((a, b) => a.p - b.p);
+  return { level, wins: Object.entries(wins).sort((a, b) => b[1] - a[1]) };
+}
+function martDash(list) {
+  const { wins } = kcaStats(list), maxW = Math.max(1, ...wins.map((r) => r[1]));
+  // 2주 전 대비(change_pct)는 화면에 안 보임 — 시세 예측과 맞는지 따로 확인하는 자료로만 (12/2)
+  return `<div class="kca-col"><h4><span class="kca-chip">판매처별 가격 수준</span></h4><div class="chart-box kca-chart"><canvas id="kcaChart" aria-label="판매처별 가격 수준 막대그래프"></canvas></div></div>
+    <div class="kca-col"><h4><span class="kca-chip">판매처별 최저가 재료 수</span><small>누르면 그 재료들을 볼 수 있어요</small></h4>
+      <ul class="kca-wins">${wins.map(([c, n]) => `<li><a href="/?chain=${encodeURIComponent(c)}" title="${esc(c)}가 가장 싼 재료 ${n}개 보기">
+        <span class="kca-l">${esc(c)}</span><span class="kca-track"><i style="width:${(n / maxW * 100).toFixed(1)}%"></i></span><b>${n}개 ›</b></a></li>`).join("")}</ul></div>`;
+}
+// 판매처별 가격 수준 막대: 메인 '전체 시세' 눕힌 막대와 같은 모양 (0 = 판매처 평균, 싸면 초록 왼쪽 · 비싸면 빨강 오른쪽)
+let kcaChart = null;
+function drawKcaChart(level) {
+  kcaChart?.destroy();
+  const canvas = $("#kcaChart");
+  if (!canvas || !level.length) return;
+  canvas.parentNode.style.height = `${level.length * 30 + 34}px`;
+  const vals = level.map((r) => +r.p.toFixed(1)), lim = Math.max(4, Math.ceil(Math.max(...vals.map(Math.abs)) * 1.5));
+  kcaChart = new Chart(canvas.getContext("2d"), {
+    type: "bar",
+    data: { labels: level.map((r) => r.c), datasets: [{ data: vals, backgroundColor: vals.map((v) => (v > 0 ? "#E2453C" : "#1E9E7A")), borderRadius: 4, barThickness: 16 }] },
+    options: {
+      indexAxis: "y", maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (x) => ` 재료 ${level[x.dataIndex].n}개 기준 평균보다 ${Math.abs(vals[x.dataIndex])}% ${vals[x.dataIndex] > 0 ? "비싸요" : "싸요"}` } } },
+      scales: {
+        x: { min: -lim, max: lim, position: "top", grid: { color: (g) => (g.tick.value === 0 ? cssVar("--chart-ink") : cssVar("--chart-grid")) },
+          ticks: { color: cssVar("--chart-tick"), font: { size: 11 }, stepSize: Math.ceil(lim / 2), callback: (v) => (v === 0 ? "평균" : `${Math.abs(v)}%`) } },
+        y: { grid: { display: false }, ticks: { color: cssVar("--chart-ink"), font: { size: 13, weight: "700" }, autoSkip: false } },
+      },
+      onClick: (_e, els) => { if (els.length) location.assign(`/?chain=${encodeURIComponent(level[els[0].index].c)}`); },
+    },
+    plugins: [{ id: "vals", afterDatasetsDraw(ch) {   // 막대 끝에 '7.7% 쌈'
+      const { ctx } = ch;
+      ch.getDatasetMeta(0).data.forEach((b, i) => {
+        const v = vals[i];
+        ctx.save();
+        ctx.fillStyle = cssVar("--chart-ink"); ctx.font = "700 12px Noto Sans KR"; ctx.textBaseline = "middle"; ctx.textAlign = v > 0 ? "left" : "right";
+        ctx.fillText(v === 0 ? "평균" : `${Math.abs(v)}% ${v > 0 ? "비쌈" : "쌈"}`, b.x + (v > 0 ? 6 : -6), b.y);
+        ctx.restore();
+      });
+    } }],
+  });
+}
 
 // 품목 이름을 두 줄로: '쇠고기 등심' / '(1등급, 100g)' — 괄호가 없으면 한 줄
 // 원래 자료에 무게가 없는 품목은 통째로 파는 단위를 적어 줌
@@ -3572,37 +3637,77 @@ function martName(name) {
   return `<span class="mart-name">${esc(base)}</span>${spec ? `<small class="mart-spec">${esc(spec)}</small>` : ""}`;
 }
 
-// 판매처별 가격 목록: 줄마다 그 회사 온라인몰 검색으로 가는 링크 (몰이 없는 회사는 글자만)
-const martChainList = (x) => `<ul>${x.chains.map((c) => {
-  const body = `<span>${esc(c.chain)}</span><b>${won(c.price)}${c.url ? EXT_ICON : ""}</b>`;
-  return `<li${c.price === x.low ? ' class="mart-min"' : ""}>${c.url ? `<a class="mart-chain-link" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer" title="${esc(c.chain)} 온라인몰에서 보기">${body}</a>` : body}</li>`;
-}).join("")}</ul>`;
+// 판매처별 가격 목록 (참가격 매장가, 링크 없음)
+const martChainList = (x) => `<ul>${x.chains.map((c) =>
+  `<li${c.price === x.low ? ' class="mart-min"' : ""}><span>${esc(c.chain)}</span><b>${won(c.price)}</b></li>`).join("")}</ul>`;
 
 function martCard(x) {
   const one = x.chains.length === 1;   // 한 회사에서만 조사된 재료는 비교 없이
   return `<article class="mart-item${one ? "" : " has-cmp"}">
     <h3 title="${esc(x.name)}">${martName(x.name)}</h3>
     <p class="mart-low"><b>${won(x.low)}</b></p>
-    ${martShop(x.shop)}
+    ${x.daegu ? `<p class="kca-daegu">대구 매장 <b>${won(x.daegu.price)}</b></p>` : `<p class="kca-daegu none" aria-hidden="true">&nbsp;</p>`}
+    <p class="kca-cheap">${one ? "한 곳만 조사 · " : "가장 쌈 · "}${esc(x.low_chain)}</p>
+    ${kcaBar(x)}
     ${one ? `<div class="mart-chains" aria-hidden="true"></div>` : `<details class="mart-chains"><summary>판매처별 가격</summary>
       ${martChainList(x)}
     </details>`}
   </article>`;
 }
 
+let kcaCat = "전체";
+// 메인 가격 비교: 종류 버튼 + 대시보드 (재료 카드는 판매처 상세 페이지에서)
+function renderKca() {
+  const list = mart.items.filter((x) => kcaCat === "전체" || x.category === kcaCat), { level } = kcaStats(list);
+  $("#kcaFilter").innerHTML = ["전체", ...mart.categories].map((c) =>
+    `<button type="button" role="tab" data-cat="${esc(c)}" aria-selected="${c === kcaCat}">${esc(c)}</button>`).join("");
+  const cheap = level[0], dear = level.at(-1);
+  $("#kcaHead").innerHTML = cheap && dear && cheap !== dear
+    ? `${kcaCat === "전체" ? "" : `${esc(kcaCat)}은 `}평균적으로 <b class="kca-down">${esc(cheap.c)}</b>가 가장 싸고 <b class="kca-up">${esc(dear.c)}</b>이(가) 가장 비싸요`
+    : "같은 재료를 판매처마다 얼마에 파는지 비교했어요";
+  $("#martDash").innerHTML = martDash(list);
+  drawKcaChart(level);
+  renderKcaFound();   // 찾는 말이 있으면 바뀐 종류 안에서 다시 찾음
+}
+// 참가격 안에서 찾기: 고른 종류 안에서 이름이 맞는 재료 → 가장 싼 곳 · 값 · 평균보다 몇 % · 판매처 수 (누르면 판매처별 가격 창)
+const KCA_FOUND_MAX = 12;
+function renderKcaFound() {
+  const q = $("#kcaQ").value.trim(), box = $("#kcaFound");
+  box.hidden = !q;
+  $("#martDash").hidden = !!q;
+  if (!q || !mart) return;
+  const hits = mart.items.filter((x) => (kcaCat === "전체" || x.category === kcaCat) && searchMatch(x.name, q)).sort(startsFirst(q));
+  box.innerHTML = hits.length
+    ? `<h4>'${esc(q)}' 찾은 재료 ${hits.length}개${hits.length > KCA_FOUND_MAX ? ` <small>앞의 ${KCA_FOUND_MAX}개만 보여요</small>` : ""}</h4>
+      <ul>${hits.slice(0, KCA_FOUND_MAX).map((x) => {
+        const save = x.chains.length > 1 ? Math.round((1 - x.low / x.avg) * 100) : 0;
+        return `<li><button type="button" data-kca-item="${esc(x.name)}">
+          <span class="kca-fn">${martName(x.name)}</span>
+          <span class="kca-fp"><b>${won(x.low)}</b><small>${esc(x.low_chain)}${x.chains.length > 1 ? ` 최저 · ${x.chains.length}곳 비교` : " 한 곳 조사"}</small></span>
+          <em>${save > 0 ? `평균보다 ${save}% 쌈` : ""}</em></button></li>`;
+      }).join("")}</ul>`
+    : `<p class="muted">'${esc(q)}'이(가) 들어간 재료가 ${kcaCat === "전체" ? "참가격에" : `${esc(kcaCat)}에`} 없어요</p>`;
+}
+$("#kcaQ").addEventListener("input", renderKcaFound);
+$("#kcaFound").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-kca-item]");
+  if (b) openMartPopup(martItems().find((x) => x.name === b.dataset.kcaItem));
+});
+$("#kcaFilter").onclick = (e) => {
+  const b = e.target.closest("[data-cat]");
+  if (b) { kcaCat = b.dataset.cat; renderKca(); }
+};
+// 판매처 상세: 그 판매처가 가장 싼 재료 (대시보드 '최저가 재료 수'와 같게 두 곳 이상 조사된 재료만), 가나다 순
+const chainItems = () => martItems().filter((x) => x.low_chain === CHAIN && x.chains.length > 1).sort((a, b) => a.name.localeCompare(b.name, "ko"));
 function renderMart() {
-  // 가나다 순 (카드에 오름 · 내림 표시가 없어 예전 '오른 재료 먼저' 순서는 뒤죽박죽으로 보였음 → 찾기 쉽게 이름 순)
-  const list = mart.items.filter((x) => (martCat === "전체" || x.category === martCat) && (!martQ || searchMatch(x.name, martQ))).sort((a, b) => a.name.localeCompare(b.name, "ko"));
-  $("#martFilter").innerHTML = ["전체", ...mart.categories].map((c) =>
+  const all = chainItems(), list = all.filter((x) => martCat === "전체" || x.category === martCat);
+  $("#chainTitle").textContent = `${CHAIN} 최저가 재료 ${all.length}개`;
+  $("#martFilter").innerHTML = ["전체", ...mart.categories.filter((c) => all.some((x) => x.category === c))].map((c) =>
     `<button type="button" data-cat="${esc(c)}" class="${c === martCat ? "active" : ""}" aria-pressed="${c === martCat}">${esc(c)}</button>`).join("");
-  // 위 검색창에서 넘어온 검색어: 결과를 한 번에 다 보여 주고, 지우는 버튼
-  $("#martQ")?.remove();
-  if (martQ) $("#martGrid").insertAdjacentHTML("beforebegin", `<p class="mart-q" id="martQ">'${esc(martQ)}' 검색 결과 <b>${list.length}개</b>
-    <button type="button" id="martQClear">전체 보기</button></p>`);
-  const pages = martQ ? 1 : Math.ceil(list.length / MART_FIRST);
+  const pages = Math.ceil(list.length / MART_FIRST);
   martPage = Math.min(martPage, pages || 1);
-  $("#martGrid").innerHTML = list.length ? (martQ ? list : list.slice(0, martPage * MART_FIRST)).map(martCard).join("")
-    : `<p class="muted">이 종류는 이번 조사에 없어요</p>`;
+  $("#martGrid").innerHTML = list.length ? list.slice(0, martPage * MART_FIRST).map(martCard).join("")
+    : `<p class="muted">${all.length ? "이 종류는 없어요" : "이번 조사에서 이 판매처가 가장 싼 재료가 없어요"}</p>`;
   // 12개씩 더 보기: "더보기 지금 몇 번째 | 모두 몇 번" (끝까지 보면 처음으로 접기)
   const btn = $("#martAll");
   btn.hidden = pages <= 1;
@@ -3623,22 +3728,26 @@ new ResizeObserver(() => fitMartNames()).observe($("#martGrid"));   // 화면 �
 document.fonts?.ready.then(fitMartNames);                            // 글꼴을 다 받은 뒤 다시 재기
 
 async function loadMart() {
+  const box = CHAIN ? "#martGrid" : "#martDash";
   try { await ensureMart(); }
-  catch (e) { $("#martBasis").textContent = ""; $("#martGrid").innerHTML = `<p class="muted">${loadFail("대형마트 판매가", e)}</p>`; return; }
-  $("#martBasis").textContent = "한국소비자원 참가격, 맨 위 검색창에서 품목 이름으로 찾을 수 있어요";   // 검색창은 하나 (대형마트 칸에 따로 두지 않음)
-  renderMart();
+  catch (e) { if (CHAIN) $("#martBasis").textContent = ""; $(box).innerHTML = `<p class="muted">${loadFail("참가격", e)}</p>`; return; }
+  const day = (mart.date || "").slice(5).replace("-", "/");
+  if (CHAIN) { $("#martBasis").textContent = `한국소비자원 참가격 ${day} 매장 조사 · 같은 재료를 판 판매처 중 ${CHAIN}가 가장 쌌던 재료예요`; renderMart(); return; }
+  renderKca();
 }
-document.addEventListener("click", (e) => {
-  if (e.target.closest("#martQClear")) { martQ = ""; martPage = 1; renderMart(); }
-});
 // 위 검색창에서 대형마트 품목을 고르면: 대형마트 판매가 칸의 그 카드까지 펼쳐서 내려가고 잠깐 테두리로 표시
 async function goMartItem(name) {
   await ensureMart();
-  martQ = ""; martCat = "전체";
-  const idx = [...mart.items].sort((a, b) => a.name.localeCompare(b.name, "ko")).findIndex((x) => x.name === name);
-  martPage = Math.floor(Math.max(idx, 0) / MART_FIRST) + 1;
+  const x = martItems().find((i) => i.name === name);
+  if (!x) return;
+  if (!CHAIN || x.low_chain !== CHAIN || x.chains.length < 2) {   // 한 곳만 조사된 재료는 그 판매처 페이지에 없음 → 창으로
+    if (x.chains.length < 2) { openMartPopup(x); return; }
+    location.assign(`/?chain=${encodeURIComponent(x.low_chain)}&mi=${encodeURIComponent(name)}`);
+    return;
+  }
+  martCat = "전체";
+  martPage = Math.floor(Math.max(chainItems().findIndex((i) => i.name === name), 0) / MART_FIRST) + 1;
   renderMart();
-  if (!$("#mart").offsetParent) document.querySelector('#appNav button[data-tab="buy"]')?.click();   // 폰 아래 메뉴: 대형마트 화면으로 바꾼 뒤
   const card = [...$("#martGrid").querySelectorAll(".mart-item h3")].find((h) => h.title === name)?.closest(".mart-item");
   if (!card) return;
   card.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -3655,12 +3764,13 @@ $("#martGrid").addEventListener("toggle", (e) => {
   $("#martGrid").querySelectorAll(".mart-chains[open]").forEach((d) => { if (d !== e.target) d.open = false; });
 }, true);
 $("#martAll").onclick = () => {
-  const pages = Math.ceil(mart.items.filter((x) => martCat === "전체" || x.category === martCat).length / MART_FIRST);
+  const pages = Math.ceil(chainItems().filter((x) => martCat === "전체" || x.category === martCat).length / MART_FIRST);
   if (martPage < pages) { martPage += 1; renderMart(); return; }
   martPage = 1;
   renderMart();
-  $("#mart").scrollIntoView({ block: "start" });
+  $("#chainPage").scrollIntoView({ block: "start" });
 };
+
 
 // ---------------------------------------------------------------
 // 살피 예측률: ~ 11/25 화면 예측을 7일 뒤 실제 시세와 비교해 맞춘 비율, 확정 채점만 · 숫자 고정 (/api/forecast-score, spec F9)
@@ -4194,10 +4304,9 @@ function setupSearch(searchInput, searchList, idp) {
         <span class="nm">${markHit(m ? m[1] : x.name, word)}${m ? `<em>${esc(m[2])}</em>` : ""}</span>
         <span class="pr"><b>${won(x.low)}</b>${x.low_chain ? `<small>${esc(x.low_chain)}</small>` : ""}</span></a>`;
     };
-    const more = marts.length > MART_IN_SEARCH ? `<a class="search-more" href="/#mart" data-mart-more="${esc(word)}" aria-label="대형마트 판매가에서 더 보기">더 보기 ›</a>` : "";
     searchList.innerHTML = searchHits.length
       ? (items.length ? `<p class="search-group">재료 시세 ${items.length}개</p>${items.map((h, i) => hit(h, i)).join("")}` : "")
-        + (martShown.length ? `<p class="search-group g-mart"><span>대형마트 최저가 ${marts.length}개</span>${more}</p>${martShown.map((x, i) => martHit(x, items.length + i)).join("")}` : "")
+        + (martShown.length ? `<p class="search-group g-mart"><span>참가격 최저가 ${marts.length}개</span></p>${martShown.map((x, i) => martHit(x, items.length + i)).join("")}` : "")
         + (goods.length ? `<p class="search-group">식봄 상품 ${goods.length}개</p>${goods.map((h, i) => hit(h, items.length + martShown.length + i)).join("")}` : "")
       : `<p class="search-empty">${overview.length ? `'${esc(word)}'이(가) 들어간 재료나 대형마트 품목이 없어요` : "시세를 불러오는 중이에요"}</p>`;
     searchList.hidden = false;
@@ -4236,17 +4345,9 @@ function setupSearch(searchInput, searchList, idp) {
     }
   });
   searchList.addEventListener("click", (e) => {
-    const m = e.target.closest("[data-mart]"), more = e.target.closest("[data-mart-more]");
-    // 대형마트 품목: 첫 화면이면 그 자리에서 카드로 이동, 다른 화면이면 첫 화면으로 가서 이동
-    if (m) { e.preventDefault(); if (!ITEM && !document.body.classList.contains("store-view")) goMartItem(m.dataset.mart); else location.assign(`/?mi=${encodeURIComponent(m.dataset.mart)}#mart`); }
-    // 더 보기: 첫 화면이면 그 자리에서 대형마트 칸을 검색어로 거르고, 다른 화면이면 첫 화면으로 가서 거름
-    if (more && !ITEM && !document.body.classList.contains("store-view")) {
-      e.preventDefault();
-      martQ = more.dataset.martMore; martCat = "전체"; martPage = 1;
-      renderMart();
-      $("#mart").scrollIntoView({ behavior: "smooth", block: "start" });
-    } else if (more) more.href = `/?mq=${encodeURIComponent(more.dataset.martMore)}#mart`;
-    if (m || more || e.target.closest(".search-hit")) closeSearch();
+    const m = e.target.closest("[data-mart]");
+    if (m) { e.preventDefault(); goMartItem(m.dataset.mart); }   // 참가격 품목: 그 품목이 가장 싼 판매처 상세 페이지의 카드로
+    if (m || e.target.closest(".search-hit")) closeSearch();
   });
   document.addEventListener("click", (e) => { if (!box.contains(e.target)) closeSearch(); });
   document.addEventListener("focusin", (e) => { if (!box.contains(e.target)) closeSearch(); });
@@ -4254,7 +4355,6 @@ function setupSearch(searchInput, searchList, idp) {
 }
 
 const topSearch = setupSearch($("#searchInput"), $("#searchList"), "hit");
-martQ = new URLSearchParams(location.search).get("mq") || "";   // 다른 화면에서 '대형마트 판매가에서 더 보기'로 넘어온 검색어
 // 휴대폰은 검색창이 좁아서 안내 글자가 '어떤 식…'으로 잘림 → 짧은 문구로
 const narrowSearch = matchMedia("(max-width: 520px)");
 const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "검색" : "재료의 시세나 대형마트 품목 검색"; };

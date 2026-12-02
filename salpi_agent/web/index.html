@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">   <!-- 글꼴 파일을 기다리지 않고 화면부터 그림 -->
-  <link rel="stylesheet" href="/static/style.css?v=515">
+  <link rel="stylesheet" href="/static/style.css?v=525">
   <script>/* 화면 모드(마이페이지 › 개인 설정): 그리기 전에 정해 밝은 화면이 번쩍이지 않게 */ try { var t = localStorage.getItem("salpi_theme") || "light"; if (t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
 </head>
 <body>
@@ -39,7 +39,7 @@
     <nav class="nav">
       <a href="/#dashboard">시세 대시보드</a>
       <a href="/#score">살피 예측률</a>
-      <a href="/#mart">대형마트 판매가</a>
+      <a href="/#mart">가격 비교</a>
       <a href="/#context">시세 영향 정보</a>
     </nav>
     <div class="search" role="search">
@@ -339,6 +339,21 @@
     <div class="card" id="costCard"><div class="skel" role="status" aria-label="원가율을 불러오는 중이에요"><i></i><i></i><i></i></div></div>
   </section>
 
+  <!-- 판매처 상세 (/?chain=농협하나로마트): 그 판매처가 가장 싼 재료 카드만 (12/2) -->
+  <section class="wrap section chain-page" id="chainPage" hidden>
+    <a class="chain-back" href="/#mart">‹ 가격 비교로</a>
+    <div class="section-head">
+      <h2 id="chainTitle">판매처 최저가 재료</h2>
+      <p class="muted" id="martBasis">참가격을 불러오는 중이에요</p>
+    </div>
+    <div class="card mart-card">
+      <div class="filter mart-filter" id="martFilter" role="group" aria-label="재료 종류"></div>
+      <p class="mart-hint">카드를 누르면 판매처별 가격을 볼 수 있어요.</p>   <!-- 폰에서만 보임 -->
+      <div class="mart-grid" id="martGrid"><p class="muted">불러오는 중</p></div>
+      <button class="order-all mart-all" id="martAll" type="button" hidden>모두 보기</button>
+    </div>
+  </section>
+
   <!-- 살피 예측률 ~ 시세 영향 정보: 과일 · 야채 무늬 바탕을 끊김 없이 한 장으로 -->
   <div class="pattern-zone home-only">
 
@@ -351,17 +366,30 @@
     <div class="card score-card" id="scoreCard"><p class="muted">불러오는 중</p></div>
   </section>
 
-  <!-- 대형마트 판매가: 한국소비자원 참가격 중 음식 재료만 (회사별 가격 · 2주 전 대비) -->
+  <!-- 한국소비자원 참가격: 매장 판매가 중 음식 재료만 (회사별 가격 · 최저 · 평균 · 최고 · 2주 전 대비). 온라인몰 링크 없음 (12/2) -->
   <section class="wrap section home-only" id="mart">
     <div class="section-head">
-      <h2>대형마트 판매가</h2>
-      <p class="muted" id="martBasis">대형마트 판매가를 불러오는 중이에요</p>
+      <h2>한국소비자원 참가격</h2>
+      <p class="muted">오프라인 매장 판매가를 판매처마다 비교해요</p>
+        <!-- 참가격 안에서만 찾기: 제목 줄 오른쪽. 재료 이름을 치면 카드 안에 어디가 가장 싼지 바로 -->
+      <label class="kca-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <input type="search" id="kcaQ" placeholder="참가격에서 재료 찾기 (예: 두부)" aria-label="참가격에서 재료 찾기" autocomplete="off"></label>
     </div>
-    <div class="card mart-card">
-      <div class="filter mart-filter" id="martFilter" role="group" aria-label="재료 종류"></div>
-      <p class="mart-hint">판매처별 가격은 파란 표시 제품 카드를 눌러보세요.</p>   <!-- 폰에서만 보임 -->
-      <div class="mart-grid" id="martGrid"><p class="muted">불러오는 중</p></div>
-      <button class="order-all mart-all" id="martAll" type="button" hidden>모두 보기</button>
+    <!-- 참가격 보드: 메인 시세 대시보드와 같은 모양 (폴더 탭 · 큰 흰 카드 하나) -->
+    <div class="kca-board">
+      <!-- 재료 종류: 예측률 칸처럼 카드 위에 붙은 폴더 탭 (고른 탭은 아래 카드와 이어짐) -->
+      <div class="kca-tabs" id="kcaFilter" role="tablist" aria-label="재료 종류"></div>
+      <article class="slide card kca-card">
+        <div class="chart-head">
+          <div><h3>가격 비교 <small>판매처별</small></h3>
+            <p class="price-now muted" id="kcaHead">같은 재료를 판매처마다 얼마에 파는지 비교했어요</p></div>
+          <div class="legend"><span><i class="lg down"></i>평균보다 쌈</span><span><i class="lg up"></i>평균보다 비쌈</span></div>
+        </div>
+        <div class="kca-found" id="kcaFound" hidden></div>
+        <div class="kca-cols" id="martDash"><p class="muted">불러오는 중</p></div>
+        <p class="overview-note">한국소비자원 참가격은 <b>판매처·지역별 가격 차이</b>를 비교해 합리적인 소비를 돕고,
+          <b>유통·서비스 업계 간 가격 경쟁</b>을 유도해 가계 부담을 줄이려고 운영돼요. <b>2주 간격</b>으로 업데이트돼요.</p>
+      </article>
     </div>
   </section>
 
@@ -511,7 +539,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="/static/app.js?v=478"></script>
-<script>if (innerWidth <= 700 && !document.getElementById("appNav")) { var s = document.createElement("script"); s.src = "/static/appnav.js?v=11"; document.body.appendChild(s); }   // 폰 폭: 아래 메뉴 · 화면 나누기 (앱과 같은 스크립트)</script>
+<script src="/static/app.js?v=484"></script>
+<script>if (innerWidth <= 700 && !document.getElementById("appNav")) { var s = document.createElement("script"); s.src = "/static/appnav.js?v=17"; document.body.appendChild(s); }   // 폰 폭: 아래 메뉴 · 화면 나누기 (앱과 같은 스크립트)</script>
 </body>
 </html>

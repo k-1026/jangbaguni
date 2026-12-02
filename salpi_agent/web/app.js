@@ -2546,17 +2546,38 @@ function stockGain(items, list) {
   const added = [...sum].map(([id, q]) => ({ name: byId.get(id)?.name || "", q, unit: byId.get(id)?.base_unit || "" })).filter((a) => a.name);
   return { added, skipped };
 }
-function stockGainHTML({ added, skipped }) {
-  // 위: 결과 한 줄 (글자만) · 아래(못 알아본 줄이 있을 때만): 왼쪽 목록에서 줄을 누르면 오른쪽 칸에서 재료로 넣기
+function stockGainHTML({ added, skipped }, title) {
+  // 위: 저장 결과 한 줄 + [재고 보기] · 못 알아본 줄이 있으면 주황 안내 줄 [재료로 넣기]
+  // → 누르면 왼쪽 목록 → 오른쪽 칸 [재고에 넣기]가 펼쳐지고 위 줄에 [완료]가 나옴
+  // 다 넣거나 [완료]를 누르면 stockFinish 가 '✓ …' 한 줄을 잠깐 보이고 카드를 닫음 (안 누르면 남은 줄은 재고에 안 들어간 채 그대로)
   return `<div class="rc-stock">
-    <div class="rcs-head"><b class="rcs-title">${added.length ? "재고 반영 완료" : "재고에 더한 재료가 없어요"}</b>
+    <div class="rcs-head"><b class="rcs-title">${esc(title)}</b>
       <span class="rcs-gains">${added.map((a) => `<span class="rcs-g">${esc(a.name)} +${qty(a.q, a.unit)}</span>`).join("")}</span>
-      <button class="rcs-link rc-stock-open" type="button">재고 보기</button></div>
-    ${skipped.length ? `<div class="rcs-body">
+      <button class="rcs-btn rc-stock-open" type="button">재고 보기</button>
+      ${skipped.length ? `<button class="btn primary rcs-btn rcs-finish" type="button" hidden>완료</button>` : ""}</div>
+    ${skipped.length ? `<div class="rcs-ask"><span>재료로 못 알아본 줄이 <b>${skipped.length}개</b> 있어요 (${skipped.map(esc).join(", ")})</span>
+      <button class="rcs-btn rcs-expand" type="button">재료로 넣기</button></div>
+    <div class="rcs-body" hidden>
       <div class="rcs-list"><div class="rcs-list-head"><span>미인식 항목 (<b class="rcs-left">${skipped.length}</b>)</span><span>재료만 선택</span></div>
         ${skipped.map((n) => `<button type="button" class="rcs-item" data-raw="${esc(n)}"><span>${esc(n)}</span><i aria-hidden="true">→</i></button>`).join("")}</div>
       <div class="rcs-form"></div></div>` : ""}
   </div>`;
+}
+// 끝: 가운데 칸 접고 '✓ 재고에 다 넣었어요' 2초 → 카드가 흐려지며 닫히고 아래 최근 영수증에서 방금 것이 반짝임
+function stockFinish(box, purchaseId) {
+  if (!box?.isConnected || box.classList.contains("done")) return;
+  box.classList.add("done");
+  if (box.querySelector(".rcs-item")) box.querySelector(".rcs-title").textContent = box.querySelector(".rcs-item:not(.put)") ? "재고 정리 끝" : "재고에 다 넣었어요";
+  setTimeout(() => {
+    const note = box.previousElementSibling?.matches(".ok") ? box.previousElementSibling : null;   // 위 '영수증 n줄을 저장했어요'도 같이
+    [box, note].forEach((x) => x?.classList.add("bye"));
+    setTimeout(() => {
+      box.remove(); note?.remove();
+      const card = $(`#receiptList .rc-card[data-id="${purchaseId}"]`);
+      if (!card) return;
+      card.classList.remove("rc-flash"); void card.offsetWidth; card.classList.add("rc-flash");
+    }, 300);
+  }, 2000);
 }
 
 // 영수증 이름에서 양 어림: '고추장 1kg' → 1 kg, '참기름 500ml' → 0.5 L, '계란 30구' → 30 개 (못 읽으면 1)
@@ -2574,27 +2595,19 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
   if (!form) return;
   const opts = `${[...(list || [])].sort((a, b) => a.name.localeCompare(b.name, "ko"))
     .map((i) => `<option value="${i.id}" data-u="${esc(i.base_unit)}">${esc(i.name)}</option>`).join("")}<option value="new" selected>직접 입력</option>`;
-  const left = () => box.querySelectorAll(".rcs-item:not(.put):not(.off)");
+  const left = () => box.querySelectorAll(".rcs-item:not(.put)");
   const count = () => { box.querySelector(".rcs-left").textContent = left().length; };
-  // 남은 줄이 없으면 아래 칸을 접고 위 줄을 '정리 끝'으로 (저장 실패로 줄이 되살아나면 다시 펼침)
-  const done = (on) => {
-    box.classList.toggle("done", on);
-    box.querySelector(".rcs-title").textContent = on ? "영수증 정리 끝" : "재고 반영 완료";
-    box.querySelector(".rc-stock-open").className = on ? "btn primary rc-stock-open" : "rcs-link rc-stock-open";
-  };
-  // 오른쪽 칸: 고른 줄 이름 · [재료 ▾] · 직접 입력이면 재료명 · 수량/단위 · 분류
+  // 오른쪽 칸: 고른 줄 이름 · [재료 ▾] · 직접 입력이면 재료명 · 수량/단위 · 분류. 남은 줄이 없으면 끝
   const open = (item) => {
     box.querySelectorAll(".rcs-item.on").forEach((x) => x.classList.remove("on"));
     count();
-    done(!item);
-    if (!item) return;
-    item.classList.remove("off");
+    if (!item) return stockFinish(box, purchaseId);
     item.classList.add("on");
     form.dataset.raw = item.dataset.raw;
     form.innerHTML = `<div class="rcs-top"><div><small>선택된 영수증 줄</small><b>${esc(item.dataset.raw)}</b></div>
         <select class="rcs-pick" aria-label="재료 고르기">${opts}</select></div>
       <div class="rcs-fields"></div>
-      <div class="rcs-foot"><small class="rc-err" hidden></small><button type="button" class="rcs-link rcs-skip">제외하기</button><button type="button" class="btn primary rcs-put">재고에 넣기</button></div>`;
+      <div class="rcs-foot"><small class="rc-err" hidden></small><button type="button" class="rcs-btn soft rcs-put">재고에 넣기</button></div>`;
     fields();
   };
   const fields = () => {
@@ -2607,13 +2620,10 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
   };
   box.onchange = (e) => { if (e.target.closest(".rcs-pick")) fields(); };
   box.onclick = async (e) => {
-    const item = e.target.closest(".rcs-item:not(.put)");
+    if (e.target.closest(".rcs-finish")) return stockFinish(box, purchaseId);   // 완료: 남은 줄은 재고에 안 넣고 끝
+    if (e.target.closest(".rcs-expand")) { box.querySelector(".rcs-ask").hidden = true; box.querySelector(".rcs-body").hidden = false; box.querySelector(".rcs-finish").hidden = false; return; }    const item = e.target.closest(".rcs-item:not(.put)");
     if (item) return open(item);
     const cur = box.querySelector(".rcs-item.on");
-    if (e.target.closest(".rcs-skip")) {   // 재료 아님: 목록에서 줄 긋고 다음 줄로 (서버엔 그대로 · 다시 누르면 되살림)
-      cur.classList.add("off");
-      return open(left()[0]);
-    }
     const btn = e.target.closest(".rcs-put");
     if (!btn) return;
     const sel = form.querySelector(".rcs-pick"), err = form.querySelector(".rc-err"), raw = cur.dataset.raw;
@@ -2644,7 +2654,7 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
         gain.remove();
         cur.classList.remove("put");
         label.textContent = raw;
-        if (box.classList.contains("done")) open(cur); else count();
+        count();
         oops(ex, `${raw} 재고에 넣지 못했어요`);
       });
   };
@@ -2665,11 +2675,13 @@ function renderReceiptEdit() {
       go();   // 날짜 확인 뒤부터 '저장하는 중 → 원가율 다시 계산하는 중'
       const r = await sendJSON("/api/receipt/save", "POST", { image: receipt.image, mime: receipt.mime, ...v });
       resetReceipt();
-      $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 아래 메뉴별 원가율이 새로 계산됐어요.</p>${stockGainHTML(stockGain(v.items, list))}`;
+      const gain = stockGain(v.items, list);
+      $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 아래 메뉴별 원가율이 새로 계산됐어요.</p>${stockGainHTML(gain, gain.added.length ? "재고 반영 완료" : "재고에 더한 재료가 없어요")}`;
       loadDemand();   // 산 만큼 재고가 늘어남 → 재고 관리 칸 다시 (안 하면 '재고 0kg'이 그대로 보임)
       menusStale();   // 재료 가격이 바뀜 → 메뉴 창 자료도 새로
       $("#receiptResult .rc-stock-open").onclick = openStock;
-      if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id, list, { date: v.date || r.date, supplier: v.supplier, items: v.items.map((x) => ({ ...x })) });
+      if (!$("#receiptResult .rcs-item")) stockFinish($("#receiptResult .rc-stock"), r.purchase_id);   // 다 알아봤으면 바로 끝
+      else if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id, list, { date: v.date || r.date, supplier: v.supplier, items: v.items.map((x) => ({ ...x })) });
       renderCosts(r, true);
       rcFlash = r.purchase_id; rcSort = "new";   // 방금 올린 영수증이 맨 앞에서 한 번 반짝이게
       loadCosts(false);

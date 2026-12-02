@@ -336,7 +336,8 @@ button.chip:hover { background: #F7FAF3; }
 /* 살피 포즈(좌우반전) + 옆 제안 말풍선: 칸 안에 넣지 않고 칸 오른쪽 위에 서서 말함
    칸 위 여백 40px: 살피 머리(경광등 포함)가 그래프 아래 숫자를 가리지 않게 */
 /* --kit: 화면에서 미어캣 키(머리~발). 그림 높이 --h 는 포즈마다 다름, 발끝을 같은 높이에 맞춤 */
-.fc-strip .advice { --kit: 118px; --h: calc(var(--kit) * var(--shrink, 1) * 240 / var(--body)); position: absolute; right: 44px;
+/* 12/3: right 44px → 4px — 머리 위 시계 · 경광등이 그래프 아래 마지막 날짜를 가리지 않게 카드 오른쪽 끝으로 (말풍선도 같이 옮겨짐) */
+.fc-strip .advice { --kit: 118px; --h: calc(var(--kit) * var(--shrink, 1) * 240 / var(--body)); position: absolute; right: calc(4px + var(--nudge, 0) * 1px);
   bottom: calc(-14px - (240 - var(--foot)) * var(--h) / 240); z-index: 2; pointer-events: none; }
 .fc-strip .pose { display: block; height: var(--h); transform: scaleX(-1); }
 /* 말풍선: 오른쪽 끝은 얼굴 가장자리(--fr), 꼬리 끝은 입(--mx, --my). 값은 원본 그림(높이 240) 기준이라 --h / 240 을 곱함 */
@@ -2505,7 +2506,8 @@ body:has(#appNav) .login-page { min-height: calc(100dvh - 65px - 64px); }   /* �
   .slide .fc-strip .range .sep { display: block; width: 0; height: 0; margin: 0; background: none; border: 0; }
   /* 살피 · 말풍선을 설명 칸 맨 위 기준으로 고정 — 설명이 길어 칸이 높아져도 머리만 칸 위로 튜어나오고 말풍선은 그 왼쪽 칸 바로 위에 뜨게 */
   .slide .fc-strip .advice { --kit: 64px; position: static; }
-  .slide .fc-strip .pose { position: absolute; right: 4px; bottom: calc(4px - (240 - var(--foot)) * var(--h) / 240); z-index: 2; }
+  .slide .fc-strip .fc-text { padding-right: 84px; }   /* 12/3 폰: 오른쪽 끝 살피 자리만큼 글을 비킴 → 칸이 조금 높아져 머리가 날짜 줄 아래로 */
+  .slide .fc-strip .pose { position: absolute; right: calc(4px + var(--nudge, 0) * 1px); bottom: calc(4px - (240 - var(--foot)) * var(--h) / 240); z-index: 2; }
   .slide .fc-strip .say { display: block; position: absolute; left: auto; top: auto; bottom: calc(100% - 2px); z-index: 2; right: calc(var(--side) * var(--h) / 240 + 18px); font-size: 12px; padding: 6px 11px; }
   .slide .fc-strip .say::after { right: -7px; top: 14px; bottom: auto; border-width: 6px 0 6px 8px; border-color: transparent transparent transparent var(--surface); }
   /* 참가격 카드: 가로 2칸 (12/2: 3칸은 글씨가 작음) · 카드를 누르면 판매처별 가격 창 */

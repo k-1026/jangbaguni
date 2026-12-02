@@ -336,19 +336,14 @@ def _pos(v, name, what, top):
 
 
 def _checked_day(text):
-    """영수증 날짜: 2026-11-24 형식 · 오늘까지 · 2020년 이후 (12/1: 이상한 날짜가 DB 오류(503)로 나갔음). 빈칸이면 오늘."""
-    today = datetime.now(KST).date()
+    """영수증 날짜: 2026-11-24 형식만 확인 (12/1: 형식이 이상한 날짜가 DB 오류(503)로 나갔음). 빈칸이면 오늘.
+    12/2: 날짜 범위 제한(2020년 이후 · 오늘까지)은 뺌 — 오래된 영수증도 적힌 날짜 그대로 저장"""
     if not text:
-        return str(today)
+        return str(datetime.now(KST).date())
     try:
-        d = datetime.strptime(str(text)[:10], "%Y-%m-%d").date()
+        return str(datetime.strptime(str(text)[:10], "%Y-%m-%d").date())
     except ValueError:
         raise ValueError("영수증 날짜는 2026-11-24 형식으로 적어 주세요")
-    if d > today:
-        raise ValueError("오늘보다 뒤 날짜는 넣을 수 없어요")
-    if d.year < 2020:
-        raise ValueError("영수증 날짜를 다시 확인해 주세요")
-    return str(d)
 
 
 def _checked_rows(data):

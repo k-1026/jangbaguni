@@ -1337,11 +1337,16 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 /* 화면이 좁으면 숫자 넷을 2줄 × 2칸으로 */
 @media (max-width: 760px) {
   .cost-card { padding: 16px; }
-  .cost-stats { grid-template-columns: 1fr 1fr; gap: 14px 0; }
-  .cost-stats > div:nth-child(odd) { padding-left: 0; border-left: 0; }
-  .cost-stats > div:nth-child(even) { padding-right: 0; }
-  .cost-stats dd { font-size: 24px; }
-  .cost-main dd { font-size: 36px; }
+  /* 12/3: 네 칸 크기 · 줄을 맞춤 — 칸마다 같은 여백의 연한 바탕, 이름은 위 · 숫자는 칸 아래 끝 (원가율 칸만 '높아요' 표가 있어 숫자 줄이 어긋났음) */
+  .cost-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cost-stats > div, .cost-stats > div:first-child, .cost-stats > div:nth-child(odd), .cost-stats > div:nth-child(even) {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--surface-variant); }
+  .cost-stats dt { margin: 0; min-height: 22px; }
+  .cost-stats dd { font-size: 22px; line-height: 1.15; }
+  .cost-main dd { font-size: 30px; line-height: 1.05; }
+  .cost-main dd em { font-size: 18px; }
+  .cost-plan { padding: 12px 10px; }   /* 원가율 낮추는 방법: 좌우 여백 같게 */
+  .cp-title { padding: 2px 4px 0; }
 }
 #receiptList { margin-top: 18px; }
 .sub-h { font-size: 15px; margin: 16px 0 6px; }
@@ -2500,15 +2505,16 @@ body:has(#appNav) .login-page { min-height: calc(100dvh - 65px - 64px); }   /* �
   /* 예측 설명 칸: 줄바꿈 · 살피는 칸 위에 서서 말함(발끝을 칸 아래변에) · 말풍선은 살피 왼쪽 빈 자리, 꼬리는 오른쪽 */
   .m-br { display: inline; }
   .slide .fc-strip { margin-top: 36px; padding: 8px 80px 8px 16px; min-height: 60px; }
-  .slide .fc-strip .verdict { font-size: 14px; line-height: 1.35; }
-  .slide .fc-strip .range { font-size: 11.5px; line-height: 1.45; }
+  .slide .fc-strip .verdict { font-size: 13.5px; line-height: 1.35; }
+  .slide .fc-strip .range { font-size: 11px; line-height: 1.45; }
+  .slide .fc-strip .verdict, .slide .fc-strip .range > * , .slide .fc-strip .range { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 12/3: 설명 글은 줄마다 한 줄로 (꺾이지 않게) */
+
   .slide .fc-strip .verdict, .slide .fc-strip .range { word-break: keep-all; }
   .slide .fc-strip .range .sep { display: block; width: 0; height: 0; margin: 0; background: none; border: 0; }
   /* 살피 · 말풍선을 설명 칸 맨 위 기준으로 고정 — 설명이 길어 칸이 높아져도 머리만 칸 위로 튜어나오고 말풍선은 그 왼쪽 칸 바로 위에 뜨게 */
   .slide .fc-strip .advice { --kit: 64px; position: static; }
-  .slide .fc-strip .fc-text { padding-right: 84px; }   /* 12/3 폰: 오른쪽 끝 살피 자리만큼 글을 비킴 → 칸이 조금 높아져 머리가 날짜 줄 아래로 */
   .slide .fc-strip .pose { position: absolute; right: calc(4px + var(--nudge, 0) * 1px); bottom: calc(4px - (240 - var(--foot)) * var(--h) / 240); z-index: 2; }
-  .slide .fc-strip .say { display: block; position: absolute; left: auto; top: auto; bottom: calc(100% - 2px); z-index: 2; right: calc(var(--side) * var(--h) / 240 + 18px); font-size: 12px; padding: 6px 11px; }
+  .slide .fc-strip .say { display: block; position: absolute; left: auto; top: auto; bottom: calc(100% - 8px); z-index: 2; right: calc(var(--side) * var(--h) / 240 + 4px); font-size: 12px; padding: 6px 11px; }
   .slide .fc-strip .say::after { right: -7px; top: 14px; bottom: auto; border-width: 6px 0 6px 8px; border-color: transparent transparent transparent var(--surface); }
   /* 참가격 카드: 가로 2칸 (12/2: 3칸은 글씨가 작음) · 카드를 누르면 판매처별 가격 창 */
   .mart-hint { display: block; margin: 0 2px 10px; font-size: 13px; color: var(--muted); }

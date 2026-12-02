@@ -1191,7 +1191,7 @@ function renderItemPage() {
 }
 
 // 재료 페이지 왼쪽 목차 (인덱스 탭): 누르면 그 칸으로 부드럽게 이동, 스크롤하면 지금 보는 칸을 표시
-const ITEM_TOC = [["itemHead", "한눈에 보기"], ["itemDash", "상세 시세"], ["gradeTable", "등급별 경락가"], ["boardCard", "등락액 / 등락률"], ["forecastCard", "가격 변동 요인"]];
+const ITEM_TOC = [["itemHead", "한눈에 보기"], ["itemDash", "상세 시세"], ["gradeTable", "등급별 값 차이"], ["boardCard", "등락액 / 등락률"], ["forecastCard", "가격 변동 요인"]];
 function renderItemToc() {
   const nav = $("#itemToc");
   nav.innerHTML = ITEM_TOC.filter(([id]) => document.getElementById(id)?.innerHTML.trim())   // 내용이 없는 칸(예측 못 한 재료)은 뺌
@@ -1254,18 +1254,24 @@ $("#storeToc").addEventListener("click", (e) => {
 ["scroll", "resize"].forEach((t) => addEventListener(t, () => { if (document.body.classList.contains("store-view")) storeTocSpy(); }, { passive: true }));
 if (document.body.classList.contains("store-view")) storeTocSpy();
 
-// 재료 페이지 맨 위 재료 이름 아래: 이 재료의 ~ 11/25 살피 예측률 (/api/forecast-score, 첫 화면 칸과 같은 채점)
-// 50% 아래는 숫자만 두지 않고 재료 탓(가격 변동이 큼)으로 설명, 예측 3번 미만은 '횟수 부족'
+// 재료 페이지 맨 위 재료 이름 아래: 이 재료의 살피 예측률 두 숫자 (/api/forecast-score, 첫 화면 칸과 같은 채점 · 같은 이름)
+//   가격 범위 = 실제 값이 살피가 말한 범위 안 · 가격 등락 = 오를지 내릴지
+// 12/2: 예전엔 가격 등락만 보여 줘서, 첫 화면(가격 범위 기준)에선 '예측 정확'인 재료가 여기선 '예측이 어려운 재료 27%'로 나왔음
+// 숫자마다 3번 이상 채점한 것만 (수산물은 가격 범위만)
+// 모양: '살피 예측률  가격 범위 100%  가격 등락 0%' — 이름은 작은 회색, 퍼센트만 크고 굵게 (50% 이상 초록 · 아래 회색), 도형 없이 한 줄
+// 횟수(○번 중 ○번)는 글자로 안 쓰고 마우스를 올리면 보임. 둘 다 50% 아래일 때만 뒤에 재료 탓(가격 변동이 큼) 한마디
 async function itemScoreLine(name) {
   let s;
   try { s = (await getJSON("/api/forecast-score")).items?.[name]; } catch (e) { return; }
   const box = $("#itemHead > div");   // 맨 위 재료 이름 바로 아래 (비어 있던 자리)
-  if (!s || !box || s.kind === NO_DIR) return;
-  const p = s.up_down_hit_pct, few = !(s.up_down_n >= SCORE_MIN);
-  const text = few ? "정확한 예측을 위한 횟수가 부족해요"
-    : p < 50 ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}살피 예측률 ${p}%`
-    : `<b>살피 예측률 ${p}%</b>${SEP}<small>가격 등락 ${s.up_down_n}번 중 ${scoreHits(s)}번</small>`;   // 첫 화면 '방향 정답률'과 같은 숫자 (쉬운 이름으로)
-  box.insertAdjacentHTML("beforeend", `<p class="item-score${few || p < 50 ? " muted" : ""}">${text}</p>`);
+  if (!s || !box) return;
+  const parts = [["가격 범위", s.in_range_pct, s.range_n], ...(s.kind === NO_DIR ? [] : [["가격 등락", s.up_down_hit_pct, s.up_down_n]])]
+    .filter(([, pct, n]) => pct != null && n >= SCORE_MIN);
+  if (!parts.length) return box.insertAdjacentHTML("beforeend", `<p class="item-score muted">정확한 예측을 위한 횟수가 부족해요</p>`);
+  const low = parts.every(([, pct]) => pct < 50);
+  box.insertAdjacentHTML("beforeend", `<p class="item-score"><span class="t">살피 예측률</span>${parts.map(([word, pct, n]) =>
+    `<span class="m${pct < 50 ? " low" : ""}" title="${n}번 중 ${Math.round((n * pct) / 100)}번 맞혔어요">${word}<b>${pct}%</b></span>`).join("")}${
+    low ? `<small>가격 변동이 커서 예측이 어려운 재료예요</small>` : ""}</p>`);
 }
 
 // 육류 · 수산물 재료 페이지: 대시보드(4주 그래프) · 시세판(조사일별 증감) · 한 달 시세 위치. 예측 칸은 없다는 안내
@@ -1287,59 +1293,40 @@ function renderExtraItemPage(r) {
   renderItemToc();
 }
 
-// 등급별 도매 경락가 표 (한우 · 돼지만, 재료 페이지에만 — 대시보드에는 넣지 않음)
-// 그래프 없이 표 한 장 + 한 문장 ("사장님이 사는 값은 경락가의 ○배") — 출처는 화면 맨 아래 안내 문구에
+// 등급별 도매 경락가 (한우 · 돼지만, 재료 페이지에만 — 대시보드에는 넣지 않음). 로그인 없이 다 보임
+// 등급 카드를 가로 한 줄로: 등급 이름 + 값만. 한우는 [kg당 | 120g | 150g | 200g] 로 1인분 값 보기
+// (돼지는 통째(도체) 값이라 1인분으로 나누면 틀린 숫자 → 버튼 없음)
+// 한우 1등급 카드만 연두 + '마트에서는 ○원' (맨 위 시세가 KAMIS 1등급 소매가라서). 아래 두 줄로 무슨 값인지 풀이
+// 소매가와 견준 '○배' · 나온 양 · 전국 평균 · 내 메뉴 원가율은 뺌 (12/2: 틀리게 읽히거나 사장님이 쓸 수 없는 숫자)
+let gradeG = 0;   // 카드 값 단위: 0 = kg당, 그 밖 = 1인분 g (한우만)
 function renderGradeTable(t) {
   $("#gradeTable")?.remove();
-  if (!t || !t.rows?.length) return;
-  const pig = t.rows.some((x) => x.all_price != null);
-  const unitCnt = pig ? "마리" : "상자";
-  const r = t.retail;
-  const times = r && t.compare_price ? r.price / t.compare_price : null;
-  const cmpName = t.compare_grade ? `${t.compare_grade}등급 도매 경락가` : "통째(도체) 도매 경락가";
-  const serving = r ? Math.round((r.price * SERVING_G) / 1000 / 10) * 10 : null;
+  const rows = (t?.rows || []).filter((x) => x.price);
+  if (!rows.length) return;
+  const beef = !!t.compare_grade, g = beef ? gradeG : 0;
+  const val = (kg) => won(g ? Math.round((kg * g) / 1000 / 10) * 10 : kg);   // 1인분은 10원 단위
+  const name = (x) => (/^\d\+*$/.test(x.grade) ? `${x.grade}등급` : x.grade);   // 1++, 1+, 1, 2 모두 '등급'을 붙여 같은 모양으로 (등외는 그대로)
+  const mart = beef && t.retail ? t.retail.price : null;   // 맨 위 시세 (마트 · 정육점 1등급 값, kg당)
+  const area = (/\(([^)]+)\)/.exec(t.market || "") || [])[1];   // '협신식품(대구)' → 지역만 '대구 ' (회사 이름은 낯설어서 뺌)
+  const areaWord = area ? `${area} ` : "";
   $("#priceBoard").insertAdjacentHTML("beforebegin", `
     <section class="card grade-table" id="gradeTable">
-      <div class="grade-head"><h3>등급별 도매 경락가</h3>
-        <p class="muted">${esc(t.market)}, ${mmdd(t.date)} 경매, kg당${pig ? " (돼지 통째)" : ""}</p></div>
-      <div class="g-body"><div>
-      <table class="g-table">
-        <thead><tr><th>등급</th><th class="r">경락가</th>${pig ? `<th class="r">전국 평균</th>` : ""}<th class="r">나온 양</th></tr></thead>
-        <tbody>${t.rows.map((x) => `<tr class="${x.grade === t.compare_grade ? "on" : ""}">
-          <th scope="row">${esc(x.grade)}${x.grade === t.compare_grade ? "<small>소매와 같은 등급</small>" : ""}</th>
-          <td class="r">${x.price ? won(x.price) : "-"}</td>
-          ${pig ? `<td class="r muted">${x.all_price ? won(x.all_price) : "-"}</td>` : ""}
-          <td class="r">${x.count ? `${Math.round(x.count).toLocaleString("ko-KR")}${unitCnt}` : "-"}</td>
-        </tr>`).join("")}</tbody>
-      </table>
-      ${pig ? `<p class="muted small g-pig">돼지는 부위 경매가 없어 통째 값과 견줬어요</p>` : ""}
-      </div>
-      ${times ? `<aside class="g-side">
-        <p class="g-times"><small>사장님이 사는 값 ${won(r.price)}은</small>${esc(cmpName)}의<b>${times.toFixed(1)}배</b></p>
-        <p class="g-serving">1인분(${SERVING_G}g)이면 재료비 약 <b>${won(serving)}</b></p>
-        <div class="g-menus" id="gMenus"></div>
-      </aside>` : ""}
-      </div>
+      <div class="grade-head"><div><h3>등급별 값 차이</h3>
+        <span>${esc(areaWord)}경매장 도매 값이에요 (${mmdd(t.date)} 경매${beef ? "" : ", 통째 kg당"})</span></div>
+        ${beef ? `<div class="g-seg" role="group" aria-label="값 단위">${[0, 120, 150, 200].map((n) =>
+          `<button type="button" data-g="${n}" class="${n === g ? "on" : ""}" aria-pressed="${n === g}">${n ? `${n}g` : "kg당"}</button>`).join("")}</div>` : ""}</div>
+      <div class="g-cards">${rows.map((x) => {
+        const me = mart && x.grade === t.compare_grade;
+        return `<div class="${me ? "on" : ""}"><p>${esc(name(x))}</p><b>${val(x.price)}</b>${me ? `<small>마트에서는 ${val(mart)}</small>` : ""}</div>`;
+      }).join("")}</div>
+      <ul class="g-note">
+        ${mart ? `<li>맨 위에 나온 <b>${won(mart)}</b>은 마트, 정육점에서 파는 <b>${esc(t.compare_grade)}등급</b> 값이에요.</li>` : ""}
+        ${beef ? "" : `<li>돼지는 부위별이 아니라 <b>통째</b> 값이라, 맨 위 값과 바로 견줄 수 없어요.</li>`}
+        <li>도매 값이라 사장님이 사는 값보다 싸요. 등급을 바꾸면 얼마나 달라지는지 볼 때 참고하세요.</li>
+      </ul>
     </section>`);
-  fillGradeMenus(ITEM);
-}
-
-const SERVING_G = 150;   // 고기 1인분 기준 무게 (식당 1인분 보통 150g · 화면에 '약'으로 표시)
-
-// 오른쪽 맨 아래: 이 재료가 들어가는 내 메뉴 · 원가율 (로그인 · 내 메뉴에 있을 때만)
-async function fillGradeMenus(item) {
-  if (!SIGNED_IN || !item) return;
-  try {
-    const [mine, costs] = await Promise.all([getJSON("/api/my-items"), getJSON("/api/costs", { auth: true })]);
-    const names = (mine.items || {})[item] || [];
-    const el = $("#gMenus");
-    if (!names.length || !el) return;
-    const rate = Object.fromEntries((costs.menus || []).map((m) => [m.menu, m]));
-    el.innerHTML = `<p class="g-menus-h">이 재료가 들어가는 내 메뉴</p>
-      <ul>${names.slice(0, 4).map((n) => `<li><span>${esc(n)}</span>${rate[n]
-        ? `<b class="${rate[n].high ? "up" : ""}">원가율 ${rate[n].cost_ratio_pct}%</b>` : ""}</li>`).join("")}</ul>
-      <a href="/?page=store#costs">메뉴별 원가율 보기 ›</a>`;
-  } catch (e) { /* 못 불러오면 이 줄만 안 보여 줌 */ }
+  const seg = $("#gradeTable .g-seg");
+  if (seg) seg.onclick = (e) => { const btn = e.target.closest("[data-g]"); if (btn) { gradeG = +btn.dataset.g; renderGradeTable(t); } };
 }
 
 function renderItemGoods() {
@@ -2329,8 +2316,27 @@ async function sendJSON(url, method, body) {
   let r = await go();
   if (r.status === 401 && token && (token = await renewOrRelogin(token))) r = await go();
   const out = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(noDot(out.detail) || "잠시 뒤 다시 해 주세요");
+  if (!r.ok) throw Object.assign(new Error(noDot(out.detail) || "잠시 뒤 다시 해 주세요"), { status: r.status });
   return out;
+}
+// 서버 · 연결 문제(5xx, 시간 초과, 인터넷 끊김)는 시무룩한 살피 창으로. 사장님이 고칠 수 있는 안내(4xx)는 예전처럼 알림창
+function oops(err, title = "자료를 읽지 못했어요") {
+  console.error(title, err);
+  if (err?.status && err.status < 500) return alert(err.message);
+  document.querySelector(".praise-pop")?.remove();
+  const pop = document.createElement("div");
+  pop.className = "praise-pop";
+  pop.innerHTML = `<div class="praise-box sorry-pop" role="alertdialog" aria-modal="true" aria-labelledby="sorryTitle">
+    <img src="/static/img/salpi_think.png" alt="">
+    <p class="praise-msg" id="sorryTitle">${esc(title)}</p>
+    <p class="praise-best">잠깐 연결이 느렸나 봐요. 조금 뒤 다시 해 주세요.</p>
+    <div class="date-ask-btns"><button class="btn primary" type="button">알겠어요</button></div></div>`;
+  document.body.append(pop);
+  const close = () => { document.removeEventListener("keydown", key); pop.remove(); };
+  const key = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", key);
+  pop.onclick = (e) => { if (e.target === pop || e.target.closest("button")) close(); };
+  pop.querySelector("button").focus();
 }
 
 // 사진을 긴 쪽 1600px JPEG로 줄임 (요청 크기 제한 · 읽기 속도)
@@ -2519,7 +2525,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
       await onSave({ date: box.querySelector(".rc-date").value || null, supplier: box.querySelector(".rc-supplier").value || null, items }, go);
     } catch (e) {
       btn.disabled = false; btn.textContent = saveLabel;
-      alert(e.message);
+      oops(e, "영수증을 저장하지 못했어요");
     } finally { clearTimeout(stepTimer); }
   };
 }
@@ -2536,17 +2542,39 @@ function stockGain(items, list) {
   const added = [...sum].map(([id, q]) => ({ name: byId.get(id)?.name || "", q, unit: byId.get(id)?.base_unit || "" })).filter((a) => a.name);
   return { added, skipped };
 }
-function stockGainHTML({ added, skipped }) {
-  // 위: 결과 한 줄 (글자만) · 아래(못 알아본 줄이 있을 때만): 왼쪽 목록에서 줄을 누르면 오른쪽 칸에서 재료로 넣기
+function stockGainHTML({ added, skipped }, title) {
+  // 위: 저장 결과 한 줄 + [재고 보기] · 못 알아본 줄이 있으면 연두 안내 줄 (줄 전체가 '재료로 넣기 ›' 버튼)
+  // → 누르면 왼쪽 목록 → 오른쪽 칸 [재고에 넣기]가 펼쳐지고 위 줄에 [완료]가 나옴
+  // 다 넣거나 [완료]를 누르면 stockFinish 가 '✓ …' 한 줄을 잠깐 보이고 카드를 닫음 (안 누르면 남은 줄은 재고에 안 들어간 채 그대로)
   return `<div class="rc-stock">
-    <div class="rcs-head"><b class="rcs-title">${added.length ? "재고 반영 완료" : "재고에 더한 재료가 없어요"}</b>
+    <div class="rcs-head"><b class="rcs-title">${esc(title)}</b>
       <span class="rcs-gains">${added.map((a) => `<span class="rcs-g">${esc(a.name)} +${qty(a.q, a.unit)}</span>`).join("")}</span>
-      <button class="rcs-link rc-stock-open" type="button">재고 보기</button></div>
-    ${skipped.length ? `<div class="rcs-body">
-      <div class="rcs-list"><div class="rcs-list-head"><span>미인식 항목 (<b class="rcs-left">${skipped.length}</b>)</span><span>재료만 선택</span></div>
+      <button class="rcs-btn rc-stock-open" type="button">재고 보기</button>
+      ${skipped.length ? `<button class="btn primary rcs-btn rcs-finish" type="button" hidden>완료</button>` : ""}</div>
+    ${skipped.length ? `<button class="rcs-ask rcs-expand" type="button"><span>재료로 못 알아본 줄이 <b>${skipped.length}개</b> 있어요 (${skipped.map(esc).join(", ")})</span>
+      <em>재료로 넣기 ›</em></button>
+    <div class="rcs-body" hidden>
+      <div class="rcs-list"><div class="rcs-list-head"><span>미인식 항목 (<b class="rcs-left">${skipped.length}</b>)</span></div>
         ${skipped.map((n) => `<button type="button" class="rcs-item" data-raw="${esc(n)}"><span>${esc(n)}</span><i aria-hidden="true">→</i></button>`).join("")}</div>
       <div class="rcs-form"></div></div>` : ""}
   </div>`;
+}
+// 끝: 가운데 칸 접고 '✓ 재고에 다 넣었어요' 2초 → 카드가 흐려지며 닫히고 아래 최근 영수증에서 방금 것이 반짝임
+function stockFinish(box, purchaseId) {
+  if (!box?.isConnected || box.classList.contains("done")) return;
+  box.classList.add("done");
+  const n = box.querySelectorAll(".rcs-item:not(.put)").length;   // 완료를 일찍 누르면 안 넣은 줄 수도 같이 알림
+  box.querySelector(".rcs-title").textContent = n ? `재고 정리 끝 (${n}줄은 넣지 않았어요)` : "재고에 다 넣었어요";
+  setTimeout(() => {
+    const note = box.previousElementSibling?.matches(".ok") ? box.previousElementSibling : null;   // 위 '영수증 n줄을 저장했어요'도 같이
+    [box, note].forEach((x) => x?.classList.add("bye"));
+    setTimeout(() => {
+      box.remove(); note?.remove();
+      const card = $(`#receiptList .rc-card[data-id="${purchaseId}"]`);
+      if (!card) return;
+      card.classList.remove("rc-flash"); void card.offsetWidth; card.classList.add("rc-flash");
+    }, 300);
+  }, 2000);
 }
 
 // 영수증 이름에서 양 어림: '고추장 1kg' → 1 kg, '참기름 500ml' → 0.5 L, '계란 30구' → 30 개 (못 읽으면 1)
@@ -2564,20 +2592,19 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
   if (!form) return;
   const opts = `${[...(list || [])].sort((a, b) => a.name.localeCompare(b.name, "ko"))
     .map((i) => `<option value="${i.id}" data-u="${esc(i.base_unit)}">${esc(i.name)}</option>`).join("")}<option value="new" selected>직접 입력</option>`;
-  const left = () => box.querySelectorAll(".rcs-item:not(.put):not(.off)");
+  const left = () => box.querySelectorAll(".rcs-item:not(.put)");
   const count = () => { box.querySelector(".rcs-left").textContent = left().length; };
-  // 오른쪽 칸: 고른 줄 이름 · [재료 ▾] · 직접 입력이면 재료명 · 수량/단위 · 분류
+  // 오른쪽 칸: 고른 줄 이름 · [재료 ▾] · 직접 입력이면 재료명 · 수량/단위 · 분류. 남은 줄이 없으면 끝
   const open = (item) => {
     box.querySelectorAll(".rcs-item.on").forEach((x) => x.classList.remove("on"));
     count();
-    if (!item) { form.innerHTML = `<p class="rcs-empty">다 골랐어요</p>`; return; }
-    item.classList.remove("off");
+    if (!item) return stockFinish(box, purchaseId);
     item.classList.add("on");
     form.dataset.raw = item.dataset.raw;
     form.innerHTML = `<div class="rcs-top"><div><small>선택된 영수증 줄</small><b>${esc(item.dataset.raw)}</b></div>
         <select class="rcs-pick" aria-label="재료 고르기">${opts}</select></div>
       <div class="rcs-fields"></div>
-      <div class="rcs-foot"><small class="rc-err" hidden></small><button type="button" class="rcs-link rcs-skip">제외하기</button><button type="button" class="btn primary rcs-put">재고에 넣기</button></div>`;
+      <div class="rcs-foot"><small class="rc-err" hidden></small><button type="button" class="rcs-btn soft rcs-put">재고에 넣기</button></div>`;
     fields();
   };
   const fields = () => {
@@ -2590,13 +2617,11 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
   };
   box.onchange = (e) => { if (e.target.closest(".rcs-pick")) fields(); };
   box.onclick = async (e) => {
+    if (e.target.closest(".rcs-finish")) return stockFinish(box, purchaseId);   // 완료: 남은 줄은 재고에 안 넣고 끝
+    if (e.target.closest(".rcs-expand")) { box.querySelector(".rcs-ask").hidden = true; box.querySelector(".rcs-body").hidden = false; box.querySelector(".rcs-finish").hidden = false; return; }
     const item = e.target.closest(".rcs-item:not(.put)");
     if (item) return open(item);
     const cur = box.querySelector(".rcs-item.on");
-    if (e.target.closest(".rcs-skip")) {   // 재료 아님: 목록에서 줄 긋고 다음 줄로 (서버엔 그대로 · 다시 누르면 되살림)
-      cur.classList.add("off");
-      return open(left()[0]);
-    }
     const btn = e.target.closest(".rcs-put");
     if (!btn) return;
     const sel = form.querySelector(".rcs-pick"), err = form.querySelector(".rc-err"), raw = cur.dataset.raw;
@@ -2628,7 +2653,7 @@ function stockPick(box, purchaseId, list, saved) {   // saved: 방금 저장한 
         cur.classList.remove("put");
         label.textContent = raw;
         count();
-        alert(`${raw}: 재고에 넣지 못했어요. ${ex.message}`);
+        oops(ex, `${raw} 재고에 넣지 못했어요`);
       });
   };
   open(left()[0]);
@@ -2648,11 +2673,14 @@ function renderReceiptEdit() {
       go();   // 날짜 확인 뒤부터 '저장하는 중 → 원가율 다시 계산하는 중'
       const r = await sendJSON("/api/receipt/save", "POST", { image: receipt.image, mime: receipt.mime, ...v });
       resetReceipt();
-      $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 아래 메뉴별 원가율이 새로 계산됐어요.</p>${stockGainHTML(stockGain(v.items, list))}`;
+      const gain = stockGain(v.items, list);
+      $("#receiptResult").innerHTML = `<p class="ok">${mmdd(r.date)} 영수증 ${r.saved_items}줄을 저장했어요. 아래 메뉴별 원가율이 새로 계산됐어요.</p>${stockGainHTML(gain, gain.added.length ? "재고 반영 완료" : "재고에 더한 재료가 없어요")}`;
       loadDemand();   // 산 만큼 재고가 늘어남 → 재고 관리 칸 다시 (안 하면 '재고 0kg'이 그대로 보임)
       menusStale();   // 재료 가격이 바뀜 → 메뉴 창 자료도 새로
       $("#receiptResult .rc-stock-open").onclick = openStock;
-      if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id, list, { date: v.date || r.date, supplier: v.supplier, items: v.items.map((x) => ({ ...x })) });
+      // 다 알아봤으면 할 일이 없음: ✓ 표시만 하고 카드는 남겨 둠 (2초 만에 닫으면 칭찬 창에 가려 결과를 못 봄)
+      if (!$("#receiptResult .rcs-item")) $("#receiptResult .rc-stock").classList.add("done");
+      else if (r.purchase_id) stockPick($("#receiptResult .rc-stock"), r.purchase_id, list, { date: v.date || r.date, supplier: v.supplier, items: v.items.map((x) => ({ ...x })) });
       renderCosts(r, true);
       rcFlash = r.purchase_id; rcSort = "new";   // 방금 올린 영수증이 맨 앞에서 한 번 반짝이게
       loadCosts(false);
@@ -2754,7 +2782,7 @@ $("#costCard")?.addEventListener("change", async (e) => {
     if (n === targetSeq) renderCosts(r, false);
   } catch (err) {
     if (n === targetSeq && before) renderCosts(before, false);
-    alert(err.message);
+    oops(err, "기준을 바꾸지 못했어요");
   }
 });
 let lastCosts = null, targetSeq = 0;   // 마지막으로 그린 원가율 응답 · 기준을 연달아 바꿀 때 마지막 답만 그리기
@@ -3099,7 +3127,7 @@ async function setItemPrice(btn) {
     await sendJSON("/api/menus/price", "POST", { item_id: it.id, price });
     it.price = price;
     menuCalc();
-  } catch (err) { alert(err.message); }
+  } catch (err) { oops(err, "가격을 저장하지 못했어요"); }
   btn.disabled = false;
 }
 
@@ -3466,7 +3494,7 @@ $("#receiptList").onclick = async (e) => {
   if (so) { rcSort = so.dataset.sort; return showReceiptList(rcShown, $("#receiptList").classList.contains("all")); }
   if (e.target.closest(".rc-all")) {
     if ($("#receiptList").classList.contains("all")) return showReceiptList(rcRecent);
-    try { return showReceiptList((await getJSON("/api/receipts")).receipts, true); } catch (err) { return alert(err.message); }
+    try { return showReceiptList((await getJSON("/api/receipts")).receipts, true); } catch (err) { return oops(err, "영수증 목록을 읽지 못했어요"); }
   }
   if (e.target.closest(".rc-trash")) return rcSelectMode(true);
   if (e.target.closest(".rc-sel-cancel")) return rcSelectMode(false);
@@ -3755,7 +3783,7 @@ const SCORE_KINDS = ["야채", "과일", "육류", "수산물"];   // 탭 순서
 const SCORE_MIN = 3;
 const NO_DIR = "수산물";   // 12/1: 수산물 공식은 오를지 · 내릴지가 '그대로' 찍기보다 나을 게 없어 방향 정답률을 안 보여 줌 (범위 적중만)
 let score = null, scoreKind = "전체";   // 12/1: 접기 버튼 없앰 → 품목 묶음은 늘 보임
-let scoreBasis = "range";   // 12/1: 아래 재료 칸을 나누는 기준 — 위 숫자 칸(범위 적중률 / 방향 정답률)을 눌러 고름
+let scoreBasis = "range";   // 12/1: 아래 재료 칸을 나누는 기준 — 위 숫자 칸(가격 범위 / 가격 등락)을 눌러 고름 (서버 · 실험 쪽 이름은 범위 적중률 / 방향 정답률)
 const scoreHits = (s) => Math.round((s.up_down_n * s.up_down_hit_pct) / 100);
 const scoreTier = (p) => (p >= 70 ? "good" : p >= 50 ? "mid" : "low");   // 사장님이 이 품목 예측을 얼마나 믿어도 되는지
 // 카드 아래 작은 줄: "(기준)" 대신 말로 풀어 계산된 예측률과 헷갈리지 않게 (12/1)
@@ -3764,7 +3792,7 @@ const scoreKinds = () => [...SCORE_KINDS, ...Object.keys(score.kinds).filter((k)
 const scoreFold = new Set(["good", "mid", "low"]);   // 재료 목록을 접은 묶음 — 처음엔 카드만 보이고 누르면 재료 이름
 // 펼치면: 묶음 카드 3개 나란히 (위 = 큰 묶음 이름 · 개수 · 기준, 누르면 그 아래 재료 목록 접기 · 펼치기)
 function scoreDetail(basis) {
-  const rng = basis === "range", P = rng ? "in_range_pct" : "up_down_hit_pct", N = rng ? "range_n" : "up_down_n", word = rng ? "범위 적중률" : "방향 정답률";
+  const rng = basis === "range", P = rng ? "in_range_pct" : "up_down_hit_pct", N = rng ? "range_n" : "up_down_n", word = rng ? "가격 범위" : "가격 등락";
   // 수산물은 범위 적중률로만 채점 (등락 기준일 땐 뺌)
   const shown = Object.entries(score.items).filter(([, v]) => (scoreKind === "전체" || v.kind === scoreKind) && (rng || v.kind !== NO_DIR) && v[N] >= SCORE_MIN)
     .sort((a, b) => b[1][P] - a[1][P] || b[1][N] - a[1][N] || a[0].localeCompare(b[0], "ko"));
@@ -3827,9 +3855,9 @@ function renderScore() {
         <span>${name}</span><p><b title="${tip}">${pctOr(pct)}</b><small>10번 중 ${ten(pct)}번 적중</small></p></button>`;
   $("#scoreCard").innerHTML = `<div class="score-top">
       <div class="score-nums" role="group" aria-label="아래 재료를 나누는 기준">
-        ${pick("range", "범위 적중률", big.range, `그냥 지금 값 그대로 찍으면 ${pctOr(big.rangeGuess)}`)}
-        ${label === NO_DIR ? `<p class="score-note">수산물은 값이 잘 안 변해서 범위 적중률만 알려 드려요</p>`   // 방향 정답률 칸 자리에 안내
-          : pick("ud", "방향 정답률", big.ud, `그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}`)}
+        ${pick("range", "가격 범위", big.range, `그냥 지금 값 그대로 찍으면 ${pctOr(big.rangeGuess)}`)}
+        ${label === NO_DIR ? `<p class="score-note">수산물은 값이 잘 안 변해서 가격 범위만 알려 드려요</p>`   // 방향 정답률 칸 자리에 안내
+          : pick("ud", "가격 등락", big.ud, `그냥 많은 쪽으로 찍으면 ${pctOr(big.udGuess)}`)}
       </div>
       <div class="score-tabs" role="group" aria-label="재료 종류">${["전체", ...kinds].map((k) =>
         `<button type="button" data-skind="${esc(k)}" class="${k === scoreKind ? "active" : ""}" aria-pressed="${k === scoreKind}">${esc(k)}</button>`).join("")}</div>
@@ -3972,12 +4000,27 @@ function closeChat() {
 // – : 창만 숨기고 살피만 남김 (대화는 그대로, 살피를 누르면 이어서) · × : 닫고 대화도 지움 (다시 열면 첫 인사부터)
 $("#chatMin").addEventListener("click", closeChat);
 $("#chatClose").addEventListener("click", () => { closeChat(); body.innerHTML = ""; history.length = 0; });
+// □ : 크게 보기 ↔ 원래 크기 (아이콘도 네모 하나 ↔ 겹친 네모 둘). 윗부분을 두 번 눌러도 같음
+// 크게 보기 = 브라우저 화면 전체 (위 메뉴 · 살피까지 덮음, style.css .chat.max). 전체 화면에서는 끌어 옮기기 · 크기 조절 안 함
+// 되돌리면 크게 보기 전 크기 · 자리 그대로 (끌어서 바꾼 것도 유지)
+const chatMaxed = () => chatEl.classList.contains("max");
+function setChatMax(on) {
+  chatEl.classList.toggle("max", on);
+  const b = $("#chatMax"), label = on ? "원래 크기로" : "크게 보기";
+  b.setAttribute("aria-label", label); b.title = label;
+  b.querySelector("svg").innerHTML = on
+    ? `<rect x="4.5" y="8.5" width="11" height="11" rx="2"/><path d="M8.5 8.5V6.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2"/>`
+    : `<rect x="5.5" y="5.5" width="13" height="13" rx="2"/>`;
+}
+$("#chatMax").addEventListener("click", () => setChatMax(!chatMaxed()));
+chatEl.querySelector(".chat-head").addEventListener("dblclick", (e) => { if (!e.target.closest("button") && window.innerWidth > 700) setChatMax(!chatMaxed()); });
 
 // 채팅창 크기: 가장자리 · 모서리에 마우스를 대면 화살표 커서로 바뀌고, 끌면 크기 조절
 const EDGE = 8, CORNER = 22;   // 모서리는 둥글어서 끝점이 창 밖 → 가장자리 근처 22px까지 모서리로 봄
 const CURSOR = { n: "ns-resize", s: "ns-resize", e: "ew-resize", w: "ew-resize",
                  ne: "nesw-resize", sw: "nesw-resize", nw: "nwse-resize", se: "nwse-resize" };
 function edgeAt(e) {
+  if (chatMaxed()) return "";   // 전체 화면에서는 크기 조절 안 함
   const r = chatEl.getBoundingClientRect();
   const near = (d) => (d < EDGE ? 2 : d < CORNER ? 1 : 0);   // 2: 가장자리 위, 1: 모서리 근처
   const t = near(e.clientY - r.top), b = near(r.bottom - e.clientY), l = near(e.clientX - r.left), rt = near(r.right - e.clientX);
@@ -4012,7 +4055,7 @@ chatEl.addEventListener("pointermove", (e) => {
   chatEl.style.cursor = CURSOR[edgeAt(e)] || (onChatHead(e) ? "move" : "");
 });
 // 채팅창 윗부분 (× 빼고). 모바일은 아래에서 올라오는 고정 창이라 옮기지 않음
-const onChatHead = (e) => window.innerWidth > 700 && e.target.closest(".chat-head") && !e.target.closest(".chat-close");
+const onChatHead = (e) => window.innerWidth > 700 && !chatMaxed() && e.target.closest(".chat-head") && !e.target.closest(".chat-close");
 chatEl.addEventListener("pointerdown", (e) => {
   const dir = edgeAt(e) || (onChatHead(e) ? "m" : "");
   if (!dir) return;
@@ -4047,8 +4090,8 @@ function saveFabPos() {
   try { localStorage.setItem(FAB_KEY, JSON.stringify({ x: r.left / window.innerWidth, y: r.top / window.innerHeight })); } catch (e) {}
 }
 function placeChat() {
-  // 채팅창을 살피가 있는 쪽에 붙임 (넓은 화면만, 모바일은 아래에서 올라옴)
-  if (window.innerWidth <= 700 || !fab.style.left) { chatEl.style.left = chatEl.style.right = chatEl.style.top = chatEl.style.bottom = ""; return; }
+  // 채팅창을 살피가 있는 쪽에 붙임 (넓은 화면만, 모바일은 아래에서 올라옴). 창이 세로로 길어서 살피를 옮긴 적 없어도 늘 살피 옆
+  if (window.innerWidth <= 700) { chatEl.style.left = chatEl.style.right = chatEl.style.top = chatEl.style.bottom = ""; return; }
   const r = fab.getBoundingClientRect(), cw = chatEl.offsetWidth, ch = chatEl.offsetHeight;
   const left = r.left + r.width / 2 < window.innerWidth / 2 ? r.right + 8 : r.left - cw - 8;
   const top = Math.max(72, Math.min(window.innerHeight - ch - 12, r.bottom - ch));
@@ -4085,9 +4128,9 @@ fab.addEventListener("pointerup", () => {
   }
   drag = null;
 });
-window.addEventListener("resize", () => { if (fab.style.left && !fabHidden()) placeFab(fab.offsetLeft, fab.offsetTop); });
+window.addEventListener("resize", () => { if (fab.style.left && !fabHidden()) placeFab(fab.offsetLeft, fab.offsetTop); else if (chatEl.classList.contains("open")) placeChat(); });
 
-// 살피 줄이기: 머리 위 ×를 누르면 문장 없이 작게 아래에 있고, 작은 살피를 누르면 돌아옴 (이 브라우저에 기억)
+// 살피 줄이기: 말풍선 위 ×를 누르면 문장 없이 작게 아래에 있고, 작은 살피를 누르면 돌아옴 (이 브라우저에 기억)
 const FAB_HIDE_KEY = "salpi_fab_hidden";
 const fabHidden = () => document.body.classList.contains("fab-hidden");
 function setFabHidden(on, save = true) {
@@ -4462,7 +4505,7 @@ function showReceiptView(id, d) {
   $("#rcViewDel").onclick = async () => {
     if (!confirm("이 영수증을 지울까요? 원가율이 다시 계산돼요.")) return;
     try { afterReceiptDelete(await sendJSON(`/api/receipt/${id}`, "DELETE")); closeReceipt(); }
-    catch (err) { alert(err.message); }
+    catch (err) { oops(err, "영수증을 지우지 못했어요"); }
   };
   loadJudge(id);
 }
@@ -4769,7 +4812,7 @@ async function planClick(act) {
   if (act === "buy") return payIntro("mypage");
   if (act === "manage") return renderMypage("plan");
   if (act === "cancel") return planCancelAsk();
-  if (act === "undo") return planCancel(true).catch((e) => alert(e.message));
+  if (act === "undo") return planCancel(true).catch((e) => oops(e, "해지 취소를 하지 못했어요"));
 }
 
 // 시세보드 설정 화면: 분류 4개 × 재료 칩 (눌러서 켜고 끈). 하나도 안 고르면 그 분류는 전부 보여 줌

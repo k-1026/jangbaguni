@@ -65,14 +65,16 @@ def _search_word(name):
 def _ingredient(name):
     """참가격 상품명 → 재료 이름만 (몰 검색어). 분류에 쓰는 재료 단어(CATEGORIES)를 그대로 씀 — 브랜드 · 등급 · 용량 · 설명은 버림.
     '1등급 다향 훈제오리(500g)' → '훈제오리', '갈치(냉동, 100g)' → '갈치', '곰표 밀가루 중력다목적용(1kg)' → '밀가루'.
-    쇠고기 · 돼지고기는 부위까지 ('쇠고기 등심'). 재료 단어가 없으면 괄호 · 용량만 뺀 이름 (12/2: 몰 검색 결과 없음이 많았음)"""
+    괄호 안 냉동 · 생물 · 냉장은 앞에 ('냉동 갈치'). 쇠고기 · 돼지고기는 부위까지 ('쇠고기 등심'). 재료 단어가 없으면 괄호 · 용량만 뺀 이름 (12/2: 몰 검색 결과 없음이 많았음)"""
     base = _search_word(name)
+    # 괄호 안 냉동 · 생물 · 냉장은 앞에 붙임 ('갈치(냉동, 100g)' → '냉동 갈치') — 안 붙이면 냉동 카드에서도 생물이 같이 나옴
+    state = next((w for w in ("냉동", "생물", "냉장") if re.search(rf"\([^)]*{w}[^)]*\)", name)), "")
     if name.startswith(("쇠고기", "돼지고기")):
         return " ".join(base.split()[:2])
     for _cat, words in CATEGORIES:
         for w in words:
             if w in name:
-                return w.strip(" (")
+                return f"{state} {w.strip(' (')}".strip()
     return base
 
 

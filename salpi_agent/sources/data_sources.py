@@ -585,17 +585,48 @@ def _fetch_ekape_day(day):
     return {"beef": beef, "pig": pig}
 
 
+def _shared_cached(name, max_age_hours, fetch):
+    """_cached + Supabase 보관함(models/cache/raw/). Vercel 은 새로 켜질 때마다 /tmp 가 비어 같은 자료를 처음부터 다시 받는데,
+    축산물품질평가원은 하루 요청 횟수가 정해져 있어 그날 횟수를 다 쓰면 등급표가 안 나왔음 (12/2) → 받은 날짜는 서버끼리 나눠 씀"""
+    def via_store():
+        from sources import supabase_db   # supabase_db 가 이 파일을 불러서 여기서 늦게 부름
+        path = f"cache/raw/{name}.json"
+        try:
+            raw = supabase_db.download("models", path)
+            blob = json.loads(raw) if raw else None
+        except Exception:
+            blob = None
+        if blob and (max_age_hours is None or time.time() - blob["saved_at"] < max_age_hours * 3600):
+            return blob["value"]
+        value = fetch()
+        try:
+            supabase_db.upload("models", path, json.dumps({"saved_at": time.time(), "value": value}, ensure_ascii=False).encode("utf-8"),
+                               "application/json")
+        except Exception as e:   # 보관 실패해도 받은 값은 그대로 씀
+            print(f"[보관함] {name} 저장 실패: {e}", flush=True)
+        return value
+    return _cached(name, max_age_hours, via_store)
+
+
 def ekape_day(day):
     recent = (kst_today() - day).days <= 2   # 최근 이틀은 늦게 올라오는 값이 있어 3시간마다 갱신
-    return _cached(f"ekape2_{day.isoformat()}", 3 if recent else None, lambda: _fetch_ekape_day(day))
+    return _shared_cached(f"ekape2_{day.isoformat()}", 3 if recent else None, lambda: _fetch_ekape_day(day))
 
 
 def ekape_days(days=35):
-    """오늘부터 거꾸로 days일 중 평일만 {날짜: 하루치}. 키가 없으면 빈 값 (재료 페이지 등급표만 빠짐)."""
+    """오늘부터 거꾸로 days일 중 평일만 {날짜: 하루치}. 키가 없으면 빈 값 (재료 페이지 등급표만 빠짐).
+    못 받은 날(하루 횟수 초과 등)은 빼고 받은 날만 — 예전엔 하루만 실패해도 표 전체가 숨겨졌음"""
     if not os.getenv("EKAPE_API_KEY", "").strip():
         return {}
     dates = [d for d in (kst_today() - timedelta(n) for n in range(days)) if d.weekday() < 5]
+
+    def one(d):
+        try:
+            return ekape_day(d)
+        except Exception as e:
+            print(f"[축산물품질평가원] {d} 못 받음: {e}", flush=True)
+            return None
     with ThreadPoolExecutor(max_workers=3) as pool:
-        results = pool.map(ekape_day, dates)
-    return dict(zip(dates, results))
+        results = pool.map(one, dates)
+    return {d: v for d, v in zip(dates, results) if v is not None}
 

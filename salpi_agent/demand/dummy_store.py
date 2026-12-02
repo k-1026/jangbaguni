@@ -323,7 +323,10 @@ def build(end=None):
     rng = random.Random(SEED)
     cal = calendar(start, end)
     sales = make_sales(cal, rng)
-    receipts, stock = make_receipts(cal, sales, rng)
+    receipts, stock = make_receipts(cal, sales, rng)   # 재고는 1년치를 다 돌려 계산
+    from store.receipts import receipt_range   # 영수증은 서버가 받는 기간(최근 6개월 ~ 오늘)만 남김 (12/2 팀 결정)
+    first, _today = receipt_range()
+    receipts = [(d, lines) for d, lines in receipts if d >= first]
     return {"start": start, "end": end, "calendar": cal, "sales": sales, "receipts": receipts, "stock": stock}
 
 

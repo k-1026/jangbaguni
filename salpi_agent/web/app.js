@@ -2628,8 +2628,8 @@ function renderReceiptEdit() {
   receiptEditor($("#receiptResult"), receipt.data, {
     image: receipt.image, onCancel: resetReceipt, stockHint: true,
     onSave: async (v, go) => {
-      // 날짜를 못 읽었거나 잘못 읽었어도 그대로 저장되지 않게, 저장 전에 한 번 보여 주고 확인
-      if (!(await askDate(v.date))) {
+      // 날짜가 수상할 때만 저장 전에 한 번 확인 (12/2: 예전엔 늘 물어 맞는 날짜도 매번 확인해야 했음)
+      if (oddDate(v.date) && !(await askDate(v.date))) {
         const btn = $("#receiptResult .rc-save");
         btn.disabled = false; btn.textContent = "저장";
         return $("#receiptResult .rc-date").focus();
@@ -2670,6 +2670,13 @@ function praiseFrom(j) {
   showPraise(net, best);
 }
 
+// 영수증 날짜가 수상한가: 못 읽음 · 미래 · 60일보다 오래됨 (흔한 '최근 며칠 안 영수증'은 묻지 않음)
+const RECEIPT_OLD_DAYS = 60;
+function oddDate(date) {
+  if (!date) return true;
+  const d = new Date(`${date}T00:00:00`), days = (Date.now() - d) / 864e5;
+  return isNaN(days) || days < -1 || days > RECEIPT_OLD_DAYS;
+}
 // 영수증 날짜 확인 창 (살피 캐릭터) → 맞아요 true · 고칠게요 / Esc / 바깥 누르기 false
 function askDate(date) {
   const d = date ? new Date(`${date}T00:00:00`) : null;

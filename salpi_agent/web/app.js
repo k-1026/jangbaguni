@@ -121,11 +121,40 @@ function clearLogin() {
 const sessionToLogin = (s) => ({ id: s.user.login_id || s.user.name, provider: s.user.provider, name: s.user.name, store: s.user.store_name, store_id: s.user.store_id,
   profile: s.user, access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at, at: Date.now() });
 async function authCall(url, { method = "POST", body, token } = {}) {
-  const r = await fetch(url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  const mine = token && token === readLogin()?.access_token;   // 저장해 둔 로그인 표 (로그인 · 가입 중 표가 아님)
+  if (mine) token = await freshToken();   // 만료 직전이면 새로 받아서
+  const go = () => fetch(url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined });
+  let r = await go();
+  if (r.status === 401 && mine && (token = await renewOrRelogin(token))) r = await go();
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(noDot(data.detail) || "잠시 뒤 다시 해 주세요."), { status: r.status });
   return data;
+}
+// 로그인 표(약 1시간)가 1분 안에 끝나면 새로 받아 돌려줌. 예전엔 페이지를 열 때만 새로 받아, 앱을 오래 켜 둔 채
+// 영수증을 올리면 '로그인이 끝났어요'로 막혔음 (12/2). 동시에 여러 요청이 와도 새로 받기는 한 번만
+let refreshing = null;
+async function freshToken(force = false) {
+  const u = readLogin();
+  if (!u?.access_token || !u.refresh_token || (!force && (u.expires_at || 0) * 1000 - Date.now() > 60000)) return u?.access_token || null;
+  refreshing ??= (async () => {
+    try {
+      const keep = (() => { try { return !!localStorage.getItem(LOGIN_KEY); } catch (e) { return false; } })();
+      saveLogin(sessionToLogin(await authCall("/api/auth/refresh", { body: { refresh_token: u.refresh_token } })), keep);
+    } catch (e) { /* 못 받으면 원래 표로 보냄 → 서버가 '다시 로그인' 안내 */ }
+    finally { refreshing = null; }
+  })();
+  await refreshing;
+  return readLogin()?.access_token || null;
+}
+// 서버가 로그인 표를 거절(401)함: 한 번 새로 받아 보고 → 새 표를 돌려줌. 새로 받지도 못하면(다른 곳에서 로그인이 끊김)
+// 로그인된 척 남지 않게 로그인 화면으로 보냄
+async function renewOrRelogin(oldToken) {
+  const t = await freshToken(true);
+  if (t && t !== oldToken) return t;
+  clearLogin();
+  location.replace(LOGIN_URL);
+  return null;
 }
 // 로그아웃: 서버에서 로그인 표를 무효로 하고 · 이 브라우저 기억을 지우고 첫 화면으로 (나의 가게처럼 로그인이 필요한 페이지에 남지 않게)
 function logout() {
@@ -424,8 +453,9 @@ if (SIGNUP_VIEW) {
 // 로그인했으면 로그인 표를 같이 보냄 → 서버가 내 가게 자료를 줌 (판매율 분석 무료 횟수도 이걸로 셈). 실패하면 status 가 붙은 오류
 async function getJSON(url) {
   await LOGIN_READY;
-  const token = SIGNED_IN ? readLogin()?.access_token : null;
-  const r = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+  let token = SIGNED_IN ? await freshToken() : null;
+  let r = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+  if (r.status === 401 && token && (token = await renewOrRelogin(token))) r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
   const body = await r.json();
   if (!r.ok) throw Object.assign(new Error(noDot(body.detail) || "데이터를 불러오지 못했어요"), { status: r.status });
   return body;
@@ -788,22 +818,29 @@ function fitSliderHeight() {
 }
 setInterval(() => { if (!document.hidden) fitSliderHeight(); }, 350);   // shortcut: 주기적으로 재는 방식, 매우 무거워지면 ResizeObserver 로 바꾸기
 
-// 폰: 대형마트 카드를 누르면 그 카드 하나가 판매처별 가격까지 넣어 창으로 뜀 (X 버튼 · 바깥 누르기 · Esc 로 닫음). 최저가 바로가기 버튼은 그대로 링크로 열림
-// 안드로이드 앱은 자기 쪽(appnav.js)이 띄우므로 여기서는 빠짐 (창이 두 번 뜨지 않게)
+// 대형마트 품목 하나를 판매처별 가격까지 넣어 창으로 띄움 (X 버튼 · 바깥 누르기 · Esc 로 닫음)
+// 폰에서 대형마트 카드를 누를 때와 위 검색창에서 대형마트 품목을 고를 때 같이 씀
 function closeMartModal() { document.querySelector(".mart-modal")?.remove(); document.removeEventListener("keydown", martModalKey); }
 function martModalKey(e) { if (e.key === "Escape") closeMartModal(); }
-document.addEventListener("click", (e) => {
-  const card = e.target.closest("#martGrid .mart-item");
-  if (!card || !IS_PHONE() || navigator.userAgent.includes("SalpiApp") || document.getElementById("appNav") || e.target.closest(".mart-shop")) return;
+function openMartPopup(x) {
+  if (!x) return;
   closeMartModal();
-  const rows = card.querySelector(".mart-chains ul")?.outerHTML || "";
+  const rows = x.chains.length > 1 ? `<h4>판매처별 가격</h4><ul>${x.chains.map((c) => `<li${c.price === x.low ? ' class="mart-min"' : ""}><span>${esc(c.chain)}</span><b>${won(c.price)}</b></li>`).join("")}</ul>` : "";
   const m = document.createElement("div");
   m.className = "mart-modal";
-  m.innerHTML = `<div class="box" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <h3>${card.querySelector("h3").innerHTML}</h3>${card.querySelector(".mart-low").outerHTML}${card.querySelector(".mart-shop-row")?.outerHTML || ""}${rows ? `<h4>판매처별 가격</h4>${rows}` : ""}</div>`;
+  m.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${esc(x.name)} 대형마트 판매가"><button type="button" class="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h3>${martName(x.name)}</h3><p class="mart-low"><b>${won(x.low)}</b></p>${martShop(x.shop)}${rows}</div>`;
   m.addEventListener("click", (ev) => { if (ev.target === m || ev.target.closest(".x")) closeMartModal(); });
   document.addEventListener("keydown", martModalKey);
   document.body.appendChild(m);
+  m.querySelector(".x").focus();
+}
+// 폰: 대형마트 카드를 누르면 그 카드 품목이 창으로 뜸. 최저가 바로가기 버튼은 그대로 몰로 감
+// 안드로이드 앱은 자기 쪽(appnav.js)이 띄우므로 여기서는 빠짐 (창이 두 번 뜨지 않게)
+document.addEventListener("click", (e) => {
+  const card = e.target.closest("#martGrid .mart-item");
+  if (!card || !IS_PHONE() || navigator.userAgent.includes("SalpiApp") || document.getElementById("appNav") || e.target.closest(".mart-shop")) return;
+  openMartPopup(martItems().find((x) => x.name === card.querySelector("h3").title));
 });
 
 // ---------------------------------------------------------------
@@ -1167,6 +1204,47 @@ $("#itemToc").addEventListener("click", (e) => {
 });
 addEventListener("scroll", () => { if (!$("#itemToc").hidden) itemTocSpy(); }, { passive: true });
 
+// 나의 가게 왼쪽 목차 (재료 페이지 목차와 같은 흰 카드): 누르면 그 칸으로 부드럽게 이동, 스크롤하면 지금 보는 칸을 표시
+// 예상 판매 · 재고 관리는 넓은 화면에서 좌우로 나란히(같은 높이) → 마지막에 누른 쪽을 표시하고, 누른 칸을 잠깐 테두리로 알려 줌
+let storeSub = "menuForecast";
+// 칸의 화면 위치. 아직 내용이 없어 숨겨진 칸(예: 불러오기 전의 재고 관리)은 위치가 0으로 나와 '지나간 칸'으로 잘못 세지므로 없는 것으로 봄
+const storeTop = (id) => {
+  const r = document.getElementById(id)?.getBoundingClientRect();
+  return r && (r.width || r.height) ? r.top : Infinity;
+};
+const storeSideBySide = () => Math.abs(storeTop("menuForecast") - storeTop("orderCard")) < 8;
+function storeTocSpy() {
+  // 가게 이름 · 설명은 내용 칸의 왼쪽 선에 맞춰 위에 두고, 목차는 첫 칸(영수증 분석) 제목 높이에서 시작 → 스크롤하면 위 메뉴줄 아래(86px)에 붙음
+  // 좁은 화면(가로 한 줄)은 style.css 의 sticky 를 그대로 씀
+  $("#storeToc").style.top = innerWidth > 900 ? `${Math.max(86, $("#receipt .section-head").getBoundingClientRect().top)}px` : "";
+  let at = "receipt";
+  for (const id of ["receipt", "sales", "menuForecast", "orderCard", "costs"]) {
+    if (storeTop(id) > 160) continue;
+    if (id === "orderCard" && storeSideBySide() && storeSub !== "orderCard") continue;
+    at = id;
+  }
+  document.querySelectorAll("#storeToc a").forEach((a) => {
+    const id = a.hash.slice(1);
+    a.classList.toggle("on", id === at);
+    if (id === "store") a.classList.toggle("has", at === "menuForecast" || at === "orderCard");   // 작은 목록을 보는 동안 큰 항목은 굵게만
+  });
+}
+$("#storeToc").addEventListener("click", (e) => {
+  const a = e.target.closest("a");
+  if (!a) return;
+  e.preventDefault();   // 주소(#…)는 바꾸지 않고 이동만
+  const el = document.getElementById(a.hash.slice(1));
+  const sub = a.classList.contains("sub");
+  if (sub) {
+    storeSub = el.id;
+    el.classList.remove("toc-flash"); void el.offsetWidth; el.classList.add("toc-flash");   // 같은 칸을 다시 눌러도 다시 깜빡이게
+  }
+  (sub && storeSideBySide() ? $("#store") : el).scrollIntoView({ behavior: "smooth", block: "start" });   // 나란히 있으면 제목(우리 가게 내일 준비)부터 보이게
+  storeTocSpy();
+});
+["scroll", "resize"].forEach((t) => addEventListener(t, () => { if (document.body.classList.contains("store-view")) storeTocSpy(); }, { passive: true }));
+if (document.body.classList.contains("store-view")) storeTocSpy();
+
 // 재료 페이지 맨 위 재료 이름 아래: 이 재료의 ~ 11/25 살피 예측률 (/api/forecast-score, 첫 화면 칸과 같은 채점)
 // 50% 아래는 숫자만 두지 않고 재료 탓(가격 변동이 큼)으로 설명, 예측 3번 미만은 '횟수 부족'
 async function itemScoreLine(name) {
@@ -1500,7 +1578,7 @@ const salesSum = (menus, key) => menus.reduce((s, m) => s + (m[key] || 0), 0);
 const nowLabel = () => new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
 
 async function salesPut(body) {
-  const token = SIGNED_IN ? readLogin()?.access_token : null;   // 로그인했으면 판매율 분석 횟수를 셈 (새 날짜만)
+  const token = SIGNED_IN ? await freshToken() : null;   // 로그인했으면 판매율 분석 횟수를 셈 (새 날짜만)
   const r = await fetch("/api/sales", { method: "PUT", body: JSON.stringify(body),
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   const out = await r.json().catch(() => ({}));
@@ -1527,6 +1605,7 @@ function renderSales() {
   if (salesLocked) return;
   const d = sales.data, isToday = d.date === sales.today;
   $("#sales h2").textContent = isToday ? "오늘 판매 기록" : `${dayLabel(d.date)} 판매 기록`;
+  $('#storeToc a[href="#sales"]').textContent = $("#sales h2").textContent;   // 목차 이름도 칸 제목과 같게 (다른 날짜를 보면 같이 바뀜)
   $("#salesBadge").hidden = d.entered || !isToday;
   if (!d.menus.length) {
     $("#salesBadge").hidden = true;   // 메뉴가 없으면 넣을 게 없으니 '아직 안 넣었어요'도 안 띄움
@@ -1542,7 +1621,7 @@ function renderSales() {
       <div class="sales-fold-row">
         <div class="sf-day">
           <span class="sf-dot${d.entered ? "" : " empty"}" aria-hidden="true"></span>
-          <div><b>${dayName}</b><small>${d.entered ? `저장됨${sales.savedAt ? ` ${SEP} ${sales.savedAt}` : ""} ${SEP} 내일 준비 반영` : "아직 안 넣었어요"}</small></div>
+          <div><b>${dayName}</b><small class="${d.entered ? "" : "todo"}">${d.entered ? `저장됨${sales.savedAt ? ` ${SEP} ${sales.savedAt}` : ""} ${SEP} 내일 준비 반영` : "아직 안 넣었어요"}</small></div>
         </div>
         ${d.entered ? `${stat("총 판매량", `${num(d.total)}그릇`)}${stat(isToday ? "오늘 매출" : "매출", won(d.sales_won), "money")}
           ${stat("판매 방식", `홀 ${num(hall)} ${SEP} 배달 ${num(deliv)}`)}` : ""}
@@ -1590,10 +1669,11 @@ function renderSales() {
       </aside>
     </div>`;
   salesTotals();
-  salesStatus(d.entered ? "saved" : d.last_sales_date ? "last" : "", d.entered ? sales.savedAt : null);
+  // 안 넣은 날: 초록 칸 맨 위 주황 칩 하나로 알림 (제목 옆 배지는 넓은 화면에서 숨김 — 같은 말이 두 번 나오지 않게)
+  salesStatus(d.entered ? "saved" : isToday ? "last" : "", d.entered ? sales.savedAt : null);
 }
 
-// 오른쪽 요약 맨 위 상태 칩: 저장하는 중 · ✓ 저장됨 · 저장 못 함(다시 시도) · 마지막으로 넣은 날
+// 오른쪽 요약 맨 위 상태 칩: 저장하는 중 · ✓ 저장됨 · 저장 못 함(다시 시도) · 아직 안 넣었어요(주황, 마지막으로 넣은 날)
 function salesStatus(kind, time) {
   const el = $("#salesStatus");
   if (!el) return;
@@ -1603,7 +1683,7 @@ function salesStatus(kind, time) {
   el.innerHTML = kind === "saving" ? "저장하는 중…"
     : kind === "saved" ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>${dayLabel(sales.data.date)} 저장됨`
     : kind === "failed" ? `저장 못 했어요 <button type="button" class="sales-retry" data-sales="retry">다시 시도</button>`
-    : kind === "last" ? `아직 안 넣었어요 ${SEP} 마지막 ${dayLabel(sales.data.last_sales_date)}`
+    : kind === "last" ? `아직 안 넣었어요${sales.data.last_sales_date ? ` ${SEP} 마지막 ${dayLabel(sales.data.last_sales_date)}` : ""}`
     : "";
 }
 
@@ -2234,9 +2314,11 @@ const supplierName = (s) => (s || "판매처 모름").replace(/\s*\(시연용\)/
 
 async function sendJSON(url, method, body) {
   await LOGIN_READY;
-  const token = SIGNED_IN ? readLogin()?.access_token : null;   // 내 가게에 저장되게
-  const r = await fetch(url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  let token = SIGNED_IN ? await freshToken() : null;   // 내 가게에 저장되게
+  const go = () => fetch(url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body && JSON.stringify(body) });
+  let r = await go();
+  if (r.status === 401 && token && (token = await renewOrRelogin(token))) r = await go();
   const out = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(noDot(out.detail) || "잠시 뒤 다시 해 주세요");
   return out;
@@ -2379,7 +2461,7 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
         ${d.skipped_pages ? `<p class="rc-warn">PDF가 길어서 앞 ${PDF_PAGES}쪽만 읽었어요 (${d.skipped_pages}쪽 빠짐). 나머지 줄은 아래 '줄 더하기'로 넣어 주세요.</p>` : ""}
       </div>
       <div class="receipt-meta">
-        <label>날짜 <input type="date" class="rc-date" value="${esc(d.date || "")}"></label>
+        <label>날짜 <input type="date" class="rc-date" value="${esc(d.date || "")}" min="${receiptRange().min}" max="${receiptRange().max}"></label>
         <label>판매처 <input class="rc-supplier" value="${esc(d.supplier ? supplierName(d.supplier) : "")}"></label>
       </div>
     </div>
@@ -2422,6 +2504,8 @@ function receiptEditor(box, d, { image, thumb = true, badge, saveLabel = "저장
       clearTimeout(stepTimer);
       stepTimer = setTimeout(() => { if (btn.isConnected && btn.disabled) btn.textContent = "원가율 다시 계산하는 중"; }, 2500);
     };
+    const bad = receiptDateErr(box.querySelector(".rc-date").value);   // 최근 6개월 ~ 오늘 밖이면 저장하지 않음
+    if (bad) { btn.disabled = false; btn.textContent = saveLabel; alert(bad); box.querySelector(".rc-date").focus(); return; }
     try {
       await onSave({ date: box.querySelector(".rc-date").value || null, supplier: box.querySelector(".rc-supplier").value || null, items }, go);
     } catch (e) {
@@ -2546,8 +2630,8 @@ function renderReceiptEdit() {
   receiptEditor($("#receiptResult"), receipt.data, {
     image: receipt.image, onCancel: resetReceipt, stockHint: true,
     onSave: async (v, go) => {
-      // 날짜를 못 읽었거나 잘못 읽었어도 그대로 저장되지 않게, 저장 전에 한 번 보여 주고 확인
-      if (!(await askDate(v.date))) {
+      // 날짜를 못 읽었을 때만 저장 전에 확인 (오늘 날짜로 들어감). 기간 밖 날짜는 receiptEditor 가 먼저 막음
+      if (!v.date && !(await askDate(v.date))) {
         const btn = $("#receiptResult .rc-save");
         btn.disabled = false; btn.textContent = "저장";
         return $("#receiptResult .rc-date").focus();
@@ -2588,6 +2672,21 @@ function praiseFrom(j) {
   showPraise(net, best);
 }
 
+// 받는 영수증 기간: 최근 6개월 ~ 오늘 (서버 store/receipts.py receipt_range 와 같은 기준 · 같은 문구). 달력도 이 기간만
+const RECEIPT_MONTHS = 6;
+function receiptRange() {
+  const t = new Date(), ymd = (y, m, d) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  let y = t.getFullYear(), m = t.getMonth() - RECEIPT_MONTHS;
+  if (m < 0) { y -= 1; m += 12; }
+  return { min: ymd(y, m, Math.min(t.getDate(), new Date(y, m + 1, 0).getDate())), max: ymd(t.getFullYear(), t.getMonth(), t.getDate()) };
+}
+function receiptDateErr(date) {
+  if (!date) return "";
+  const { min, max } = receiptRange();
+  if (date > max) return `${date} 영수증이에요. 오늘보다 뒤 날짜는 있을 수 없어서 저장하지 않아요. 날짜를 잘못 읽었다면 날짜 칸을 고쳐 주세요.`;
+  if (date < min) return `${date} 영수증이에요. ${RECEIPT_MONTHS}개월 넘은 영수증은 지금 원가와 달라서 저장하지 않아요. 날짜를 잘못 읽었다면 날짜 칸을 고쳐 주세요.`;
+  return "";
+}
 // 영수증 날짜 확인 창 (살피 캐릭터) → 맞아요 true · 고칠게요 / Esc / 바깥 누르기 false
 function askDate(date) {
   const d = date ? new Date(`${date}T00:00:00`) : null;
@@ -2724,7 +2823,8 @@ const swapExtra = (s) => (s?.others || []).length
   ? `<p class="swap-others">다른 후보: ${s.others.map((o) => `${esc(o.to)} (1인분 ${won(o.saving_per_serving)} 절약, 원가율 ${o.new_ratio_pct}%)`).join(", ")}</p>` : "";
 
 // 원가율 40% 이상(지금 또는 다음 주): 원가율 낮추는 방법(가격 · 재료 · 메뉴)을 함께 보여 줌 — 고르는 건 사장님 (유저플로우 v2)
-// 방법마다 카드 하나: 종류 칩 · 바꾸는 것 · 원가율 · 남는 금액(또는 아끼는 돈) — 세 카드는 똑같이 (고르는 건 사장님)
+// 방법마다 카드 하나: 종류 칩 · 바꾸는 것 · 원가율 · 남는 금액(또는 아끼는 돈) — 고르는 건 사장님
+// 찾은 방법만 카드로 (12/2: '바꿀 만한 재료가 없어요' 같은 빈 카드는 할 게 없어서 뺌). 하나도 없으면 안내 한 줄
 function costPlan(m) {
   const p = m.price_up, s = m.swap, k = m.push_menu;
   const opts = [
@@ -2737,9 +2837,12 @@ function costPlan(m) {
     { kind: "menu", label: "메뉴 제안", ratio: k?.cost_ratio_pct, none: "원가율이 괜찮은 다른 메뉴가 없어요",
       what: k && `<b>${esc(k.menu)} 판매 늘리기</b>`, key: "남는 금액", val: k && won(k.margin) },
   ];
+  const found = opts.filter((o) => o.ratio != null);
+  if (!found.length) return `<div class="cost-plan"><b class="cp-title">원가율 낮추는 방법</b>
+    <p class="cp-none">지금은 원가율을 낮출 방법을 찾지 못했어요. 재료를 사는 곳을 바꾸거나 양을 조정해 보세요.</p></div>`;
   return `<div class="cost-plan">
     <b class="cp-title">원가율 낮추는 방법</b>
-    <ol>${opts.map((o) => `<li class="cp-${o.kind}">
+    <ol>${found.map((o) => `<li class="cp-${o.kind}">
       <div class="cp-head"><span class="cp-chip">${o.label}</span>${o.kind === "swap" && o.ratio != null ? cpOrigin(s) : ""}${o.ratio == null ? "" : `<p class="cp-what">${o.what}</p>`}</div>
       ${o.ratio == null ? `<p class="cp-none">${o.none}</p>` : `<dl><dt>원가율</dt><dd class="cp-ratio">${o.ratio}%</dd><dt>${o.key}</dt><dd class="cp-money">${o.val}</dd></dl>`}
       ${o.kind === "swap" ? swapExtra(s) : ""}
@@ -3088,8 +3191,11 @@ function setTrial(t) {
   if (go && t) go.textContent = t.paid ? "→" : locked ? "구독하기 →" : t.since ? `무료 D-${t.left} →` : "한 달 무료 →";
   $(".receipt-link")?.classList.toggle("used-up", locked);   // 다 쓰면 카드는 회색, 구독하기 버튼만 노랑
   $(".receipt-link")?.classList.toggle("paid", !!t?.paid);   // 구독 중이면 화살표만 → 동그라미 크기를 식자재 구매와 같게
-  // 제목 옆 구독 버튼: 상태를 못 받아도 보임. 구독한 사장님에게는 숨김
-  $("#receiptHeadSub").hidden = !!t?.paid;
+  // 구독 버튼(영수증 분석 제목 줄): 늘 보임. 구독 중이면 '살피 플러스 구독 중'(누르면 구독 관리), 아니면 '살피 플러스 구독하기' (12/2)
+  const sub = $("#receiptHeadSub");
+  sub.classList.toggle("on", !!t?.paid);
+  sub.querySelector("span").textContent = t?.paid ? "살피 플러스 구독 중" : "살피 플러스 구독하기";
+  sub.querySelector("small").hidden = !!t?.paid;
 }
 if (SIGNED_IN) authCall("/api/receipt/trial", { method: "GET", token: readLogin()?.access_token }).then(setTrial).catch(() => {});
 // ---------------------------------------------------------------
@@ -3224,7 +3330,7 @@ function payIntro(from) {
 
 // [월 9,900원으로 구독하기]: 영수증 분석 잠금 · 판매율 분석 잠금(나중에 그려지는 칸이라 문서에서 받음)
 $("#receiptSubBtn").onclick = () => payIntro("receipt");
-$("#receiptHeadSub").onclick = () => payIntro("receipt");
+$("#receiptHeadSub").onclick = (e) => (e.currentTarget.classList.contains("on") ? openMypage("plan") : payIntro("receipt"));
 document.addEventListener("click", (e) => { if (e.target.closest(".sales-sub-btn")) payIntro("sales"); });
 $("#payClose").onclick = payClose;
 $("#payModal").onclick = (e) => { if (e.target.id === "payModal") payClose(); };
@@ -3409,6 +3515,14 @@ function skyIcon(s) {
 // ---------------------------------------------------------------
 const MART_FIRST = 12;   // 처음에 보여 줄 카드 수 (더보기마다 12개씩 더)
 let mart = null, martCat = "전체", martPage = 1;
+let martQ = "";   // 위 검색창의 '대형마트 판매가에서 더 보기'로 들어온 검색어 (첫 화면 대형마트 칸을 이 말로 거름)
+let martReq = null;
+const martItems = () => (Array.isArray(mart?.items) ? mart.items : []);
+// 대형마트 판매가는 한 번만 받음 (첫 화면 칸과 위 검색창이 같이 씀). 실패하면 다음에 다시 시도
+function ensureMart() {
+  martReq ||= getJSON("/api/mart").then((d) => (mart = d)).catch((e) => { martReq = null; throw e; });
+  return martReq;
+}
 
 const martChange = (v) => (v == null ? "" : v > 0
   ? `<span class="mart-chg mart-up">2주 전보다 ▲${v.toFixed(1)}%</span>`
@@ -3443,15 +3557,17 @@ function martCard(x) {
 }
 
 function renderMart() {
-  // 2주 새 오른 재료 → 내린 재료 → 그대로인 재료 순
-  const rank = (x) => (x.change_pct > 0 ? 0 : x.change_pct < 0 ? 1 : 2);
-  const list = mart.items.filter((x) => martCat === "전체" || x.category === martCat)
-    .sort((a, b) => rank(a) - rank(b) || Math.abs(b.change_pct ?? 0) - Math.abs(a.change_pct ?? 0) || a.name.localeCompare(b.name, "ko"));
+  // 가나다 순 (카드에 오름 · 내림 표시가 없어 예전 '오른 재료 먼저' 순서는 뒤죽박죽으로 보였음 → 찾기 쉽게 이름 순)
+  const list = mart.items.filter((x) => (martCat === "전체" || x.category === martCat) && (!martQ || searchMatch(x.name, martQ))).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   $("#martFilter").innerHTML = ["전체", ...mart.categories].map((c) =>
     `<button type="button" data-cat="${esc(c)}" class="${c === martCat ? "active" : ""}" aria-pressed="${c === martCat}">${esc(c)}</button>`).join("");
-  const pages = Math.ceil(list.length / MART_FIRST);
+  // 위 검색창에서 넘어온 검색어: 결과를 한 번에 다 보여 주고, 지우는 버튼
+  $("#martQ")?.remove();
+  if (martQ) $("#martGrid").insertAdjacentHTML("beforebegin", `<p class="mart-q" id="martQ">'${esc(martQ)}' 검색 결과 <b>${list.length}개</b>
+    <button type="button" id="martQClear">전체 보기</button></p>`);
+  const pages = martQ ? 1 : Math.ceil(list.length / MART_FIRST);
   martPage = Math.min(martPage, pages || 1);
-  $("#martGrid").innerHTML = list.length ? list.slice(0, martPage * MART_FIRST).map(martCard).join("")
+  $("#martGrid").innerHTML = list.length ? (martQ ? list : list.slice(0, martPage * MART_FIRST)).map(martCard).join("")
     : `<p class="muted">이 종류는 이번 조사에 없어요</p>`;
   // 12개씩 더 보기: "더보기 지금 몇 번째 | 모두 몇 번" (끝까지 보면 처음으로 접기)
   const btn = $("#martAll");
@@ -3473,11 +3589,14 @@ new ResizeObserver(() => fitMartNames()).observe($("#martGrid"));   // 화면 �
 document.fonts?.ready.then(fitMartNames);                            // 글꼴을 다 받은 뒤 다시 재기
 
 async function loadMart() {
-  try { mart = await getJSON("/api/mart"); }
+  try { await ensureMart(); }
   catch (e) { $("#martBasis").textContent = ""; $("#martGrid").innerHTML = `<p class="muted">${loadFail("대형마트 판매가", e)}</p>`; return; }
-  $("#martBasis").textContent = "한국소비자원 참가격";
+  $("#martBasis").textContent = "한국소비자원 참가격, 맨 위 검색창에서 품목 이름으로 찾을 수 있어요";   // 검색창은 하나 (대형마트 칸에 따로 두지 않음)
   renderMart();
 }
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#martQClear")) { martQ = ""; martPage = 1; renderMart(); }
+});
 $("#martFilter").onclick = (e) => {
   const b = e.target.closest("[data-cat]");
   if (b) { martCat = b.dataset.cat; martPage = 1; renderMart(); }
@@ -3646,7 +3765,7 @@ async function loadContext() {
 // 살피 챗봇
 // ---------------------------------------------------------------
 const chatEl = $("#chat"), body = $("#chatBody");
-if (IS_PHONE()) {   // 폰: 자주 묻는 질문은 펼친 채로 시작하고, 손잡이(가운데 막대)를 위아래로 끌어 펼치고 접음 (누르면 토글)
+{   // 자주 묻는 질문 (웹 · 앱 같이, 12/2): 펼친 채로 시작하고, 손잡이(가운데 막대)를 위아래로 끌어 펼치고 접음 (누르면 토글)
   const qm = $("#quickMenu"), sum = qm.querySelector("summary");
   qm.open = true;
   // 끌는 동안 손가락을 따라 패널 높이가 부드럽게 바뀜 → 놓으면 반 넘었는지에 따라 끝까지 펼치거나 접히며 마무리 (짧게 눌러만 주면 기본 토글)
@@ -3863,7 +3982,7 @@ async function send(text) {
   typing.classList.add("typing");
   try {
     await LOGIN_READY;   // 로그인 표를 새로 받는 중이면 기다림 (만료된 표면 서버가 시연 가게로 답함)
-    const token = SIGNED_IN ? readLogin()?.access_token : null;   // 로그인했으면 우리 가게 · 내 원가율 기준으로 답함
+    const token = SIGNED_IN ? await freshToken() : null;   // 로그인했으면 우리 가게 · 내 원가율 기준으로 답함
     const r = await fetch("/api/chat/stream", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ message: text, history, session: chatSession }) });
     if (!r.ok) {   // 너무 자주 물으면 429 (악용 막기) → 서버 안내 문구를 그대로 보여 줌
@@ -3940,22 +4059,47 @@ const SEARCH_WORDS = {
   "명태": "동태 생태", "새우": "흰다리",
 };
 
+// 같은 재료를 부르는 다른 말: 하나로 치면 나머지로도 찾음 (시세는 '계란', 대형마트는 '달걀'처럼 이름이 달라서)
+const SAME_WORDS = [["소고기", "쇠고기", "한우"], ["계란", "달걀"], ["돼지고기", "돼지", "돈육"], ["명태", "동태", "생태"], ["닭고기", "생닭"]];
+function searchKeys(word) {
+  const key = squash(word), out = new Set([key]);
+  for (const g of SAME_WORDS) for (const a of g) if (key.includes(a)) for (const b of g) out.add(key.replace(a, b));
+  return [...out];
+}
+// 초성 검색: 'ㄱㅊㅈ' → 고추장. 친 글자가 모두 초성일 때만 초성끼리 견줌
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const toCho = (t) => [...t].map((c) => { const n = c.charCodeAt(0) - 0xAC00; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : c; }).join("");
+const isCho = (key) => key && [...key].every((c) => CHO.includes(c));
+function searchMatch(name, word) {
+  const n = squash(name), keys = searchKeys(word);
+  return isCho(keys[0]) ? toCho(n).includes(keys[0]) : keys.some((k) => k && n.includes(k));
+}
+// 흔히 쓰는 다른 이름(SEARCH_WORDS)은 그 말이 검색어로 '시작'할 때만 맞음 ('갈'을 쳤는데 '젓갈' 때문에 새우젓이 나오지 않게, '젓'은 맞음)
+function otherNameMatch(words, word) {
+  const keys = searchKeys(word);
+  return String(words || "").split(/\s+/).filter(Boolean).some((w) => isCho(keys[0]) ? toCho(w).startsWith(keys[0]) : keys.some((k) => k && w.startsWith(k)));
+}
+// 이름이 검색어로 시작하는 것 먼저, 그다음 가나다 ('두부' → 두부가 국산콩두부보다 먼저)
+const startsFirst = (word) => { const k = squash(word); return (a, b) => (squash(b.name).startsWith(k) - squash(a.name).startsWith(k)) || a.name.localeCompare(b.name, "ko"); };
+
 function findAll(word) {
   const key = squash(word);
   const items = [
-    ...overview.filter((r) => squash(r.item).includes(key))
-      .map((r) => ({ name: r.item, note: r.wholesale_kg ? `${kindOf(r)}, 도매 kg당 ${won(r.wholesale_kg)}` : kindOf(r) })),
-    ...extraList().filter((r) => r.price && squash(`${r.item} ${SEARCH_WORDS[r.item] || ""}`).includes(key))
-      .map((r) => ({ name: r.item, note: `${r.group}, ${basisName(r)} ${won(r.price)}/${r.unit}` })),
-  ];
+    ...overview.filter((r) => searchMatch(r.item, word))
+      .map((r) => ({ name: r.item, note: r.wholesale_kg ? `${won(r.wholesale_kg)}/kg (도매)` : kindOf(r) })),   // 가격 먼저, 도매 · 소매만 괄호로 (종류는 이름으로 알 수 있어 뺌, 아래 마트 값과 헷갈리지 않게 도매 · 소매는 남김)
+    ...extraList().filter((r) => r.price && (searchMatch(r.item, word) || otherNameMatch(SEARCH_WORDS[r.item], word)))
+      .map((r) => ({ name: r.item, note: `${won(r.price)}/${r.unit} (${r.price_basis === "중도매" ? "도매" : "소매"})` })),   // 검색 목록은 도매 · 소매 한 단어만 (정확한 출처는 재료 페이지에)
+  ].sort(startsFirst(word));
+  const marts = martItems().filter((x) => searchMatch(x.name, word)).sort(startsFirst(word));
   const seen = new Set();
   const goods = Object.values(shop).flat().filter((g) => {
     if (seen.has(g.url) || !squash(g.name).includes(key)) return false;
     seen.add(g.url);
     return true;
   }).map((g) => ({ name: g.name, note: won(g.sale_price), url: g.url }));
-  return { items, goods };
+  return { items, marts, goods };
 }
+const MART_IN_SEARCH = 5;   // 검색 목록에 보여 줄 대형마트 품목 수 (더 있으면 '대형마트 판매가에서 더 보기')
 
 // 검색창 하나를 연결: 위쪽 메뉴 검색창과 첫 화면 검색창이 같은 결과를 보여 줌
 function setupSearch(searchInput, searchList, idp) {
@@ -3972,16 +4116,27 @@ function setupSearch(searchInput, searchList, idp) {
   function renderSearch() {
     const word = searchInput.value.trim();
     if (!squash(word)) { closeSearch(); return; }
-    const { items, goods } = findAll(word);
-    searchHits = [...items, ...goods];
+    if (!mart) ensureMart().then(() => { if (!searchList.hidden) renderSearch(); }).catch(() => {});   // 대형마트 자료가 아직이면 받아 온 뒤 다시 그림
+    const { items, marts, goods } = findAll(word);
+    const martShown = marts.slice(0, MART_IN_SEARCH);
+    searchHits = [...items, ...martShown, ...goods];
     searchActive = -1;
     searchInput.removeAttribute("aria-activedescendant");
     const hit = (h, i) => `<a class="search-hit" id="${idp}${i}" role="option" aria-selected="false" href="${h.url ? esc(h.url) : `/?item=${encodeURIComponent(h.name)}`}"
       ${h.url ? 'target="_blank" rel="noopener"' : ""}><span>${markHit(h.name, word)}</span><small>${esc(h.note)}</small></a>`;
+    // 대형마트 줄: 이름 + 규격(작게), 오른쪽에 최저가 · 최저 판매처. 누르면 판매처별 가격 창
+    const martHit = (x, i) => {
+      const m = x.name.match(/^(.+?)\s*(\(.*\))$/);
+      return `<a class="search-hit mart-hit" id="${idp}${i}" role="option" aria-selected="false" href="#" data-mart="${esc(x.name)}">
+        <span class="nm">${markHit(m ? m[1] : x.name, word)}${m ? `<em>${esc(m[2])}</em>` : ""}</span>
+        <span class="pr"><b>${won(x.low)}</b>${x.low_chain ? `<small>${esc(x.low_chain)}</small>` : ""}</span></a>`;
+    };
+    const more = marts.length > MART_IN_SEARCH ? `<a class="search-more" href="/#mart" data-mart-more="${esc(word)}" aria-label="대형마트 판매가에서 더 보기">더 보기 ›</a>` : "";
     searchList.innerHTML = searchHits.length
       ? (items.length ? `<p class="search-group">재료 시세 ${items.length}개</p>${items.map((h, i) => hit(h, i)).join("")}` : "")
-        + (goods.length ? `<p class="search-group">식봄 상품 ${goods.length}개</p>${goods.map((h, i) => hit(h, items.length + i)).join("")}` : "")
-      : `<p class="search-empty">${overview.length ? `'${esc(word)}'이(가) 들어간 재료나 상품이 없어요` : "시세를 불러오는 중이에요"}</p>`;
+        + (martShown.length ? `<p class="search-group g-mart"><span>대형마트 최저가 ${marts.length}개</span>${more}</p>${martShown.map((x, i) => martHit(x, items.length + i)).join("")}` : "")
+        + (goods.length ? `<p class="search-group">식봄 상품 ${goods.length}개</p>${goods.map((h, i) => hit(h, items.length + martShown.length + i)).join("")}` : "")
+      : `<p class="search-empty">${overview.length ? `'${esc(word)}'이(가) 들어간 재료나 대형마트 품목이 없어요` : "시세를 불러오는 중이에요"}</p>`;
     searchList.hidden = false;
     searchInput.setAttribute("aria-expanded", "true");
   }
@@ -4017,16 +4172,28 @@ function setupSearch(searchInput, searchList, idp) {
       $(`#${idp}${Math.max(searchActive, 0)}`).click();
     }
   });
-  searchList.addEventListener("click", (e) => { if (e.target.closest(".search-hit")) closeSearch(); });
+  searchList.addEventListener("click", (e) => {
+    const m = e.target.closest("[data-mart]"), more = e.target.closest("[data-mart-more]");
+    if (m) { e.preventDefault(); openMartPopup(martItems().find((x) => x.name === m.dataset.mart)); }
+    // 첫 화면이면 그 자리에서 대형마트 칸을 검색어로 거르고, 다른 화면이면 첫 화면으로 가서 거름
+    if (more && !ITEM && !document.body.classList.contains("store-view")) {
+      e.preventDefault();
+      martQ = more.dataset.martMore; martCat = "전체"; martPage = 1;
+      renderMart();
+      $("#mart").scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (more) more.href = `/?mq=${encodeURIComponent(more.dataset.martMore)}#mart`;
+    if (m || more || e.target.closest(".search-hit")) closeSearch();
+  });
   document.addEventListener("click", (e) => { if (!box.contains(e.target)) closeSearch(); });
   document.addEventListener("focusin", (e) => { if (!box.contains(e.target)) closeSearch(); });
   return { goFirst };
 }
 
 const topSearch = setupSearch($("#searchInput"), $("#searchList"), "hit");
+martQ = new URLSearchParams(location.search).get("mq") || "";   // 다른 화면에서 '대형마트 판매가에서 더 보기'로 넘어온 검색어
 // 휴대폰은 검색창이 좁아서 안내 글자가 '어떤 식…'으로 잘림 → 짧은 문구로
 const narrowSearch = matchMedia("(max-width: 520px)");
-const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "검색" : "어떤 식재료를 찾으세요?"; };
+const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "검색" : "재료나 대형마트 품목 검색"; };
 searchHint(); narrowSearch.addEventListener("change", searchHint);
 $("#searchBtn").addEventListener("click", topSearch.goFirst);
 
@@ -4204,12 +4371,16 @@ async function loadJudge(id) {
     // 칩 바로 옆에 같은 줄로 금액만 (빨강 = 더 낸 돈, 초록 = 아낀 돈 · '과지출 · 절약' 글자는 합계 줄에만)
     const money = x.extra_paid ? `<b class="up">${won(x.extra_paid)}</b>` : x.saved ? `<b class="down">${won(x.saved)}</b>` : "";
     // 비싸게 산 재료는 '더 싼 곳' 버튼 → 누르면 그 줄 아래에 판매처 목록 (/api/cheaper)
+    // 버튼은 숨긴 채 그리고, 미리 찾아봐서 산 값보다 싼 곳이 있을 때만 보여 줌 (눌렀는데 '없어요'가 나오지 않게)
     const more = x.verdict === "평소보다 비싸요" && x.item && x.cheaper_ok !== false   // 비교 못 하는 재료(고기 · 양념 등)는 버튼 없음
-      ? `<button class="rc-cheaper-btn" type="button" data-item="${esc(x.item)}" data-paid="${x.unit_price || ""}" aria-expanded="false">더 싼 곳</button>` : "";
+      ? `<button class="rc-cheaper-btn" type="button" data-item="${esc(x.item)}" data-paid="${x.unit_price || ""}" aria-expanded="false" hidden>더 싼 곳</button>` : "";
     tr.querySelector(".rc-chip").outerHTML = `<span class="demand-chip rc-chip ${JUDGE_CHIP[x.verdict] || ""}" title="${esc(why)}">${esc(text)}</span>`
       + (money ? `<span class="rc-why">${money}</span>` : "") + more;
   }
-  document.querySelectorAll(".rc-cheaper-btn").forEach((b) => { b.onclick = () => toggleCheaper(b); });
+  document.querySelectorAll(".rc-cheaper-btn").forEach((b) => {
+    b.onclick = () => toggleCheaper(b);
+    cheaperOf(b).then((c) => { if (c.sellers?.length && b.isConnected) b.hidden = false; }).catch(() => {});   // 못 찾으면 버튼은 숨긴 채
+  });
   const extra = j.summary?.extra_paid || 0, saved = j.summary?.saved || 0;
   sum.innerHTML = [extra ? `<b class="up">${won(extra)} 과지출</b>` : "",
                    saved ? `<b class="down">${won(saved)} 절약</b>` : ""].filter(Boolean).join(", ")
@@ -4239,6 +4410,16 @@ function cheaperHTML(c) {
           <em>${s.saving_pct != null ? `−${Math.round(s.saving_pct)}%` : ""}</em></span>
       </a></li>`).join("")}</ul>`;
 }
+// 판매처 찾기 결과는 재료 · 산 값마다 한 번만 받음 (버튼을 보일지 미리 볼 때와 눌렀을 때 같이 씀)
+const cheaperMemo = new Map();
+function cheaperOf(btn) {
+  const key = `${btn.dataset.item}|${btn.dataset.paid || ""}`;
+  if (!cheaperMemo.has(key)) {
+    const paid = btn.dataset.paid ? `&paid=${btn.dataset.paid}` : "";
+    cheaperMemo.set(key, getJSON(`/api/cheaper?item=${encodeURIComponent(btn.dataset.item)}${paid}`).catch((e) => { cheaperMemo.delete(key); throw e; }));
+  }
+  return cheaperMemo.get(key);
+}
 async function toggleCheaper(btn) {
   const tr = btn.closest("tr"), open = btn.getAttribute("aria-expanded") === "true";
   tr.nextElementSibling?.classList.contains("rc-cheaper") && tr.nextElementSibling.remove();
@@ -4249,10 +4430,8 @@ async function toggleCheaper(btn) {
   row.innerHTML = `<td colspan="6"><div class="cs-box"><p class="cs-empty">판매처 가격을 찾는 중이에요</p></div></td>`;
   tr.after(row);
   const box = row.querySelector(".cs-box");
-  try {
-    const paid = btn.dataset.paid ? `&paid=${btn.dataset.paid}` : "";
-    box.innerHTML = cheaperHTML(await getJSON(`/api/cheaper?item=${encodeURIComponent(btn.dataset.item)}${paid}`));
-  } catch (e) { box.innerHTML = `<p class="cs-empty">판매처 가격을 불러오지 못했어요</p>`; }
+  try { box.innerHTML = cheaperHTML(await cheaperOf(btn)); }
+  catch (e) { box.innerHTML = `<p class="cs-empty">판매처 가격을 불러오지 못했어요</p>`; }
 }
 
 // 저장한 영수증 고치기: 왼쪽에 사진(있으면)을 띄워 두고 오른쪽 표에서 바로 고침
@@ -4439,7 +4618,7 @@ function planManage() {
       </dl>
       ${off ? `<button class="pm-undo" type="button" data-plan="undo">해지 취소하기</button>` : ""}</section>
     ${pays ? `<section class="my-card"><h4>최근 결제</h4><ul class="pm-pays">${pays}</ul></section>` : ""}
-    ${off ? "" : `<button class="pm-quiet" type="button" data-plan="cancel">구독 해지하기</button>`}`;
+    ${off ? "" : `<section class="my-card my-account"><button class="my-link" type="button" data-plan="cancel"><span>구독 해지</span><i>›</i></button></section>`}`;   // 로그아웃처럼 줄 버튼
 }
 // 해지 확인창 (결제창 틀을 빌려 씀): 환불 안 됨 한 줄 → [계속 쓸래요] · [해지할게요]
 function planCancelAsk() {
@@ -4476,16 +4655,20 @@ const boardNames = (g) => (PRODUCE(g) ? overview.filter((r) => kindOf(r) === g &
 let bpDraft = {};
 function boardSettings() {
   const pick = bpDraft;
-  return `<p class="muted small">시세보드에 보고 싶은 재료만 골라 두세요. 아무것도 안 고르면 전부 보여 드려요.</p>
+  return `<p class="muted small">자주 쓰는 재료만 골라 두면 첫 화면에서 바로 볼 수 있어요</p>
     ${myItems?.size ? `<button class="btn bp-mine" type="button" data-bp-mine>내 메뉴 재료로 채우기</button>` : ""}
-    ${BOARD_GROUPS.map((g) => { const names = boardNames(g), on = new Set(pick[g] || []);
-      return `<section class="my-card bp-group"><div class="bp-head"><h4>${g} 재료</h4>
-        <span><button type="button" class="bp-all" data-bp-all="${g}">전체</button><button type="button" class="bp-all" data-bp-none="${g}">비우기</button></span></div>
+    <section class="my-card bp-card">${BOARD_GROUPS.map((g) => { const names = boardNames(g), on = new Set(pick[g] || []);
+      // 분류마다: 회색 머리 띠(이름 · 고른 수 · 전체 · 비우기) + 3칸 격자. 고른 재료는 연한 초록 칸에 굵게
+      // 버튼 하나: 다 골랐으면 '전체 해제', 아니면 '전체 선택' (안 고른 것과 다 고른 것은 시세보드에 똑같이 전부 보여서 '비우기'는 뺌)
+      const full = names.length && names.every((n) => on.has(n));
+      return `<div class="bp-group"><div class="bp-head"><h4>${g} 재료 <small>${on.size}개 선택</small></h4>
+        <button type="button" class="bp-all" ${full ? `data-bp-none="${g}">전체 해제` : `data-bp-all="${g}">전체 선택`}</button></div>
         <div class="bp-chips">${names.length ? names.map((n) => `<button type="button" class="bp-chip${on.has(n) ? " on" : ""}" aria-pressed="${on.has(n)}" data-bp="${esc(g)}|${esc(n)}">${esc(n)}</button>`).join("")
-          : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></section>`; }).join("")}
+          : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></div>`; }).join("")}</section>
     <div class="bp-actions"><button class="btn" type="button" data-bp-cancel>취소</button><button class="btn primary" type="button" data-bp-save>저장</button></div>`;
 }
 function boardPickClick(e) {
+  // [취소]: 고른 것 버리고 마이페이지로 · [저장]: 저장하고 시세보드를 새로 그린 뒤 마이페이지로 (12/2 사용자 요청으로 다시 넣음)
   if (e.target.closest("[data-bp-cancel]")) { renderMypage("home"); return true; }
   if (e.target.closest("[data-bp-save]")) {
     try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(bpDraft)); } catch (err) { /* 저장 못 함 */ }
@@ -4501,7 +4684,10 @@ function boardPickClick(e) {
   if (all) pick[all.dataset.bpAll] = boardNames(all.dataset.bpAll);
   if (none) pick[none.dataset.bpNone] = [];
   if (mine) BOARD_GROUPS.forEach((g) => { const m = boardNames(g).filter((n) => myItems.has(n)); if (m.length) pick[g] = m; });
-  $("#mypageBody").innerHTML = boardSettings();   // 다시 그려 칩 모양 바꾸기
+  // 고르는 동안은 임시로만 바꿈 → 아래 [저장]을 눌러야 반영
+  const focusKey = chip?.dataset.bp;
+  $("#mypageBody").innerHTML = boardSettings();   // 다시 그려 칸 모양 · 고른 수 바꾸기
+  if (focusKey) $(`#mypageBody [data-bp="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });   // 키보드로 고르던 칸에 그대로
   return true;
 }
 
@@ -4515,12 +4701,12 @@ function myHome(me, offline) {
     <section class="my-card my-plan" id="myPlan">${planCard()}</section>
     ${offline ? `<p class="muted small my-offline">서버에 연결하지 못해 기억해 둔 정보만 보여 드려요.</p>` : ""}
     <section class="my-card mc" id="myCost">${costCard()}</section>
-    <section class="my-card">
+    <section class="my-card my-settings">
       <h4>개인 설정</h4>
-      <button class="my-link" type="button" data-view="settings"><span>알림 설정 <small>(권한)</small></span><i>›</i></button>
-      <button class="my-link" type="button" data-view="board"><span>시세보드 설정 <small>(보고 싶은 재료)</small></span><i>›</i></button>
-      <div class="my-theme"><span>화면 모드</span><div class="mc-pick" role="group" aria-label="화면 모드">${[["light", "라이트 모드"], ["dark", "다크 모드"], ["system", "시스템 설정"]]
-        .map(([k, n]) => `<button type="button" data-theme-pick="${k}" aria-pressed="${themePref() === k}">${n}</button>`).join("")}</div></div>
+      <button class="my-link" type="button" data-view="settings"><span>알림 <small>받을 알림, 권한</small></span><i>›</i></button>
+      <button class="my-link" type="button" data-view="board"><span>시세보드 재료 <small>첫 화면에 보일 재료</small></span><i>›</i></button>
+      <div class="my-theme"><span>화면 밝기</span><div class="theme-seg" role="group" aria-label="화면 밝기">${[["light", "라이트"], ["dark", "다크"], ["system", "자동"]]
+        .map(([k, n]) => `<button type="button" data-theme-pick="${k}" aria-pressed="${themePref() === k}"${k === "system" ? ' title="휴대폰이나 컴퓨터의 밝기 설정을 따라가요"' : ""}>${n}</button>`).join("")}</div></div>
     </section>
     <section class="my-card my-account">
       <button class="my-link" type="button" data-account="logout"><span>로그아웃</span><i>›</i></button>
@@ -5114,7 +5300,12 @@ async function showCameraPerm() {
   if (state === "denied") $("#permCard").insertAdjacentHTML("beforeend", CAM_GUIDE);
   const b = $("#camAllow");
   if (b) b.onclick = async () => {
-    try { (await askCamera()).getTracks().forEach((t) => t.stop()); } catch (e) {}
+    try { (await askCamera()).getTracks().forEach((t) => t.stop()); }
+    catch (e) {   // 아무 반응 없이 끝나지 않게: 왜 못 켰는지 바로 보여 줌
+      await showCameraPerm();
+      if ($("#camState")) $("#camState").textContent = "카메라를 켜지 못했어요. 휴대폰 설정 › 애플리케이션 › 살피 › 권한에서 카메라를 허용해 주세요";
+      return;
+    }
     showCameraPerm();
   };
 }

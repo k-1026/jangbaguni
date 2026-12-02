@@ -1248,7 +1248,9 @@ if (document.body.classList.contains("store-view")) storeTocSpy();
 // 재료 페이지 맨 위 재료 이름 아래: 이 재료의 살피 예측률 두 숫자 (/api/forecast-score, 첫 화면 칸과 같은 채점 · 같은 이름)
 //   가격 범위 = 실제 값이 살피가 말한 범위 안 · 가격 등락 = 오를지 내릴지
 // 12/2: 예전엔 가격 등락만 보여 줘서, 첫 화면(가격 범위 기준)에선 '예측 정확'인 재료가 여기선 '예측이 어려운 재료 27%'로 나왔음
-// 숫자마다 3번 이상 채점한 것만 (수산물은 가격 범위만). 50% 아래 숫자는 연하게, 둘 다 50% 아래일 때만 재료 탓(가격 변동이 큼) 한마디
+// 숫자마다 3번 이상 채점한 것만 (수산물은 가격 범위만)
+// 모양: '살피 예측률  가격 범위 100%  가격 등락 0%' — 이름은 작은 회색, 퍼센트만 크고 굵게 (50% 이상 초록 · 아래 회색), 도형 없이 한 줄
+// 횟수(○번 중 ○번)는 글자로 안 쓰고 마우스를 올리면 보임. 둘 다 50% 아래일 때만 뒤에 재료 탓(가격 변동이 큼) 한마디
 async function itemScoreLine(name) {
   let s;
   try { s = (await getJSON("/api/forecast-score")).items?.[name]; } catch (e) { return; }
@@ -1256,11 +1258,11 @@ async function itemScoreLine(name) {
   if (!s || !box) return;
   const parts = [["가격 범위", s.in_range_pct, s.range_n], ...(s.kind === NO_DIR ? [] : [["가격 등락", s.up_down_hit_pct, s.up_down_n]])]
     .filter(([, pct, n]) => pct != null && n >= SCORE_MIN);
+  if (!parts.length) return box.insertAdjacentHTML("beforeend", `<p class="item-score muted">정확한 예측을 위한 횟수가 부족해요</p>`);
   const low = parts.every(([, pct]) => pct < 50);
-  const text = !parts.length ? "정확한 예측을 위한 횟수가 부족해요"
-    : `${low ? `가격 변동이 커서 예측이 어려운 재료예요${SEP}` : `살피 예측률${SEP}`}${parts.map(([word, pct, n]) =>
-      `<span class="${pct < 50 ? "low" : ""}"><b>${word} ${pct}%</b> <small>${n}번 중 ${Math.round((n * pct) / 100)}번</small></span>`).join(SEP)}`;
-  box.insertAdjacentHTML("beforeend", `<p class="item-score${!parts.length || low ? " muted" : ""}">${text}</p>`);
+  box.insertAdjacentHTML("beforeend", `<p class="item-score"><span class="t">살피 예측률</span>${parts.map(([word, pct, n]) =>
+    `<span class="m${pct < 50 ? " low" : ""}" title="${n}번 중 ${Math.round((n * pct) / 100)}번 맞혔어요">${word}<b>${pct}%</b></span>`).join("")}${
+    low ? `<small>가격 변동이 커서 예측이 어려운 재료예요</small>` : ""}</p>`);
 }
 
 // 육류 · 수산물 재료 페이지: 대시보드(4주 그래프) · 시세판(조사일별 증감) · 한 달 시세 위치. 예측 칸은 없다는 안내

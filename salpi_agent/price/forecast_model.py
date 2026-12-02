@@ -244,6 +244,9 @@ def _detail(group, f, contrib_pct):
             return f"{int(f['month'])}월의 평소 움직임"
         if abs(f["season"]) < 1:
             return "예년 이맘때 거의 그대로였어요"
+        # 숫자(contrib)는 season 과 month 영향을 합친 값이라 방향이 반대일 수 있음 → 그땐 숫자 없는 말로 (12/2, 예: 감자 '8.6% 내렸어요' 인데 +1.9%)
+        if f["season"] * contrib_pct < 0:
+            return "해마다 이맘때의 움직임을 반영했어요"
         return f"예년 이맘때 {abs(f['season']):.1f}% {'올랐' if f['season'] > 0 else '내렸'}어요"
     if group.startswith("다가오는 명절"):
         return f"명절까지 {int(f['to_major'])}일 남았어요"

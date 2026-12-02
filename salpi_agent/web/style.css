@@ -1914,13 +1914,19 @@ main { overflow-x: clip; }   /* 화면 폭 배경이 가로 스크롤을 만들�
 .price-sub { margin: 0 0 4px; font-size: 19px; }
 .price-sub small { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .price-basis { margin: 0 0 10px; }
-/* 참가격 카드: 평균 · 가장 비쌈 두 줄 + 아낄 수 있는 % */
-.kca-range { margin: 6px 0 0; display: grid; gap: 2px; font-size: 13px; }
-.kca-range div { display: flex; justify-content: space-between; gap: 8px; }
+/* 참가격 카드: 가격(한 줄) → 가장 싼 곳 → 평균 · 가장 비쌈(값 아래 판매처) → 대구 매장(노란 칩) (12/2) */
+.mart-low b { white-space: nowrap; }
+.kca-cheap { margin: 0; font-size: 13px; font-weight: 600; color: var(--on-primary-container); }
+.kca-range { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--outline-variant); display: grid; gap: 6px; font-size: 13px; }
+.kca-range div { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .kca-range dt { color: var(--muted); }
-.kca-range dd { margin: 0; font-weight: 600; }
-.kca-range small { font-weight: 400; color: var(--muted); }
-.kca-save { margin: 4px 0 0; font-size: 12.5px; color: var(--down); }
+.kca-range dd { margin: 0; font-weight: 700; text-align: right; white-space: nowrap; }
+.kca-range small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.kca-daegu { align-self: flex-start; margin: 2px 0 4px; padding: 3px 10px; border-radius: 8px; font-size: 12.5px; color: #7A4B00; background: #FFF1CC; }
+.kca-daegu b { font-weight: 800; }
+.kca-daegu.none { visibility: hidden; }   /* 대구 매장이 없는 카드도 같은 자리를 비워 둬서 줄이 맞게 */
+.mart-item .mart-chains { margin-top: auto; }   /* 판매처별 가격 펼치기는 카드 맨 아래 */
+html[data-theme="dark"] .kca-daegu { color: #FFD98A; background: rgba(255, 200, 60, .16); }
 /* 참가격 보드: 메인 시세 대시보드와 같은 탭 · 흰 카드 (12/2) */
 .kca-board { display: flex; flex-direction: column; }
 .kca-card { height: auto; display: flex; flex-direction: column; gap: 14px; }   /* .slide 의 고정 높이(대시보드 슬라이드용)는 안 씀 */
@@ -1976,7 +1982,6 @@ html[data-theme="dark"] .kca-tabs button[aria-selected="true"] { background: var
 /* 판매처 상세 페이지 */
 .chain-page { padding-top: 28px; }
 .chain-back { display: inline-block; margin-bottom: 10px; font-size: 14px; font-weight: 700; color: var(--on-primary-container); text-decoration: none; }
-.kca-one, .kca-daegu { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
 .mart-shop-row { margin-top: 4px; }   /* 가격 바로 아래에 바로가기 */
 .mart-shop { display: block; font-size: 15px; font-weight: 700; color: var(--on-primary-container); text-decoration: none; }
 /* 온라인몰 바로가기: 카드 폭 꽉 차는 연한 초록 버튼 (밖으로 나가는 화살표 아이콘) */
@@ -2476,19 +2481,18 @@ body:has(#appNav) .login-page { min-height: calc(100dvh - 65px - 64px); }   /* �
   .slide .fc-strip .pose { position: absolute; right: 4px; bottom: calc(4px - (240 - var(--foot)) * var(--h) / 240); z-index: 2; }
   .slide .fc-strip .say { display: block; position: absolute; left: auto; top: auto; bottom: calc(100% - 2px); z-index: 2; right: calc(var(--side) * var(--h) / 240 + 18px); font-size: 12px; padding: 6px 11px; }
   .slide .fc-strip .say::after { right: -7px; top: 14px; bottom: auto; border-width: 6px 0 6px 8px; border-color: transparent transparent transparent var(--surface); }
-  /* 대형마트 판매가: 가로 3칸 카드 · 카드를 누르면 판매처별 가격 창 · 비교가 있는 제품은 가격 옆에 파란 원 */
+  /* 참가격 카드: 가로 2칸 (12/2: 3칸은 글씨가 작음) · 카드를 누르면 판매처별 가격 창 */
   .mart-hint { display: block; margin: 0 2px 10px; font-size: 13px; color: var(--muted); }
-  .mart-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; align-items: start; gap: 8px; }
-  .mart-item { padding: 10px 8px; gap: 3px; border-radius: 14px; cursor: pointer; }
-  .mart-item h3, .mart-item h3.long { min-height: 0; height: auto; font-size: 13px; line-height: 1.3; display: block; }
+  .mart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; align-items: stretch; gap: 10px; }   /* 카드 크기 모두 같게 */
+  .mart-item { padding: 14px 12px; gap: 4px; border-radius: 14px; cursor: pointer; }
+  .mart-item h3, .mart-item h3.long { min-height: 0; height: auto; font-size: 16px; line-height: 1.3; display: block; }
   .mart-item h3 .mart-name, .mart-item h3 .mart-spec { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; display: block; margin: 0; }
-  .mart-item h3 .mart-spec { font-size: 11px; font-weight: 400; }
-  .mart-low b { font-size: 15px; }
+  .mart-item h3 .mart-spec { font-size: 13px; font-weight: 400; }
+  .mart-low b { font-size: 22px; }
+  .kca-cheap, .kca-range { font-size: 14px; }
   .mart-go { padding: 8px 2px; gap: 2px; white-space: nowrap; overflow: hidden; font-size: clamp(10.5px, 3vw, 14px); }
   .mart-go .ext { width: 1em; height: 1em; flex: none; }
   .mart-chains { display: none; }
-  .mart-item.has-cmp .mart-low { display: flex; align-items: center; gap: 6px; }
-  .mart-item.has-cmp .mart-low::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #1D5FD6; flex: none; }
 }
 .mart-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(16, 22, 18, .5); }
 .mart-modal .box { position: relative; width: 100%; max-width: 420px; max-height: 82vh; overflow-y: auto; padding: 26px 20px 20px; border-radius: 24px; background: var(--surface); box-shadow: var(--e3); }
@@ -2499,6 +2503,7 @@ body:has(#appNav) .login-page { min-height: calc(100dvh - 65px - 64px); }   /* �
 .mart-modal h3 .mart-spec { margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--muted); }
 .mart-modal .mart-low { margin: 14px 0 0; } .mart-modal .mart-low b { font-size: 30px; color: var(--on-primary-container); }
 .mart-modal .mart-go { font-size: 16px; padding: 14px 8px; }
+.mart-modal .kca-cheap { margin-top: 6px; font-size: 14px; } .mart-modal .kca-daegu { display: inline-block; margin-top: 6px; font-size: 13px; }
 .mart-modal h4 { margin: 20px 0 6px; font-size: 15px; }
 .mart-modal ul { list-style: none; margin: 0; padding: 0; display: block; }
 .mart-modal li { display: flex; justify-content: space-between; gap: 10px; padding: 11px 2px; border-top: 1px solid var(--outline-variant); font-size: 15px; }

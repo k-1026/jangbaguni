@@ -41,7 +41,8 @@ CHAINS = {"롯데슈퍼": "롯데슈퍼", "GS더프레시": "GS더프레시", "G
 # 매장 이름으로 고른 대구 매장 (이름에 지역이 없는 곳은 빠질 수 있음)
 DAEGU_STORES = {"이마트만촌점", "이마트반야월점", "이마트성서점", "이마트월배점", "이마트칠성점", "롯데슈퍼대구고산점",
                 "롯데슈퍼대구대실점", "롯데슈퍼복현점", "롯데슈퍼수성점", "롯데슈퍼프리미엄황금점", "현대백화점대구점",
-                "GS더프레시죽곡점", "GS더프레시본리점"}
+                "GS더프레시죽곡점", "GS더프레시본리점",
+                "(주)농협하나로유통 달성점"}   # 12/2: 대구 달성군인데 이름에 '대구'가 없어 빠져 있었음
 
 
 # 회사 → 그 회사 온라인 장보기몰의 검색 결과 주소 (2026-11 실제로 열어 확인)
@@ -185,7 +186,7 @@ def _summary(rows):
 def mart_prices():
     """가장 최근 파일의 음식 재료 판매가 (파일마다 한 번만 계산해 보관)."""
     f = kca_latest_file()
-    data = _cached(f"kca4_{f['uddi']}", None, lambda: _summary(kca_rows(f["uddi"])))
+    data = _cached(f"kca5_{f['uddi']}", None, lambda: _summary(kca_rows(f["uddi"])))
     # 판매처별 온라인몰 검색 주소는 채팅 '더 싼 곳'만 씀 (화면 카드는 참가격 시각화만, 12/2)
     items = [{**x, "chains": [{**c, "url": chain_url(c["chain"], x["name"])} for c in x["chains"]]} for x in data["items"]]
     return {**data, "items": items, "file_date": f["date"], "source": "한국소비자원 생필품 가격 정보(참가격)"}

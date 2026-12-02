@@ -1182,7 +1182,7 @@ function renderItemPage() {
 }
 
 // 재료 페이지 왼쪽 목차 (인덱스 탭): 누르면 그 칸으로 부드럽게 이동, 스크롤하면 지금 보는 칸을 표시
-const ITEM_TOC = [["itemHead", "한눈에 보기"], ["itemDash", "상세 시세"], ["gradeTable", "등급별 경락가"], ["boardCard", "등락액 / 등락률"], ["forecastCard", "가격 변동 요인"]];
+const ITEM_TOC = [["itemHead", "한눈에 보기"], ["itemDash", "상세 시세"], ["gradeTable", "등급별 값 차이"], ["boardCard", "등락액 / 등락률"], ["forecastCard", "가격 변동 요인"]];
 function renderItemToc() {
   const nav = $("#itemToc");
   nav.innerHTML = ITEM_TOC.filter(([id]) => document.getElementById(id)?.innerHTML.trim())   // 내용이 없는 칸(예측 못 한 재료)은 뺌
@@ -1296,12 +1296,14 @@ function renderGradeTable(t) {
   if (!rows.length) return;
   const beef = !!t.compare_grade, g = beef ? gradeG : 0;
   const val = (kg) => won(g ? Math.round((kg * g) / 1000 / 10) * 10 : kg);   // 1인분은 10원 단위
-  const name = (x) => (/^\d+$/.test(x.grade) ? `${x.grade}등급` : x.grade);
+  const name = (x) => (/^\d\+*$/.test(x.grade) ? `${x.grade}등급` : x.grade);   // 1++, 1+, 1, 2 모두 '등급'을 붙여 같은 모양으로 (등외는 그대로)
   const mart = beef && t.retail ? t.retail.price : null;   // 맨 위 시세 (마트 · 정육점 1등급 값, kg당)
+  const area = (/\(([^)]+)\)/.exec(t.market || "") || [])[1];   // '협신식품(대구)' → 지역만 '대구 ' (회사 이름은 낯설어서 뺌)
+  const areaWord = area ? `${area} ` : "";
   $("#priceBoard").insertAdjacentHTML("beforebegin", `
     <section class="card grade-table" id="gradeTable">
-      <div class="grade-head"><div><h3>등급별 도매 경락가</h3>
-        <span>도매상이 경매장에서 사는 값이에요, ${esc(t.market)} ${mmdd(t.date)} 경매${beef ? "" : " (통째 kg당)"}</span></div>
+      <div class="grade-head"><div><h3>등급별 값 차이</h3>
+        <span>${esc(areaWord)}경매장 도매 값이에요 (${mmdd(t.date)} 경매${beef ? "" : ", 통째 kg당"})</span></div>
         ${beef ? `<div class="g-seg" role="group" aria-label="값 단위">${[0, 120, 150, 200].map((n) =>
           `<button type="button" data-g="${n}" class="${n === g ? "on" : ""}" aria-pressed="${n === g}">${n ? `${n}g` : "kg당"}</button>`).join("")}</div>` : ""}</div>
       <div class="g-cards">${rows.map((x) => {
@@ -1311,7 +1313,7 @@ function renderGradeTable(t) {
       <ul class="g-note">
         ${mart ? `<li>맨 위에 나온 <b>${won(mart)}</b>은 마트, 정육점에서 파는 <b>${esc(t.compare_grade)}등급</b> 값이에요.</li>` : ""}
         ${beef ? "" : `<li>돼지는 부위별이 아니라 <b>통째</b> 값이라, 맨 위 값과 바로 견줄 수 없어요.</li>`}
-        <li>여기는 도매상이 사는 값이라, 사장님이 사는 값은 이보다 비싸요.</li>
+        <li>도매 값이라 사장님이 사는 값보다 싸요. 등급을 바꾸면 얼마나 달라지는지 볼 때 참고하세요.</li>
       </ul>
     </section>`);
   const seg = $("#gradeTable .g-seg");

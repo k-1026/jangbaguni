@@ -2547,7 +2547,7 @@ function stockGain(items, list) {
   return { added, skipped };
 }
 function stockGainHTML({ added, skipped }, title) {
-  // 위: 저장 결과 한 줄 + [재고 보기] · 못 알아본 줄이 있으면 주황 안내 줄 [재료로 넣기]
+  // 위: 저장 결과 한 줄 + [재고 보기] · 못 알아본 줄이 있으면 연두 안내 줄 (줄 전체가 '재료로 넣기 ›' 버튼)
   // → 누르면 왼쪽 목록 → 오른쪽 칸 [재고에 넣기]가 펼쳐지고 위 줄에 [완료]가 나옴
   // 다 넣거나 [완료]를 누르면 stockFinish 가 '✓ …' 한 줄을 잠깐 보이고 카드를 닫음 (안 누르면 남은 줄은 재고에 안 들어간 채 그대로)
   return `<div class="rc-stock">

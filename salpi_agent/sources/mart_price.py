@@ -8,7 +8,6 @@
 
 import json
 import re
-from collections import Counter
 from pathlib import Path
 from statistics import median
 from urllib.parse import quote
@@ -119,26 +118,6 @@ def chain_url(chain, name):
     return url.format(q=quote(word))
 
 
-def display_name(item, shop):
-    """바로가기 몰에 같은 이름 상품이 없어 재료 이름으로 검색하는 카드는 이름도 그걸로 — 들어가서 같은 이름이 안 보이면 헷갈림 (12/2)
-    '목초를 먹고 자란 건강한 닭이 낳은 달걀(15개)' → '달걀(15개)'. 표의 검색어에 원래 브랜드가 남아 있으면 그대로."""
-    name = item["name"]
-    word = shop and VERIFIED.get(shop["mall"], {}).get(name)
-    if not word or _search_word(name).split()[0] in word:
-        return name
-    i = name.find("(")
-    return word + (name[i:] if i >= 0 else "")
-
-
-def shop_link(item):
-    """가장 싼 회사의 온라인몰 바로가기. 그 회사에 몰이 없으면 몰이 있는 회사 중 가장 싼 곳."""
-    for c in item["chains"]:   # 이미 가격 낮은 순
-        if c["chain"] in SHOPS:
-            return {"chain": c["chain"], "mall": SHOPS[c["chain"]][0], "price": c["price"],
-                    "lowest": c["chain"] == item["low_chain"], "url": chain_url(c["chain"], item["name"])}
-    return None
-
-
 def category(name):
     if any(s in name for s in SKIP):
         return None
@@ -165,10 +144,6 @@ def _by_chain(rows):
             for c, g in groups.items()}   # '제조사' 칸에 매장 종류(대형마트 · 슈퍼마켓 …)가 들어 있음
 
 
-# 몰 어디서도 냉동 · 생물이 검색으로 안 갈려서 한 카드로 합침 (12/2 팀 확인)
-MERGED = {"갈치(냉동, 100g)": "갈치(100g)", "갈치(생물, 100g)": "갈치(100g)"}
-
-
 def _summary(rows):
     """한 파일의 행 → 음식 재료별 회사별 최근 판매가 · 2주 전 대비 · 대구 매장."""
     dates = sorted({r["조사일"] for r in rows})
@@ -176,8 +151,8 @@ def _summary(rows):
     by_item = {}
     for r in rows:
         cat = category(r["상품명"] or "")
-        if cat and r.get("판매가격") and chain(r["판매업소"]) in SHOPS:   # 온라인몰이 있는 회사만 비교 (최저가 = 바로가기 몰)
-            by_item.setdefault(MERGED.get(r["상품명"], r["상품명"]), {"cat": cat, "rows": []})["rows"].append(r)
+        if cat and r.get("판매가격") and chain(r["판매업소"]) in CHAINS.values():   # 조사한 회사 모두 비교 (12/2: 온라인몰 바로가기를 빼서)
+            by_item.setdefault(r["상품명"], {"cat": cat, "rows": []})["rows"].append(r)
 
     items = []
     for name, v in by_item.items():
@@ -196,7 +171,8 @@ def _summary(rows):
         sale = [r["판매가격"] for r in now if not _regular(r)]
         items.append({
             "name": name, "category": v["cat"], "low": chains[0]["price"], "low_chain": chains[0]["chain"],
-            "high": chains[-1]["price"], "typical": round(median(x["price"] for x in chains)), "chains": chains,
+            "high": chains[-1]["price"], "typical": round(median(x["price"] for x in chains)),
+            "avg": round(sum(x["price"] for x in chains) / len(chains)), "chains": chains,
             "up_chains": sum(p > 0 for p in moved), "down_chains": sum(p < 0 for p in moved),
             "change_pct": round(median(moved), 1) if moved else None,   # 회사별 변화의 가운데 값
             "daegu": {"price": round(median(daegu)), "stores": len(daegu)} if daegu else None,
@@ -209,14 +185,7 @@ def _summary(rows):
 def mart_prices():
     """가장 최근 파일의 음식 재료 판매가 (파일마다 한 번만 계산해 보관)."""
     f = kca_latest_file()
-    data = _cached(f"kca3_{f['uddi']}", None, lambda: _summary(kca_rows(f["uddi"])))
-    items = []
-    for x in data["items"]:   # 링크 · 이름은 보관한 계산 결과 위에 매번 붙임 (주소를 바꿔도 바로 반영)
-        shop = shop_link(x)
-        items.append({**x, "name": display_name(x, shop), "shop": shop,
-                      "chains": [{**c, "url": chain_url(c["chain"], x["name"])} for c in x["chains"]]})
-    same = Counter(x["name"] for x in items)
-    for x, raw in zip(items, data["items"]):   # 바꾼 이름이 겹치면 ('중력 밀가루(1kg)' 둘) 원래 이름으로 — 같은 이름 카드 둘은 헷갈림
-        if same[x["name"]] > 1:
-            x["name"] = raw["name"]
+    data = _cached(f"kca4_{f['uddi']}", None, lambda: _summary(kca_rows(f["uddi"])))
+    # 판매처별 온라인몰 검색 주소는 채팅 '더 싼 곳'만 씀 (화면 카드는 참가격 시각화만, 12/2)
+    items = [{**x, "chains": [{**c, "url": chain_url(c["chain"], x["name"])} for c in x["chains"]]} for x in data["items"]]
     return {**data, "items": items, "file_date": f["date"], "source": "한국소비자원 생필품 가격 정보(참가격)"}

@@ -3142,10 +3142,10 @@ function setTrial(t) {
   if (go && t) go.textContent = t.paid ? "→" : locked ? "구독하기 →" : t.since ? `무료 D-${t.left} →` : "한 달 무료 →";
   $(".receipt-link")?.classList.toggle("used-up", locked);   // 다 쓰면 카드는 회색, 구독하기 버튼만 노랑
   $(".receipt-link")?.classList.toggle("paid", !!t?.paid);   // 구독 중이면 화살표만 → 동그라미 크기를 식자재 구매와 같게
-  // 구독 버튼: 늘 보임. 구독 중이면 '살피 플러스 이용 중'(누르면 구독 관리), 아니면 '살피 플러스 구독하기' (12/2)
+  // 구독 버튼(영수증 분석 제목 줄): 늘 보임. 구독 중이면 '살피 플러스 구독 중'(누르면 구독 관리), 아니면 '살피 플러스 구독하기' (12/2)
   const sub = $("#receiptHeadSub");
   sub.classList.toggle("on", !!t?.paid);
-  sub.querySelector("span").textContent = t?.paid ? "살피 플러스 이용 중" : "살피 플러스 구독하기";
+  sub.querySelector("span").textContent = t?.paid ? "살피 플러스 구독 중" : "살피 플러스 구독하기";
   sub.querySelector("small").hidden = !!t?.paid;
 }
 if (SIGNED_IN) authCall("/api/receipt/trial", { method: "GET", token: readLogin()?.access_token }).then(setTrial).catch(() => {});

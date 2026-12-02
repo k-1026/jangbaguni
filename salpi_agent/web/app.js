@@ -3142,8 +3142,11 @@ function setTrial(t) {
   if (go && t) go.textContent = t.paid ? "→" : locked ? "구독하기 →" : t.since ? `무료 D-${t.left} →` : "한 달 무료 →";
   $(".receipt-link")?.classList.toggle("used-up", locked);   // 다 쓰면 카드는 회색, 구독하기 버튼만 노랑
   $(".receipt-link")?.classList.toggle("paid", !!t?.paid);   // 구독 중이면 화살표만 → 동그라미 크기를 식자재 구매와 같게
-  // 제목 옆 구독 버튼: 상태를 못 받아도 보임. 구독한 사장님에게는 숨김
-  $("#receiptHeadSub").hidden = !!t?.paid;
+  // 구독 버튼(영수증 분석 제목 줄): 늘 보임. 구독 중이면 '살피 플러스 구독 중'(누르면 구독 관리), 아니면 '살피 플러스 구독하기' (12/2)
+  const sub = $("#receiptHeadSub");
+  sub.classList.toggle("on", !!t?.paid);
+  sub.querySelector("span").textContent = t?.paid ? "살피 플러스 구독 중" : "살피 플러스 구독하기";
+  sub.querySelector("small").hidden = !!t?.paid;
 }
 if (SIGNED_IN) authCall("/api/receipt/trial", { method: "GET", token: readLogin()?.access_token }).then(setTrial).catch(() => {});
 // ---------------------------------------------------------------
@@ -3278,7 +3281,7 @@ function payIntro(from) {
 
 // [월 9,900원으로 구독하기]: 영수증 분석 잠금 · 판매율 분석 잠금(나중에 그려지는 칸이라 문서에서 받음)
 $("#receiptSubBtn").onclick = () => payIntro("receipt");
-$("#receiptHeadSub").onclick = () => payIntro("receipt");
+$("#receiptHeadSub").onclick = (e) => (e.currentTarget.classList.contains("on") ? openMypage("plan") : payIntro("receipt"));
 document.addEventListener("click", (e) => { if (e.target.closest(".sales-sub-btn")) payIntro("sales"); });
 $("#payClose").onclick = payClose;
 $("#payModal").onclick = (e) => { if (e.target.id === "payModal") payClose(); };
@@ -3713,7 +3716,7 @@ async function loadContext() {
 // 살피 챗봇
 // ---------------------------------------------------------------
 const chatEl = $("#chat"), body = $("#chatBody");
-if (IS_PHONE()) {   // 폰: 자주 묻는 질문은 펼친 채로 시작하고, 손잡이(가운데 막대)를 위아래로 끌어 펼치고 접음 (누르면 토글)
+{   // 자주 묻는 질문 (웹 · 앱 같이, 12/2): 펼친 채로 시작하고, 손잡이(가운데 막대)를 위아래로 끌어 펼치고 접음 (누르면 토글)
   const qm = $("#quickMenu"), sum = qm.querySelector("summary");
   qm.open = true;
   // 끌는 동안 손가락을 따라 패널 높이가 부드럽게 바뀜 → 놓으면 반 넘었는지에 따라 끝까지 펼치거나 접히며 마무리 (짧게 눌러만 주면 기본 토글)
@@ -4452,7 +4455,7 @@ async function renderMypage(view) {
   $("#mypageTitle").textContent = title;
   if (view === "board") {   // 시세보드 설정: 분류마다 보고 싶은 재료만 고름 → 시세보드에 그것들만 보임
     if (!extra) { box.innerHTML = `<p class="muted">불러오는 중이에요</p>`; await loadExtra(); }
-    bpDraft = boardPick();   // 누를 때마다 바로 저장 (boardPickClick)
+    bpDraft = boardPick();   // 고르는 동안은 임시로만 바꾸고 [저장]을 눌러야 반영
     box.innerHTML = boardSettings();
     return;
   }
@@ -4566,7 +4569,7 @@ function planManage() {
       </dl>
       ${off ? `<button class="pm-undo" type="button" data-plan="undo">해지 취소하기</button>` : ""}</section>
     ${pays ? `<section class="my-card"><h4>최근 결제</h4><ul class="pm-pays">${pays}</ul></section>` : ""}
-    ${off ? "" : `<button class="pm-quiet" type="button" data-plan="cancel">구독 해지하기</button>`}`;
+    ${off ? "" : `<section class="my-card my-account"><button class="my-link" type="button" data-plan="cancel"><span>구독 해지</span><i>›</i></button></section>`}`;   // 로그아웃처럼 줄 버튼
 }
 // 해지 확인창 (결제창 틀을 빌려 씀): 환불 안 됨 한 줄 → [계속 쓸래요] · [해지할게요]
 function planCancelAsk() {
@@ -4613,10 +4616,18 @@ function boardSettings() {
         <button type="button" class="bp-all" ${full ? `data-bp-none="${g}">전체 해제` : `data-bp-all="${g}">전체 선택`}</button></div>
         <div class="bp-chips">${names.length ? names.map((n) => `<button type="button" class="bp-chip${on.has(n) ? " on" : ""}" aria-pressed="${on.has(n)}" data-bp="${esc(g)}|${esc(n)}">${esc(n)}</button>`).join("")
           : `<p class="muted small">시세를 불러오지 못했어요</p>`}</div></div>`; }).join("")}</section>
-    <p class="bp-saved" id="bpSaved" role="status" aria-live="polite"></p>`;
+    <div class="bp-actions"><button class="btn" type="button" data-bp-cancel>취소</button><button class="btn primary" type="button" data-bp-save>저장</button></div>`;
 }
-let bpSavedTimer = null;
 function boardPickClick(e) {
+  // [취소]: 고른 것 버리고 마이페이지로 · [저장]: 저장하고 시세보드를 새로 그린 뒤 마이페이지로 (12/2 사용자 요청으로 다시 넣음)
+  if (e.target.closest("[data-bp-cancel]")) { renderMypage("home"); return true; }
+  if (e.target.closest("[data-bp-save]")) {
+    try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(bpDraft)); } catch (err) { /* 저장 못 함 */ }
+    // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
+    Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
+    renderMypage("home");
+    return true;
+  }
   const chip = e.target.closest("[data-bp]"), all = e.target.closest("[data-bp-all]"), none = e.target.closest("[data-bp-none]"), mine = e.target.closest("[data-bp-mine]");
   if (!chip && !all && !none && !mine) return false;
   const pick = bpDraft;
@@ -4624,19 +4635,10 @@ function boardPickClick(e) {
   if (all) pick[all.dataset.bpAll] = boardNames(all.dataset.bpAll);
   if (none) pick[none.dataset.bpNone] = [];
   if (mine) BOARD_GROUPS.forEach((g) => { const m = boardNames(g).filter((n) => myItems.has(n)); if (m.length) pick[g] = m; });
-  // 누를 때마다 바로 저장하고 그 화면에 그대로 (취소 · 저장 버튼 없음). 아래에 '저장했어요'를 잠깐
-  let ok = true;
-  try { localStorage.setItem(BOARD_PICK_KEY, JSON.stringify(pick)); } catch (err) { ok = false; }
-  // 시세보드 · 요약칩을 새로 그림 (수산물 · 육류 탭이 켜져 있으면 슬라이드만 다시)
-  if (ok) Promise.resolve(overview.length ? loadOverview() : null).then(() => { if (!PRODUCE(boardTab)) renderSlides(); });
+  // 고르는 동안은 임시로만 바꿈 → 아래 [저장]을 눌러야 반영
   const focusKey = chip?.dataset.bp;
   $("#mypageBody").innerHTML = boardSettings();   // 다시 그려 칸 모양 · 고른 수 바꾸기
   if (focusKey) $(`#mypageBody [data-bp="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });   // 키보드로 고르던 칸에 그대로
-  const note = $("#bpSaved");
-  note.textContent = ok ? "저장했어요" : "저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요";
-  note.classList.add("on");
-  clearTimeout(bpSavedTimer);
-  bpSavedTimer = setTimeout(() => note.classList.remove("on"), 1600);
   return true;
 }
 
@@ -5249,7 +5251,12 @@ async function showCameraPerm() {
   if (state === "denied") $("#permCard").insertAdjacentHTML("beforeend", CAM_GUIDE);
   const b = $("#camAllow");
   if (b) b.onclick = async () => {
-    try { (await askCamera()).getTracks().forEach((t) => t.stop()); } catch (e) {}
+    try { (await askCamera()).getTracks().forEach((t) => t.stop()); }
+    catch (e) {   // 아무 반응 없이 끝나지 않게: 왜 못 켰는지 바로 보여 줌
+      await showCameraPerm();
+      if ($("#camState")) $("#camState").textContent = "카메라를 켜지 못했어요. 휴대폰 설정 › 애플리케이션 › 살피 › 권한에서 카메라를 허용해 주세요";
+      return;
+    }
     showCameraPerm();
   };
 }

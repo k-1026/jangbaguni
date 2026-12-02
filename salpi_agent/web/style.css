@@ -1346,7 +1346,7 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 /* 방금 올린 영수증: 맨 앞 카드가 한 번 살짝 커지며 초록빛 → 원래대로 */
 .rc-flash .rc-thumb { animation: rcFlash 1.6s ease-out 0.3s both; }
 @keyframes rcFlash {
-  25% { transform: scale(1.04); box-shadow: 0 0 0 4px #CFE8B5, 0 6px 18px rgba(59, 122, 10, .35); }
+  25% { box-shadow: 0 0 0 4px #CFE8B5, 0 6px 18px rgba(59, 122, 10, .35); }
 }
 @media (prefers-reduced-motion: reduce) { .rc-flash .rc-thumb { animation: none; } }
 .selecting .rc-sort { display: none; }
@@ -1380,7 +1380,6 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .rc-card { flex: 0 0 150px; display: flex; flex-direction: column; gap: 6px; scroll-snap-align: start; font-size: 12.5px; }
 .rc-strip .rc-thumb { display: block; width: 100%; aspect-ratio: 1 / 1; padding: 0; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 12px; background: #F6F6F6; cursor: pointer; }
 .rc-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform .2s; }
-.rc-thumb:hover img { transform: scale(1.04); }
 .rc-thumb svg { width: 60px; height: 50px; fill: none; stroke: #9A9A9A; stroke-width: 2.5; }
 .rc-thumb svg circle, .rc-thumb svg path { fill: #9A9A9A; stroke: none; }
 /* 맨 앞 올리기 칸: 회색 점선 + 더하기 표시 + 안내 글 → 눌러서 올리는 칸인 게 보이게 */
@@ -2444,11 +2443,7 @@ a, button, input, select, summary, label, [role="button"] { touch-action: manipu
 
 /* 마이페이지 › 시세보드 설정: 분류마다 재료 칩 (눌러서 켜고 끈) */
 .bp-mine { margin: 4px 0 10px; }
-/* 시세보드 설정: 누를 때마다 저장하고 화면 아래에 '저장했어요'를 잠깐 띄움 */
-.bp-saved { position: sticky; bottom: 12px; width: fit-content; margin: 0 auto; padding: 8px 16px; border-radius: 999px; background: var(--ink); color: #fff;
-  font-size: 13.5px; font-weight: 700; opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s; pointer-events: none; }
-.bp-saved.on { opacity: 1; transform: none; }
-html[data-theme="dark"] .bp-saved { color: var(--surface); }
+.bp-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }   /* 시세보드 설정 맨 아래 [취소] [저장] */
 /* 시세보드 설정: 카드 하나에 분류 4개. 분류마다 회색 머리 띠 + 3칸 격자, 고른 재료만 연한 초록 칸 */
 .bp-card { display: grid; gap: 18px; margin-bottom: 12px; }
 /* 분류 머리: 회색 띠 대신 굵은 제목 + 아래 진한 선 (분류가 또렷하게 나뉘게) */
@@ -2465,18 +2460,17 @@ html[data-theme="dark"] .bp-saved { color: var(--surface); }
 .bp-chip.on { background: #D5EADB; color: #1F4304; font-weight: 700; }
 
 /* 폰 챗봇: 자주 묻는 질문을 카카오톡 챗봇 메뉴처럼 — 입력창 위 노란 패널에 큰 선택 버튼이 세로로 전부 보임 (누르면 바로 질문, 글자를 쓰는 중에는 패널을 숨김) */
-@media (max-width: 700px) {
-  .quick-menu { background: #FFF3CF; border-top: 1px solid #F3D78A; padding: 10px 12px 12px; }
-  /* '자주 묻는 질문': 가운데 정렬 + 위에 손잡이 막대 — 위아래로 끌어 펼치고 접음 (눌러도 토글) */
-  .quick-menu summary { display: block; list-style: none; text-align: center; padding: 0 4px 10px; font-size: 13px; font-weight: 800; color: #6B5200; touch-action: none; user-select: none; cursor: grab; }
-  .quick-menu summary::before { content: ""; display: block; width: 44px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: #D9B95C; }
-  .quick-menu:not([open]) { padding-bottom: 6px; } .quick-menu:not([open]) summary { padding-bottom: 0; }
-  /* 질문 버튼: 3칸 × 2줄 = 6칸 격자 (글자는 작게, 버튼 안에서 줄바꿈) */
-  .quick-menu .quick { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; animation: none; }
-  .quick button { width: 100%; min-height: 52px; text-align: center; font-size: 12.5px; line-height: 1.3; word-break: keep-all; font-weight: 700; padding: 8px 6px; border-radius: 10px; border: 0; background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20, 30, 22, .12); }
-  .quick button:active { background: var(--primary-container); }
-  .chat:has(#chatText:focus) .quick-menu { display: none; }
-}
+/* (12/2: 폰만 → 웹 · 앱 모두 같은 방식) */
+.quick-menu { background: #FFF3CF; border-top: 1px solid #F3D78A; padding: 10px 12px 12px; }
+/* '자주 묻는 질문': 가운데 정렬 + 위에 손잡이 막대 — 위아래로 끌어 펼치고 접음 (눌러도 토글) */
+.quick-menu summary { display: block; list-style: none; text-align: center; padding: 0 4px 10px; font-size: 13px; font-weight: 800; color: #6B5200; touch-action: none; user-select: none; cursor: grab; }
+.quick-menu summary::before { content: ""; display: block; width: 44px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: #D9B95C; }
+.quick-menu:not([open]) { padding-bottom: 6px; } .quick-menu:not([open]) summary { padding-bottom: 0; }
+/* 질문 버튼: 3칸 × 2줄 = 6칸 격자 (글자는 작게, 버튼 안에서 줄바꿈) */
+.quick-menu .quick { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; animation: none; }
+.quick button { width: 100%; min-height: 52px; text-align: center; font-size: 12.5px; line-height: 1.3; word-break: keep-all; font-weight: 700; padding: 8px 6px; border-radius: 10px; border: 0; background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20, 30, 22, .12); }
+.quick button:active { background: var(--primary-container); }
+.chat:has(#chatText:focus) .quick-menu { display: none; }
 
 /* 12/1 나의 가게 · 폰 정리 */
 @media (max-width: 700px) {
@@ -2509,8 +2503,16 @@ body:has(#appNav) .modal-box { max-height: calc(100dvh - 64px - 32px); }
 
 /* 12/1 ② 나의 가게 · 챗봇 */
 .head-sub-btn[hidden] { display: none; }   /* 구독한 사장님은 숨김 (display 가 hidden 을 덮던 것) */
-#receiptCard > .head-sub-btn { display: flex; justify-content: center; width: 100%; margin: 14px 0 0; padding: 13px 16px; font-size: 15px; }   /* 최근 영수증 아래 긴 버튼 */
-#receiptCard > .head-sub-btn[hidden] { display: none; }
+.head-sub-btn.on, html[data-theme="dark"] .head-sub-btn.on { background: var(--primary-container); color: var(--on-primary-container); }   /* 살피 플러스 구독 중 */
+/* 영수증 분석 제목 줄: 제목 · 짧은 설명 · 구독 버튼을 한 줄에 (폰도) */
+#receipt .section-head { flex-wrap: nowrap; align-items: center; gap: 10px; }
+#receipt .section-head h2, #receipt .section-head .muted, #receipt .head-sub-btn { white-space: nowrap; }
+@media (max-width: 520px) {
+  #receipt .section-head { gap: 8px; }
+  #receipt .section-head .muted { font-size: 12.5px; }
+  #receipt .head-sub-btn { padding: 6px 11px 6px 9px; font-size: 12.5px; gap: 4px; }
+  #receipt .head-sub-btn small { display: none; }   /* 폰은 자리가 모자라 가격은 구독 안내 창에서 */
+}
 .upload-btns { justify-content: center; }
 .upload-btn { flex: 1 1 0; max-width: 280px; justify-content: center; }   /* 카메라 · 사진·PDF: 가운데에 같은 길이 */
 /* 재고 입력 아래 줄: 왼쪽 [+ 재료 추가] · 오른쪽 [취소] [저장] */
@@ -2536,6 +2538,8 @@ body:has(#appNav) .modal-box { max-height: calc(100dvh - 64px - 32px); }
 
 /* ==== 다크 모드: 직접 적힌 색 바꾸기 (make_dark_css.py 가 자동으로 만듦 — 손으로 고치지 말 것) ==== */
 html[data-theme="dark"] .search input::placeholder { color: var(--muted); }
+html[data-theme="dark"] .search-group.g-mart { color: #8EB0EB; background: #2E4250; }
+html[data-theme="dark"] .search-group.g-mart .search-more { color: #8EB0EB; }
 html[data-theme="dark"] .hero { --hero-dark: var(--surface-variant); --hero-card: var(--surface); --hero-line: var(--surface-variant); --hero-soft: var(--muted); --neu-out: 3px 3px 6px var(--surface-variant), -3px -3px 6px var(--surface); --neu-bg-out: 3px 3px 6px var(--surface-variant), -3px -3px 6px var(--surface-variant); --neu-bg-in: inset 3px 3px 6px var(--surface-variant), inset -3px -3px 6px var(--surface-variant); --neu-in: inset 3px 3px 6px var(--surface-variant), inset -3px -3px 6px var(--surface); }
 html[data-theme="dark"] button.chip:hover { background: var(--surface); }
 html[data-theme="dark"] .summary-list button:hover { background: var(--surface); }
@@ -2548,8 +2552,11 @@ html[data-theme="dark"] .receipt-lock .lock-panel { background: var(--surface); 
 html[data-theme="dark"] .receipt-lock .lock-found b { color: #EEAB8B; }
 html[data-theme="dark"] .head-sub-btn { background: #4A4128; color: #EDA88C; }
 html[data-theme="dark"] .head-sub-btn:hover { background: #4A4128; }
+html[data-theme="dark"] body.store-view .store-toc { background: var(--surface-variant); }
+html[data-theme="dark"] .store-toc a.sub { border-left: 2px solid var(--outline-variant); }
 html[data-theme="dark"] .item-page { --down: #8CB3EE; }
 html[data-theme="dark"] .item-page .fc-strip.down { background: #2E4250; }
+html[data-theme="dark"] .item-toc { background: var(--surface-variant); }
 html[data-theme="dark"] .price-table .tag { background: #4A4128; color: #EED68B; }
 html[data-theme="dark"] .price-table .tag.hol { background: #4D3023; }
 html[data-theme="dark"] .fc-note { background: #2E4250; }
@@ -2605,8 +2612,8 @@ html[data-theme="dark"] .sales-grid tbody tr.has th, html[data-theme="dark"] .sa
 html[data-theme="dark"] .sales-in.bad { background: #4D3023; }
 html[data-theme="dark"] .sales-panel .sales-status { color: #C9DEBA; }
 html[data-theme="dark"] .sales-panel .sales-status svg { stroke: #C6E5B3; }
-html[data-theme="dark"] .sales-panel .sales-status.last { background: #4D3023; border-color: #4D3023; color: #FFD8C7; }
-html[data-theme="dark"] .sf-day small.todo { color: #EEA98B; }
+html[data-theme="dark"] .sales-panel .sales-status.last { color: #EEA98B; }
+html[data-theme="dark"] .sf-day small.todo { color: #EEA88B; }
 html[data-theme="dark"] .sales-panel .sales-status.failed { background: #4D3023; border-color: var(--outline-variant); color: #EC988E; }
 html[data-theme="dark"] .sales-retry { background: var(--surface); color: #EC988E; }
 html[data-theme="dark"] .sp-label { color: #C8DABE; }
@@ -2732,12 +2739,11 @@ html[data-theme="dark"] .pay-btn { color: #EED78B; background: #4A4128; border: 
 html[data-theme="dark"] .pay-box:has(.pay-intro) { background: var(--surface-variant); }
 html[data-theme="dark"] .pay-refund { color: var(--muted); }
 html[data-theme="dark"] .mart-modal li.mart-min span, html[data-theme="dark"] .mart-modal li.mart-min b { color: #8BAEEE; }
-@media (max-width: 700px) {
-  html[data-theme="dark"] .quick-menu { background: #4A4128; border-top: 1px solid var(--outline-variant); }
-  html[data-theme="dark"] .quick-menu summary { color: #EED78B; }
-  html[data-theme="dark"] .quick-menu summary::before { background: #5A4E2C; }
-  html[data-theme="dark"] .quick button { background: var(--surface); }
-}
+html[data-theme="dark"] .bp-chip.on { background: var(--primary-container); color: #B6EE8B; }
+html[data-theme="dark"] .quick-menu { background: #4A4128; border-top: 1px solid var(--outline-variant); }
+html[data-theme="dark"] .quick-menu summary { color: #EED78B; }
+html[data-theme="dark"] .quick-menu summary::before { background: #5A4E2C; }
+html[data-theme="dark"] .quick button { background: var(--surface); }
 html[data-theme="dark"] #appMartHint { color: var(--muted); }
 html[data-theme="dark"] #appModal .box { background: var(--surface); }
 html[data-theme="dark"] #appModal .x { background: var(--primary-container); color: #B6EE8B; }
@@ -2770,3 +2776,26 @@ html[data-theme="dark"] .order-all.stock-edit { background: var(--surface-varian
 /* 선택 행 하이라이트 (판매 기록에서 넣은 줄 · 지금 넣는 줄) */
 html[data-theme="dark"] .sales-grid tbody tr.has, html[data-theme="dark"] .sales-grid tbody tr.has th, html[data-theme="dark"] .sales-grid tbody tr.has td,
 html[data-theme="dark"] .sales-grid tbody tr:focus-within { background: var(--primary-container); }
+/* 12/2 다크: 내일 준비 근거 그래프 (막대가 카드색과 같아 안 보이던 것) · 챗봇 자주 묻는 질문 버튼은 밝은 노랑 */
+html[data-theme="dark"] .spark i { background: #6F7C6A; }
+html[data-theme="dark"] .spark-usual { border-top-color: #C9D2C5; }
+html[data-theme="dark"] .spark-usual em { background: rgba(29, 43, 27, .85); color: var(--ink); }
+html[data-theme="dark"] .quick button { background: #FFE9A8; color: #3A2400; }
+html[data-theme="dark"] .quick button:active { background: #FFD966; }
+
+/* 12/2 앱 다듬기 (자동 다크 블록과 따로) */
+/* 식자재 · 마트 · 예측률(무늬 바탕): 앱 · 폰은 아래 메뉴 자리(64px)까지 무늬를 이어 바닥에서 잘려 보이지 않게 */
+body:has(#appNav) .pattern-zone::before { bottom: -64px; }
+/* 메뉴별 원가율 [수정] · [+ 메뉴 추가] 창: 안쪽 칸 높이도 아래 메뉴를 빼고 계산 (위아래가 잘리던 것) */
+body:has(#appNav) #menuModalBody { max-height: calc(100dvh - 64px - 32px); }
+/* 재고 입력 숫자 칸: 회색이면 못 넣는 칸처럼 보여서 흰 칸 + 테두리 */
+.sk-qty { background: var(--surface); box-shadow: inset 0 0 0 1px var(--outline); }
+.sk-qty:focus-within { box-shadow: inset 0 0 0 2px var(--primary); }
+/* 비용 입력 칸: 비어 있을 때도 흐린 칸 대신 보통 입력칸처럼 */
+.mc-in input:placeholder-shown { border-color: var(--outline); background: var(--surface); }
+@media (max-width: 700px) {
+  /* 재고 관리(평소대로 주문 · 조금만 사기 · 이번엔 안 사도 돼요): 칸 안 스크롤 없이 내역 전부 (칸 안에서 스크롤이 걸려 화면이 안 내려가던 것) */
+  .stock-list { max-height: none; overflow: visible; margin-right: 0; padding-right: 0; }
+  /* 최근 영수증 지우기: 작아진 동그라미(16px)에 맞춘 체크 표시 */
+  .selecting .rc-card.picked .rc-check::after { left: 3.5px; top: 0.5px; width: 4px; height: 8px; border-width: 0 2px 2px 0; }
+}

@@ -29,8 +29,36 @@ def _num(v, top=MAX_MAN):
     return round(min(max(x, 0), top), 2)
 
 
+KNOWN = ("seats", "closed", "biz", "sales", "fixed", "extra", "material", "card", "tax", "delivery", "deliv")
+_SHAPE = {"fixed": dict, "deliv": dict, "extra": list, "closed": list}
+
+
+def _check(c):
+    """이상한 값은 저장 전에 거절 (12/1: 거절하지 않고 기존 비용 전체를 빈 값으로 덮어썼음)."""
+    bad = "비용 정보 모양이 올바르지 않아요. 다시 입력해 주세요."
+    if not isinstance(c, dict) or not any(k in c for k in KNOWN):
+        raise auth.AuthError(bad)
+    for k, t in _SHAPE.items():
+        if k in c and c[k] is not None and not isinstance(c[k], t):
+            raise auth.AuthError(bad)
+    nums = [("seats", c.get("seats")), ("sales", c.get("sales")), ("material", c.get("material")), ("card", c.get("card"))]
+    nums += [(k, v) for d in (c.get("fixed") or {}, c.get("deliv") or {}) for k, v in d.items()]
+    nums += [("extra", x.get("v")) for x in c.get("extra") or [] if isinstance(x, dict)]
+    for k, v in nums:
+        if v in (None, ""):
+            continue
+        try:
+            x = float(v)
+        except (TypeError, ValueError):
+            raise auth.AuthError("비용은 숫자로 적어 주세요.")
+        if x != x or x < 0 or isinstance(v, bool):
+            raise auth.AuthError("비용은 0 이상 숫자로 적어 주세요.")
+    if c.get("biz") not in (None, "") and c.get("biz") not in BIZ:
+        raise auth.AuthError("업종을 다시 골라 주세요.")
+
+
 def clean(c):
-    """화면 값 → 저장할 값. 모양이 틀린 칸은 버림 (사장님이 넣은 다른 칸은 그대로 살림)."""
+    """화면 값 → 저장할 값 (_check 를 통과한 값)."""
     if not isinstance(c, dict):
         raise auth.AuthError("비용 정보 모양이 올바르지 않아요.")
     fixed = c.get("fixed") if isinstance(c.get("fixed"), dict) else {}
@@ -70,9 +98,31 @@ def get(token):
 
 def save(token, costs):
     user = auth.user_of(token)
-    value = clean(costs)
+    _check(costs)
+    old = of(user) or {}
+    value = clean({**old, **{k: v for k, v in costs.items() if k in KNOWN}})   # 안 보낸 칸은 저장돼 있던 값 그대로
     meta = {**(user.get("user_metadata") or {}), "store_costs": value}
     r = auth._call("PUT", f"admin/users/{user['id']}", admin=True, json={"user_metadata": meta})
     if not r.ok:
         raise ApiError(f"가게 비용을 저장하지 못했어요 ({r.status_code})")
     return {"costs": value}
+
+
+TARGETS = (20, 25, 30, 35, 40, 45, 50)   # 원가율 기준(%) 고를 수 있는 값: 20~50% 5%씩 (한식 25~40% · 카페 30~35% · 고기 위주 45~50%)
+
+
+def target_of(user):
+    """계정 → 원가율 기준(%). 고른 적 없으면 None (= 기본 40%)."""
+    return (user.get("user_metadata") or {}).get("cost_target")
+
+
+def set_target(token, target):
+    """원가율 기준 저장 (계정 정보에 → 다른 기기에서도 같은 값). 11/27 피드백: 사장님마다 원가율 기준이 다를 수 있음."""
+    if target not in TARGETS:
+        raise auth.AuthError(f"원가율 기준은 {' · '.join(map(str, TARGETS))}% 중에서 골라 주세요.")
+    user = auth.user_of(token)
+    meta = {**(user.get("user_metadata") or {}), "cost_target": target}
+    r = auth._call("PUT", f"admin/users/{user['id']}", admin=True, json={"user_metadata": meta})
+    if not r.ok:
+        raise ApiError(f"원가율 기준을 저장하지 못했어요 ({r.status_code})")
+    return target

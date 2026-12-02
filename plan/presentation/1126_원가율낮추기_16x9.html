@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>원가율 낮추기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--green:#12302A;--orange:#E86A2E;--cream:#F5F3EE;--ink:#1B1F1D;--sub:#5E6662;--line:#DDD8CC;--card:#fff;--mint:#1D6B57;--red:#C0392B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2a2d2c;font-family:'Noto Sans KR',sans-serif;color:var(--ink);word-break:keep-all;overflow-wrap:break-word;display:flex;justify-content:center;padding:24px 0}
+.slide{width:1920px;height:1080px;background:var(--cream);padding:56px 72px 64px;display:flex;flex-direction:column;gap:28px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
+.tag{font-size:20px;font-weight:700;color:var(--orange);margin-bottom:6px}
+h1{font-size:46px;font-weight:900;color:var(--green)}
+.lead{font-size:24px;color:var(--sub);margin-top:8px}
+.lead b{color:var(--green)}
+.why{background:#FFF4EC;border-left:8px solid var(--orange);border-radius:14px;padding:18px 26px;font-size:22px;line-height:1.5;max-width:820px}
+.why b{color:var(--orange);white-space:nowrap}
+/* 지금 상태 */
+.now{display:flex;align-items:center;gap:28px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 36px;font-size:24px}
+.now .menu{font-weight:900;color:var(--green);font-size:28px}
+.now .num{color:var(--sub)}
+.now .num b{color:var(--ink)}
+.chip{display:inline-block;font-size:19px;font-weight:700;border-radius:999px;padding:5px 16px;white-space:nowrap}
+.high{background:#FBE7E4;color:var(--red)}
+.ok{background:#E2F1EC;color:var(--mint)}
+/* 세 가지 */
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;flex:1;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:34px 38px;display:flex;flex-direction:column;gap:24px}
+.card .top{display:flex;align-items:center;gap:14px}
+.card .i{width:48px;height:48px;border-radius:50%;background:var(--green);color:var(--cream);font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;flex:none}
+.card h2{font-size:34px;font-weight:900;color:var(--green)}
+.card .d{font-size:23px;color:var(--sub);line-height:1.5}
+.say{background:#EEF3F1;border-radius:16px;padding:24px 26px;font-size:26px;line-height:1.55;font-weight:500}
+.say b{color:var(--green)}
+.res{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:700;margin-top:auto}
+.res .from{color:var(--red);text-decoration:line-through;text-decoration-thickness:2px}
+.res .to{color:var(--mint);font-size:42px;font-weight:900}
+.note{font-size:21px;color:var(--orange);font-weight:700}
+.foot{display:flex;gap:40px;font-size:18px;color:var(--sub)}
+.foot b{color:var(--green)}
+.ex{color:#9a9f9b}
+</style>
+</head>
+<body>
+<div class="slide">
+  <div class="head"><div>
+    <div class="tag">2-1. 추가 · 수정 기능</div>
+    <h1>원가율 낮추는 방법 추천</h1>
+    <p class="lead">원가율이 높아지면 <b>마진을 남길 수 있는 방법 3가지</b>를 숫자와 함께 제안해요</p>
+  </div>
+  <div class="why">언제 나오나: 메뉴 원가율이 <b>40% 이상</b>일 때 — <b>지금</b>뿐 아니라 시세 예측으로 <b>다음 주에 넘을 것</b>도 미리 알려요 (위쪽 종 · 챗봇 알림)</div></div>
+
+  <div class="now">
+    <span class="menu">제육볶음</span>
+    <span class="num">판매가 <b>9,000원</b></span>
+    <span class="num">1인분 재료비 <b>3,800원</b></span>
+    <span class="num">원가율 <b>42.2%</b></span>
+    <span class="chip high">높아요</span>
+    <span class="num" style="margin-left:auto">이유: 돼지고기 앞다리 11/10 이후 <b>+15%</b> → 1인분 재료비 <b>+300원</b></span>
+  </div>
+
+  <div class="three">
+    <div class="card">
+      <div class="top"><div class="i">1</div><h2>대체 재료</h2></div>
+      <div class="d">많이 오른 재료부터, 같은 무게로 바꿔 넣을 수 있는 재료를 찾아 <b>절반만</b> 바꿔요</div>
+      <div class="say">"돼지고기 앞다리 절반을 <b>수입 돼지고기 삼겹살</b>로 바꾸면 1인분 <b>300원</b> 아껴요"</div>
+      <div class="note">⚠ 수입산으로 바꾸면 메뉴판 원산지 표시도 바꿔야 해요</div>
+      <div class="res"><span class="from">42.2%</span>→<span class="to">38.9%</span></div>
+    </div>
+    <div class="card">
+      <div class="top"><div class="i">2</div><h2>판매가 조정</h2></div>
+      <div class="d">다음 주에 오를 원가까지 버티도록, 원가율이 40% 아래로 내려가는 가격을 <b>500원 단위</b>로 제안해요</div>
+      <div class="say">"판매가를 <b>10,000원</b>으로 <b>1,000원</b> 올리면 원가율 39%로 40% 아래예요"</div>
+      <div class="d">한 그릇에 남는 돈 5,200원 → <b>6,100원</b> (다음 주 예상 원가로 계산)</div>
+      <div class="res"><span class="from">42.2%</span>→<span class="to">39.0%</span></div>
+    </div>
+    <div class="card">
+      <div class="top"><div class="i">3</div><h2>남는 메뉴 판매 늘리기</h2></div>
+      <div class="d">원가율이 지금 · 다음 주 모두 낮은 메뉴 중 <b>한 그릇에 가장 많이 남는 메뉴</b>를 골라요</div>
+      <div class="say">"된장찌개는 한 그릇에 <b>5,600원</b> 남아요(원가율 30%). <b>오늘의 메뉴 · 세트</b>로 밀어 보세요"</div>
+      <div class="d">재료를 안 바꾸고 · 가격도 안 올리고 가게 전체 마진을 올리는 방법</div>
+      <div class="res"><span class="chip ok">원가율 30%</span><span style="font-size:22px">제육볶음보다 한 그릇 <b>+400원</b></span></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span><b>계산</b> 재료마다 최근 영수증 단가 × 1인분 양(손질 손실 포함) · AI 없이 계산</span>
+    <span><b>다음 주</b> 야채 7일 시세 예측 반영</span>
+    <span><b>결정</b>은 사장님이</span>
+    <span class="ex" style="margin-left:auto">※ 화면 이해를 돕는 예시 숫자</span>
+  </div>
+</div>
+</body>
+</html>

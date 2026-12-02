@@ -1,0 +1,504 @@
+{
+ "야채": {
+  "지금 모델": {
+   "all_hit_pct": 56.9,
+   "all_opposite_pct": 16.79,
+   "mae_pp": 12.19,
+   "gate_80_10": {
+    "cut": 19.0,
+    "test": {
+     "cut": 19.0,
+     "n": 354,
+     "coverage_pct": 7.9,
+     "hit_pct": 89.3,
+     "hit_ci": [
+      85.6,
+      92.1
+     ],
+     "opposite_pct": 7.6,
+     "opposite_ci": [
+      5.3,
+      10.9
+     ]
+    }
+   },
+   "importance_new": {},
+   "news_rule": {
+    "rows_with_tone_pct": 40.9,
+    "tone_only": {
+     "n": 1843,
+     "hit_pct": 39.2,
+     "opposite_pct": 48.0
+    },
+    "gate": {
+     "cut": 19.0,
+     "n": 354,
+     "coverage_pct": 7.9,
+     "hit_pct": 89.3,
+     "hit_ci": [
+      85.6,
+      92.1
+     ],
+     "opposite_pct": 7.6,
+     "opposite_ci": [
+      5.3,
+      10.9
+     ]
+    },
+    "gate_with_veto": {
+     "cut": 19.0,
+     "n": 274,
+     "coverage_pct": 6.1,
+     "hit_pct": 89.1,
+     "hit_ci": [
+      84.8,
+      92.2
+     ],
+     "opposite_pct": 7.7,
+     "opposite_ci": [
+      5.1,
+      11.4
+     ]
+    },
+    "vetoed_n": 80,
+    "vetoed_were_opposite_pct": 7.5
+   }
+  },
+  "+② 주산지 날씨": {
+   "all_hit_pct": 56.2,
+   "all_opposite_pct": 17.96,
+   "mae_pp": 12.32,
+   "gate_80_10": {
+    "cut": 18.5,
+    "test": {
+     "cut": 18.5,
+     "n": 361,
+     "coverage_pct": 8.0,
+     "hit_pct": 88.9,
+     "hit_ci": [
+      85.3,
+      91.8
+     ],
+     "opposite_pct": 7.5,
+     "opposite_ci": [
+      5.2,
+      10.7
+     ]
+    }
+   },
+   "importance_new": {
+    "rwx_rain7": 5.5,
+    "rwx_hot7": 1.8,
+    "rwx_cold7": 1.9,
+    "rwx_rain28": 8.6
+   },
+   "mcnemar_p_vs_base": 0.093
+  },
+  "+② 대체 품목": {
+   "all_hit_pct": 56.9,
+   "all_opposite_pct": 17.7,
+   "mae_pp": 12.24,
+   "gate_80_10": {
+    "cut": 18.0,
+    "test": {
+     "cut": 18.0,
+     "n": 425,
+     "coverage_pct": 9.4,
+     "hit_pct": 88.9,
+     "hit_ci": [
+      85.6,
+      91.6
+     ],
+     "opposite_pct": 8.0,
+     "opposite_ci": [
+      5.8,
+      11.0
+     ]
+    }
+   },
+   "importance_new": {
+    "sub_chg7": 6.7
+   },
+   "mcnemar_p_vs_base": 0.9538
+  },
+  "+② 모두": {
+   "all_hit_pct": 56.0,
+   "all_opposite_pct": 17.88,
+   "mae_pp": 12.34,
+   "gate_80_10": {
+    "cut": 15.5,
+    "test": {
+     "cut": 15.5,
+     "n": 547,
+     "coverage_pct": 12.1,
+     "hit_pct": 86.7,
+     "hit_ci": [
+      83.5,
+      89.3
+     ],
+     "opposite_pct": 9.7,
+     "opposite_ci": [
+      7.5,
+      12.5
+     ]
+    }
+   },
+   "importance_new": {
+    "rwx_rain7": 5.3,
+    "rwx_hot7": 1.6,
+    "rwx_cold7": 1.3,
+    "rwx_rain28": 8.0,
+    "sub_chg7": 5.2
+   },
+   "mcnemar_p_vs_base": 0.0653,
+   "news_rule": {
+    "rows_with_tone_pct": 40.9,
+    "tone_only": {
+     "n": 1843,
+     "hit_pct": 39.2,
+     "opposite_pct": 48.0
+    },
+    "gate": {
+     "cut": 15.5,
+     "n": 547,
+     "coverage_pct": 12.1,
+     "hit_pct": 86.7,
+     "hit_ci": [
+      83.5,
+      89.3
+     ],
+     "opposite_pct": 9.7,
+     "opposite_ci": [
+      7.5,
+      12.5
+     ]
+    },
+    "gate_with_veto": {
+     "cut": 15.5,
+     "n": 434,
+     "coverage_pct": 9.6,
+     "hit_pct": 86.4,
+     "hit_ci": [
+      82.9,
+      89.3
+     ],
+     "opposite_pct": 9.7,
+     "opposite_ci": [
+      7.2,
+      12.8
+     ]
+    },
+    "vetoed_n": 113,
+    "vetoed_were_opposite_pct": 9.7
+   }
+  },
+  "모두 − region_wx": {
+   "all_hit_pct": 56.9,
+   "all_opposite_pct": 17.7,
+   "mae_pp": 12.24,
+   "gate_80_10": {
+    "cut": 18.0,
+    "test": {
+     "cut": 18.0,
+     "n": 425,
+     "coverage_pct": 9.4,
+     "hit_pct": 88.9,
+     "hit_ci": [
+      85.6,
+      91.6
+     ],
+     "opposite_pct": 8.0,
+     "opposite_ci": [
+      5.8,
+      11.0
+     ]
+    }
+   },
+   "importance_new": {
+    "sub_chg7": 6.7
+   },
+   "mcnemar_p_vs_base": 0.9538
+  },
+  "모두 − subs": {
+   "all_hit_pct": 56.2,
+   "all_opposite_pct": 17.96,
+   "mae_pp": 12.32,
+   "gate_80_10": {
+    "cut": 18.5,
+    "test": {
+     "cut": 18.5,
+     "n": 361,
+     "coverage_pct": 8.0,
+     "hit_pct": 88.9,
+     "hit_ci": [
+      85.3,
+      91.8
+     ],
+     "opposite_pct": 7.5,
+     "opposite_ci": [
+      5.2,
+      10.7
+     ]
+    }
+   },
+   "importance_new": {
+    "rwx_rain7": 5.5,
+    "rwx_hot7": 1.8,
+    "rwx_cold7": 1.9,
+    "rwx_rain28": 8.6
+   },
+   "mcnemar_p_vs_base": 0.093
+  }
+ },
+ "과일": {
+  "지금 모델": {
+   "all_hit_pct": 50.2,
+   "all_opposite_pct": 13.66,
+   "mae_pp": 8.11,
+   "gate_80_10": {
+    "cut": 10.0,
+    "test": {
+     "cut": 10.0,
+     "n": 341,
+     "coverage_pct": 11.8,
+     "hit_pct": 85.3,
+     "hit_ci": [
+      81.2,
+      88.7
+     ],
+     "opposite_pct": 11.4,
+     "opposite_ci": [
+      8.5,
+      15.3
+     ]
+    }
+   },
+   "importance_new": {},
+   "news_rule": {
+    "rows_with_tone_pct": 35.9,
+    "tone_only": {
+     "n": 1042,
+     "hit_pct": 40.0,
+     "opposite_pct": 43.2
+    },
+    "gate": {
+     "cut": 10.0,
+     "n": 341,
+     "coverage_pct": 11.8,
+     "hit_pct": 85.3,
+     "hit_ci": [
+      81.2,
+      88.7
+     ],
+     "opposite_pct": 11.4,
+     "opposite_ci": [
+      8.5,
+      15.3
+     ]
+    },
+    "gate_with_veto": {
+     "cut": 10.0,
+     "n": 286,
+     "coverage_pct": 9.9,
+     "hit_pct": 84.3,
+     "hit_ci": [
+      79.6,
+      88.0
+     ],
+     "opposite_pct": 12.6,
+     "opposite_ci": [
+      9.2,
+      16.9
+     ]
+    },
+    "vetoed_n": 55,
+    "vetoed_were_opposite_pct": 5.5
+   }
+  },
+  "+② 주산지 날씨": {
+   "all_hit_pct": 49.4,
+   "all_opposite_pct": 13.9,
+   "mae_pp": 8.19,
+   "gate_80_10": {
+    "cut": 9.5,
+    "test": {
+     "cut": 9.5,
+     "n": 367,
+     "coverage_pct": 12.7,
+     "hit_pct": 84.7,
+     "hit_ci": [
+      80.7,
+      88.1
+     ],
+     "opposite_pct": 11.7,
+     "opposite_ci": [
+      8.8,
+      15.4
+     ]
+    }
+   },
+   "importance_new": {
+    "rwx_rain7": 4.3,
+    "rwx_hot7": 0.8,
+    "rwx_cold7": 1.8,
+    "rwx_rain28": 7.8
+   },
+   "mcnemar_p_vs_base": 0.2284
+  },
+  "+② 대체 품목": {
+   "all_hit_pct": 49.1,
+   "all_opposite_pct": 13.45,
+   "mae_pp": 8.15,
+   "gate_80_10": {
+    "cut": 10.0,
+    "test": {
+     "cut": 10.0,
+     "n": 336,
+     "coverage_pct": 11.6,
+     "hit_pct": 84.8,
+     "hit_ci": [
+      80.6,
+      88.3
+     ],
+     "opposite_pct": 10.7,
+     "opposite_ci": [
+      7.8,
+      14.5
+     ]
+    }
+   },
+   "importance_new": {
+    "sub_chg7": 6.0
+   },
+   "mcnemar_p_vs_base": 0.0668
+  },
+  "+② 모두": {
+   "all_hit_pct": 49.0,
+   "all_opposite_pct": 13.52,
+   "mae_pp": 8.2,
+   "gate_80_10": {
+    "cut": 10.5,
+    "test": {
+     "cut": 10.5,
+     "n": 301,
+     "coverage_pct": 10.4,
+     "hit_pct": 87.0,
+     "hit_ci": [
+      82.8,
+      90.4
+     ],
+     "opposite_pct": 10.3,
+     "opposite_ci": [
+      7.4,
+      14.2
+     ]
+    }
+   },
+   "importance_new": {
+    "rwx_rain7": 4.0,
+    "rwx_hot7": 0.6,
+    "rwx_cold7": 1.7,
+    "rwx_rain28": 6.5,
+    "sub_chg7": 4.5
+   },
+   "mcnemar_p_vs_base": 0.0546,
+   "news_rule": {
+    "rows_with_tone_pct": 35.9,
+    "tone_only": {
+     "n": 1042,
+     "hit_pct": 40.0,
+     "opposite_pct": 43.2
+    },
+    "gate": {
+     "cut": 10.5,
+     "n": 301,
+     "coverage_pct": 10.4,
+     "hit_pct": 87.0,
+     "hit_ci": [
+      82.8,
+      90.4
+     ],
+     "opposite_pct": 10.3,
+     "opposite_ci": [
+      7.4,
+      14.2
+     ]
+    },
+    "gate_with_veto": {
+     "cut": 10.5,
+     "n": 254,
+     "coverage_pct": 8.8,
+     "hit_pct": 87.0,
+     "hit_ci": [
+      82.3,
+      90.6
+     ],
+     "opposite_pct": 10.6,
+     "opposite_ci": [
+      7.4,
+      15.0
+     ]
+    },
+    "vetoed_n": 47,
+    "vetoed_were_opposite_pct": 8.5
+   }
+  },
+  "모두 − region_wx": {
+   "all_hit_pct": 49.1,
+   "all_opposite_pct": 13.45,
+   "mae_pp": 8.15,
+   "gate_80_10": {
+    "cut": 10.0,
+    "test": {
+     "cut": 10.0,
+     "n": 336,
+     "coverage_pct": 11.6,
+     "hit_pct": 84.8,
+     "hit_ci": [
+      80.6,
+      88.3
+     ],
+     "opposite_pct": 10.7,
+     "opposite_ci": [
+      7.8,
+      14.5
+     ]
+    }
+   },
+   "importance_new": {
+    "sub_chg7": 6.0
+   },
+   "mcnemar_p_vs_base": 0.0668
+  },
+  "모두 − subs": {
+   "all_hit_pct": 49.4,
+   "all_opposite_pct": 13.9,
+   "mae_pp": 8.19,
+   "gate_80_10": {
+    "cut": 9.5,
+    "test": {
+     "cut": 9.5,
+     "n": 367,
+     "coverage_pct": 12.7,
+     "hit_pct": 84.7,
+     "hit_ci": [
+      80.7,
+      88.1
+     ],
+     "opposite_pct": 11.7,
+     "opposite_ci": [
+      8.8,
+      15.4
+     ]
+    }
+   },
+   "importance_new": {
+    "rwx_rain7": 4.3,
+    "rwx_hot7": 0.8,
+    "rwx_cold7": 1.8,
+    "rwx_rain28": 7.8
+   },
+   "mcnemar_p_vs_base": 0.2284
+  }
+ }
+}

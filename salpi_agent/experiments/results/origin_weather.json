@@ -1,0 +1,306 @@
+{
+ "stations": {
+  "100": "대관령",
+  "136": "안동",
+  "137": "상주",
+  "138": "포항",
+  "155": "창원",
+  "156": "광주",
+  "159": "부산",
+  "165": "목포",
+  "184": "제주",
+  "188": "성산",
+  "189": "서귀포",
+  "192": "진주",
+  "203": "이천",
+  "232": "천안",
+  "236": "부여",
+  "238": "금산",
+  "261": "해남",
+  "272": "영주",
+  "279": "구미",
+  "281": "영천",
+  "285": "합천",
+  "288": "밀양",
+  "295": "남해"
+ },
+ "origin": {
+  "양파": [
+   "목포",
+   "합천"
+  ],
+  "대파": [
+   "해남"
+  ],
+  "배추": [
+   "해남",
+   "대관령"
+  ],
+  "무": [
+   "성산",
+   "대관령"
+  ],
+  "양배추": [
+   "제주",
+   "대관령"
+  ],
+  "감자": [
+   "대관령",
+   "밀양"
+  ],
+  "당근": [
+   "성산"
+  ],
+  "애호박": [
+   "진주"
+  ],
+  "오이": [
+   "천안",
+   "상주"
+  ],
+  "청양고추": [
+   "밀양",
+   "진주"
+  ],
+  "깻잎": [
+   "금산",
+   "밀양"
+  ],
+  "상추": [
+   "이천"
+  ],
+  "시금치": [
+   "포항",
+   "남해"
+  ],
+  "토마토": [
+   "부산",
+   "부여"
+  ],
+  "가지": [
+   "이천"
+  ],
+  "사과": [
+   "영주",
+   "안동"
+  ],
+  "배": [
+   "광주"
+  ],
+  "감귤": [
+   "서귀포"
+  ],
+  "포도": [
+   "영천",
+   "상주"
+  ],
+  "단감": [
+   "창원",
+   "진주"
+  ],
+  "딸기": [
+   "부여",
+   "진주"
+  ],
+  "수박": [
+   "창원"
+  ],
+  "참외": [
+   "구미"
+  ]
+ },
+ "야채": {
+  "filled_pct": 100,
+  "corr": {
+   "ow_rain": {
+    "rho": 0.099,
+    "n": 16792
+   },
+   "ow_cold": {
+    "rho": 0.057,
+    "n": 16792
+   },
+   "ow_hot": {
+    "rho": 0.052,
+    "n": 16792
+   },
+   "ow_tmin": {
+    "rho": 0.042,
+    "n": 16792
+   },
+   "ow_rain28": {
+    "rho": 0.035,
+    "n": 16792
+   }
+  },
+  "지금 모델": {
+   "val": {
+    "three_hit_pct": 56.7,
+    "up_down_hit_pct": 68.5,
+    "opposite_pct": 19.87,
+    "all_wrong_pct": 43.3,
+    "said_pct": 81.2,
+    "mae_pp": 14.842
+   },
+   "test": {
+    "three_hit_pct": 56.3,
+    "up_down_hit_pct": 69.4,
+    "opposite_pct": 17.17,
+    "all_wrong_pct": 43.7,
+    "said_pct": 79.1,
+    "mae_pp": 12.34
+   }
+  },
+  "+ 산지 날씨": {
+   "val": {
+    "three_hit_pct": 55.8,
+    "up_down_hit_pct": 66.6,
+    "opposite_pct": 20.71,
+    "all_wrong_pct": 44.2,
+    "said_pct": 80.0,
+    "mae_pp": 15.198
+   },
+   "test": {
+    "three_hit_pct": 56.0,
+    "up_down_hit_pct": 68.8,
+    "opposite_pct": 17.08,
+    "all_wrong_pct": 44.0,
+    "said_pct": 78.4,
+    "mae_pp": 12.376
+   }
+  },
+  "대구 날씨 → 산지 날씨": {
+   "val": {
+    "three_hit_pct": 56.1,
+    "up_down_hit_pct": 67.0,
+    "opposite_pct": 20.27,
+    "all_wrong_pct": 43.9,
+    "said_pct": 80.4,
+    "mae_pp": 15.142
+   },
+   "test": {
+    "three_hit_pct": 55.3,
+    "up_down_hit_pct": 68.6,
+    "opposite_pct": 18.81,
+    "all_wrong_pct": 44.7,
+    "said_pct": 80.3,
+    "mae_pp": 12.56
+   }
+  },
+  "날씨 없음": {
+   "val": {
+    "three_hit_pct": 56.2,
+    "up_down_hit_pct": 66.9,
+    "opposite_pct": 20.62,
+    "all_wrong_pct": 43.8,
+    "said_pct": 80.6,
+    "mae_pp": 15.092
+   },
+   "test": {
+    "three_hit_pct": 55.8,
+    "up_down_hit_pct": 68.3,
+    "opposite_pct": 18.19,
+    "all_wrong_pct": 44.2,
+    "said_pct": 78.8,
+    "mae_pp": 12.691
+   }
+  }
+ },
+ "과일": {
+  "filled_pct": 69,
+  "corr": {
+   "ow_tmin": {
+    "rho": -0.089,
+    "n": 7366
+   },
+   "ow_rain28": {
+    "rho": -0.072,
+    "n": 7366
+   },
+   "ow_cold": {
+    "rho": 0.056,
+    "n": 7366
+   },
+   "ow_rain": {
+    "rho": -0.034,
+    "n": 7366
+   },
+   "ow_hot": {
+    "rho": -0.033,
+    "n": 7366
+   }
+  },
+  "지금 모델": {
+   "val": {
+    "three_hit_pct": 52.4,
+    "up_down_hit_pct": 66.6,
+    "opposite_pct": 14.61,
+    "all_wrong_pct": 47.6,
+    "said_pct": 67.8,
+    "mae_pp": 9.742
+   },
+   "test": {
+    "three_hit_pct": 50.4,
+    "up_down_hit_pct": 66.7,
+    "opposite_pct": 14.66,
+    "all_wrong_pct": 49.6,
+    "said_pct": 67.9,
+    "mae_pp": 8.195
+   }
+  },
+  "+ 산지 날씨": {
+   "val": {
+    "three_hit_pct": 53.6,
+    "up_down_hit_pct": 67.8,
+    "opposite_pct": 14.2,
+    "all_wrong_pct": 46.4,
+    "said_pct": 70.1,
+    "mae_pp": 9.561
+   },
+   "test": {
+    "three_hit_pct": 48.8,
+    "up_down_hit_pct": 66.1,
+    "opposite_pct": 14.14,
+    "all_wrong_pct": 51.2,
+    "said_pct": 65.4,
+    "mae_pp": 8.249
+   }
+  },
+  "대구 날씨 → 산지 날씨": {
+   "val": {
+    "three_hit_pct": 52.6,
+    "up_down_hit_pct": 68.3,
+    "opposite_pct": 14.47,
+    "all_wrong_pct": 47.4,
+    "said_pct": 70.2,
+    "mae_pp": 9.555
+   },
+   "test": {
+    "three_hit_pct": 50.4,
+    "up_down_hit_pct": 66.4,
+    "opposite_pct": 15.41,
+    "all_wrong_pct": 49.6,
+    "said_pct": 70.2,
+    "mae_pp": 8.186
+   }
+  },
+  "날씨 없음": {
+   "val": {
+    "three_hit_pct": 52.2,
+    "up_down_hit_pct": 67.6,
+    "opposite_pct": 13.85,
+    "all_wrong_pct": 47.8,
+    "said_pct": 69.3,
+    "mae_pp": 9.516
+   },
+   "test": {
+    "three_hit_pct": 50.7,
+    "up_down_hit_pct": 67.5,
+    "opposite_pct": 14.21,
+    "all_wrong_pct": 49.3,
+    "said_pct": 68.6,
+    "mae_pp": 8.074
+   }
+  }
+ }
+}

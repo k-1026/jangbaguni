@@ -107,17 +107,17 @@
 ## 7. 유료 잠금 — 잠긴 기능이 HTTP **402** 로 답함
 
 ```json
-{"locked": true, "message": "이 기능은 유료 플랜 사장님만 사용 가능해요", "receipt_free_left": 0, "plan_price": 19900}
+{"locked": true, "message": "이 기능은 유료 플랜 사장님만 사용 가능해요", "receipt_free_left": 0, "plan_price": 9900}
 ```
 
 ✅ 서버 있음 (11/24, `account/trial.py` · `account/subscription.py`). 모두 `Authorization: Bearer <로그인 표>` 필요
 
 | 주소 | 하는 일 | 답 |
 |---|---|---|
-| `GET /api/receipt/trial` | 영수증 분석 무료 횟수 | `{limit: 5, used, left, paid, plan_until, locked, found}` |
-| `POST /api/receipt/read` | 영수증 읽기 — 5회 다 쓰면 **402** `{"detail": "이 기능은 유료 플랜 사장님만 사용 가능해요"}` | 성공하면 `trial` 이 같이 옴 |
-| `GET /api/subscribe` | 구독 상태 | `{plan: "free"·"plus", paid, until, cancel_at_end, price: 19900, payments[], mode: "toss"·"mock"}` |
-| `POST /api/subscribe/checkout` | 결제창 열기 전 주문 만들기 | `{order_id, amount: 19900, order_name, client_key, customer_key, customer_name, mode}` |
+| `GET /api/receipt/trial` | 영수증 분석 무료 상태 (한 달 무료, `left` = 남은 날 수) | `{limit: 5, used, left, paid, plan_until, locked, found}` |
+| `POST /api/receipt/read` | 영수증 읽기 — 한 달 무료가 끝나면 **402** `{"detail": "이 기능은 유료 플랜 사장님만 사용 가능해요"}` | 성공하면 `trial` 이 같이 옴 |
+| `GET /api/subscribe` | 구독 상태 | `{plan: "free"·"plus", paid, until, cancel_at_end, price: 9900, payments[], mode: "toss"·"mock"}` |
+| `POST /api/subscribe/checkout` | 결제창 열기 전 주문 만들기 | `{order_id, amount: 9900, order_name, client_key, customer_key, customer_name, mode}` |
 | `POST /api/subscribe/confirm` | 결제창에서 돌아온 값으로 승인 → 30일 플러스 | body `{payment_key, order_id, amount}` → 구독 상태 + `approved` |
 | `POST /api/subscribe/cancel` | 해지 예약 (기간 끝까지 플러스) · `{"undo": true}` 면 취소 | 구독 상태 |
 
@@ -125,6 +125,26 @@
 - `mode: "toss"` (서버에 토스페이먼츠 **테스트** 키가 있을 때): checkout 답의 `client_key` 로 토스 결제창(`@tosspayments/tosspayments-sdk`)을 열고 `orderId` · `amount` · `orderName` · `customerKey` 를 그대로 넘김 → 성공 주소로 돌아오면 주소의 `paymentKey` · `orderId` · `amount` 를 confirm 으로. 테스트 키라 돈은 나가지 않음
 - `mode: "mock"` (키가 없을 때, 지금 Vercel): 결제창 없이 화면에서 "결제하기(모의)" 를 누르면 confirm 에 `order_id` · `amount` 만 보냄
 - 잘못된 주문 · 금액 · 같은 주문 두 번은 400 `detail` 로 안내 문구가 옴
+
+## 7-1. 긴 영수증 여러 장 찍기 — `POST /api/receipt/read` · `POST /api/receipt/save` 의 `images`
+
+✅ 서버 있음 (11/25, `server.py` `_photos` · `store/receipts.py` `read` · `save`). 화면은 아직 (사진을 옆에 쌓아 두고 **완료**를 누르면 한 번에 보냄)
+
+| 보낼 것 | 내용 |
+|---|---|
+| `images` | 사진 목록 `["data:image/jpeg;base64,…", …]` — **위에서부터 차례로**, 최대 **5장**. `data:` 앞머리에서 형식(jpeg · png · webp)을 읽음 |
+| `image` | 예전처럼 한 장 (그대로 됨). `image` 와 `images` 를 같이 보내면 `image` 가 첫 장 |
+
+| 주소 | 바뀐 점 |
+|---|---|
+| `POST /api/receipt/read` | 사진 여러 장을 AI 한 번에 넣어 **영수증 하나로** 읽음 (겹쳐 찍힌 줄은 한 번만). 답에 `photos: 장 수`. 무료 횟수는 사진 수와 관계없이 **1회** |
+| `POST /api/receipt/save` | 읽을 때 보낸 `images` 를 그대로 다시 보내면 모두 보관. 답에 `photos_saved` |
+| `GET /api/receipt/{id}` | `image_url` = 첫 장 (지금 화면 그대로) + **`image_urls`** = 모든 사진 (위에서부터) |
+| `GET /api/costs` 의 `receipts[]` | `image_url` = 첫 장 미리보기 + `photos` = 장 수 |
+
+- 6장 이상 · gif 등은 400 `detail` 로 안내 문구
+- ⚠️ Vercel 은 요청 하나가 **약 4.5MB** 를 넘으면 서버까지 못 옴 → 사진마다 긴 변 1600px 안팎 · jpeg 0.8 정도로 줄여 보내기 (5장 합쳐 4MB 아래)
+- 시험 (11/25): 시연 명세서 16줄을 위 · 아래 2장, 3장으로 겹치게 잘라 보냄 → 한 장일 때와 같은 16줄 · 합계 614,900원, 겹친 줄 중복 0
 
 ## 8. 앞으로 7일 날씨 — `GET /api/context` 의 `weather_forecast` (윤가언)
 
@@ -162,7 +182,7 @@ PUT /api/sales   (Authorization: Bearer <로그인 표> 같이 보내기)
 - `hall` · `delivery` = 홀 · 배달 그릇 수 (0 이상 정수). `null` · 빠진 칸은 **안 바꿈**, `0` 은 안 팔림
 - 날짜: 오늘 ~ 60일 전까지 (뒤 날짜 · 너무 오래된 날짜는 400 `detail`)
 - 판매 중인 메뉴만 (`menus[].menu_id`). 틀린 값은 400 `detail` 에 메뉴 이름과 함께 안내 문구
-- **판매율 분석 무료 5회** = 새 날짜를 올린 횟수 (같은 날짜를 고치면 안 셈). 5회를 다 쓰면 새 날짜는 **402** → 영수증 잠금처럼 "구독하러 가기"
+- **판매율 분석 한 달 무료** = 영수증 · 판매율 분석 중 먼저 쓴 날부터 30일 (같은 날짜를 고치면 안 셈). 한 달이 지나면 새 날짜는 **402** → 영수증 잠금처럼 "구독하러 가기"
   - 5번째로 올린 날은 그날 끝까지 분석이 보이고, 다음 날부터 `GET /api/demand` 가 402 · `GET /api/costs` 가 `{locked: true, receipts}` (나의 가게 칸 잠금은 이미 화면에 있음)
   - 남은 횟수: `GET /api/receipt/trial?feature=sales` → `{used, left, locked, paid}`
 - 지금은 시연 가게 한 곳 (영수증 · 메뉴와 같음). 가상 판매 기록은 11/17까지 들어 있음

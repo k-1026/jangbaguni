@@ -9,6 +9,7 @@ rmSync(www, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 });  
 mkdirSync(join(www, "mobile"), { recursive: true });
 
 cpSync(join(here, "index.html"), join(www, "index.html"));
+cpSync(join(here, "offline.html"), join(www, "offline.html"));   // 앱은 웹사이트를 그대로 띄움(capacitor.config.json server.url) · 인터넷이 없을 때만 이 화면
 cpSync(join(here, "app.css"), join(www, "mobile", "app.css"));
 cpSync(join(here, "js"), join(www, "mobile", "js"), { recursive: true });
 cpSync(join(here, "img"), join(www, "mobile", "img"), { recursive: true });

@@ -32,6 +32,16 @@
 
         </activity>
 
+        <!-- 카카오톡 앱(또는 카카오 계정 화면)에서 로그인하고 돌아오는 길: kakao{네이티브 앱 키}://oauth -->
+        <activity android:name="com.kakao.sdk.auth.AuthCodeHandlerActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:host="oauth" android:scheme="${kakaoScheme}" />
+            </intent-filter>
+        </activity>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -48,9 +58,15 @@
         <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/salpi_notification" />
     </application>
 
+    <!-- 카카오톡 앱이 깔려 있는지 확인 (안드로이드 11+) -->
+    <queries><package android:name="com.kakao.talk" /></queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 영수증 찍기 (웹 카메라): 없으면 마이페이지 '카메라 허용하기'를 눌러도 안드로이드가 묻지 않고 거절 (12/2) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- 앱 알림(푸시): 안드로이드 13 이상은 사용자가 알림을 허용해야 보임 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

@@ -22,6 +22,21 @@ def _http():
 
 
 DEMO_STORE = "00000000-0000-0000-0000-000000000001"   # 시연용 가게 '살피 시연 한식당' (seed.sql)
+# 시연 계정: 로그인해도 시연 가게(더미 영수증 · 메뉴 · 판매 기록)를 봄. Vercel 환경 변수에 아이디를 쉼표로 (예: salpi_demo,salpi_demo2)
+DEMO_ACCOUNTS = {x.strip().lower() for x in os.getenv("DEMO_ACCOUNTS", "").split(",") if x.strip()}
+
+
+def store_of(meta):
+    """계정 정보(user_metadata) → 그 사장님 가게 번호. 시연 계정은 시연 가게 (화면 · 앱 알림 · 카카오 알림이 같은 가게를 보게)."""
+    return DEMO_STORE if (meta.get("login_id") or "").lower() in DEMO_ACCOUNTS else meta.get("store_id")
+
+
+def together(*fns):
+    """서로 기다릴 필요 없는 읽기를 동시에 → 결과를 같은 순서로 (12/1 속도: DB 왕복 하나가 0.3 ~ 0.9초라 차례로 부르면 그대로 쌓임).
+    하나가 실패하면 그 오류를 그대로 올림."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=len(fns)) as pool:
+        return [f.result() for f in [pool.submit(fn) for fn in fns]]
 
 
 def _base():
@@ -155,6 +170,18 @@ def remove_file(path):
     bucket, _, name = path.partition("/")
     try:
         _http().delete(base.replace("/rest/v1/", "/storage/v1/") + f"object/{bucket}", json={"prefixes": [name]}, timeout=20,
+                        headers={"apikey": headers["apikey"], "Authorization": f"Bearer {headers['apikey']}"})
+    except requests.RequestException:
+        pass
+
+
+def remove_files(bucket, names):
+    """보관함에서 파일 여러 개를 한 번에 지우기 (없는 파일은 그냥 넘어감). 실패해도 계속."""
+    if not names:
+        return
+    base, headers = _base()
+    try:
+        _http().delete(base.replace("/rest/v1/", "/storage/v1/") + f"object/{bucket}", json={"prefixes": list(names)}, timeout=20,
                         headers={"apikey": headers["apikey"], "Authorization": f"Bearer {headers['apikey']}"})
     except requests.RequestException:
         pass

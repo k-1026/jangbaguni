@@ -1,0 +1,142 @@
+[
+ {
+  "q": "야채값 시세변동 추이 말해줘.",
+  "total_s": 1.1,
+  "route": [
+   "시세"
+  ],
+  "route_time": "",
+  "ai_calls_s": [],
+  "tools_s": [],
+  "model": "버튼 답(AI 없음)",
+  "status": "ok"
+ },
+ {
+  "q": "지금 사면 이득인 야채 알려줘",
+  "total_s": 0.0,
+  "route": [
+   "시세"
+  ],
+  "route_time": "",
+  "ai_calls_s": [],
+  "tools_s": [],
+  "model": "버튼 답(AI 없음)",
+  "status": "ok"
+ },
+ {
+  "q": "우리 가게 원가율 알려줘",
+  "total_s": 1.8,
+  "route": [
+   "원가"
+  ],
+  "route_time": "",
+  "ai_calls_s": [],
+  "tools_s": [],
+  "model": "버튼 답(AI 없음)",
+  "status": "ok"
+ },
+ {
+  "q": "내일 얼마나 준비할까?",
+  "total_s": 1.3,
+  "route": [
+   "내일준비"
+  ],
+  "route_time": "",
+  "ai_calls_s": [],
+  "tools_s": [],
+  "model": "버튼 답(AI 없음)",
+  "status": "ok"
+ },
+ {
+  "q": "양파 다음 주에 오를까?",
+  "total_s": 1.9,
+  "route": [
+   "시세"
+  ],
+  "route_time": "시간:안내 2ms",
+  "ai_calls_s": [],
+  "tools_s": [
+   [
+    "get_item_price_trend",
+    0.0
+   ],
+   [
+    "forecast_item_price",
+    0.0
+   ]
+  ],
+  "model": "gemini-3.5-flash-lite",
+  "status": "ok"
+ },
+ {
+  "q": "제육볶음 9000원에 팔면 남아?",
+  "total_s": 1.9,
+  "route": [
+   "원가"
+  ],
+  "route_time": "시간:안내 0ms",
+  "ai_calls_s": [],
+  "tools_s": [
+   [
+    "get_store_cost_ratio",
+    0.0
+   ]
+  ],
+  "model": "gemini-3.5-flash-lite",
+  "status": "ok"
+ },
+ {
+  "q": "이번 주 날씨 때문에 배추값 어때?",
+  "total_s": 0.5,
+  "route": [
+   "시세"
+  ],
+  "route_time": "시간:안내 0ms",
+  "ai_calls_s": [],
+  "tools_s": [
+   [
+    "get_item_price_trend",
+    0.0
+   ],
+   [
+    "forecast_item_price",
+    0.0
+   ]
+  ],
+  "model": "groq:openai/gpt-oss-20b",
+  "status": "ok"
+ },
+ {
+  "q": "삼겹살 값 오르면 원가율 괜찮아? 내일 몇 그릇 준비해?",
+  "total_s": 2.9,
+  "route": [
+   "시세",
+   "원가",
+   "내일준비"
+  ],
+  "route_time": "시간:안내 732ms",
+  "ai_calls_s": [
+   0.7
+  ],
+  "tools_s": [
+   [
+    "get_store_cost_ratio",
+    0.0
+   ],
+   [
+    "forecast_store_demand",
+    0.0
+   ],
+   [
+    "get_meat_seafood_prices",
+    0.0
+   ],
+   [
+    "get_store_cost_ratio",
+    0.0
+   ]
+  ],
+  "model": "gemini-3.5-flash-lite",
+  "status": "ok"
+ }
+]

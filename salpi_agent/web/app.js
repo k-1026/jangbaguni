@@ -2021,7 +2021,8 @@ async function loadDemand() {
 function fitStockLists() {
   document.querySelectorAll(".stock-list").forEach((l) => {
     const sixth = l.children[5];
-    l.style.maxHeight = sixth && sixth.offsetTop ? `${sixth.offsetTop}px` : "";
+    // 폰(700px 이하)은 칸 안 스크롤 없이 내용만큼 칸을 늘림 (12/3: 높이만 묶고 스크롤을 꺼서 글이 칸 밖으로 넘쳐 아래 칸과 겹쳤음)
+    l.style.maxHeight = !IS_PHONE() && sixth && sixth.offsetTop ? `${sixth.offsetTop}px` : "";
   });
 }
 window.addEventListener("resize", () => requestAnimationFrame(fitStockLists));

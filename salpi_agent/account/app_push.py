@@ -162,11 +162,12 @@ def payload_for(user, outlook=None):
 
 
 def test(token, outlook=None):
+    """'지금 보내 보기': 알림을 켠 기기(웹 · 안드로이드 앱)로 보냄. 켠 기기가 없으면 sent 0 + 내용만 →
+    브라우저가 그 내용으로 바로 알림을 띄움 (12/2: 발표 때 브라우저에서도 바로 보이게)."""
     user = auth.user_of(token)
-    if not _has_devices(user.get("app_metadata") or {}):
-        raise auth.AuthError("먼저 이 기기에서 '앱 알림 켜기'를 눌러 주세요.")
     p = payload_for(user, outlook)
-    return {"sent": _push(user, p), **p}
+    sent = _push(user, p) if _has_devices(user.get("app_metadata") or {}) else 0
+    return {"sent": sent, **p}
 
 
 def send_all(outlook=None):

@@ -201,8 +201,8 @@ def extra_series(item_name, days=35):
     return retail_extra_series(item_name, days)
 
 
-def _with_context(series, rain=True, days=40):
-    """날짜마다 그날 비 · 공휴일 · 대구 행사를 붙임 (야채 대시보드와 같은 칸)."""
+def _with_context(series, rain=True, days=40, holiday=True):
+    """날짜마다 그날 비 · 공휴일 · 대구 행사를 붙임 (야채 대시보드와 같은 칸). holiday=False 면 공휴일 칸은 비움 (명절 영향이 없는 품목)."""
     if not series:
         return series
     start, end = date.fromisoformat(series[0]["date"]), kst_today()
@@ -218,7 +218,7 @@ def _with_context(series, rain=True, days=40):
         return [e["title"] for e in events if (e["start"] or "") <= k <= (e["end"] or "")]
 
     return [{**p, "rain_mm": weather.get(p["date"], {}).get("rain_mm") if rain else None,
-             "holiday": hols.get(p["date"]), "events": active(p["date"])} for p in series]
+             "holiday": hols.get(p["date"]) if holiday else None, "events": active(p["date"])} for p in series]
 
 
 def _grade_table(item_name):
@@ -285,7 +285,8 @@ def extra_trend(item_name):
         "week_change_pct": week_pct, "direction": _direction(week_pct),
         "month_change_pct": month_pct, "month_from": series[0]["date"] if series else None,
         # 약 4주 + 그날 비(수산물만) · 공휴일 · 행사 (대시보드 그래프 · 재료 페이지 시세판에 씀)
-        "history": _with_context(series, rain=cfg["group"] == "수산물"),
+        # 공휴일 점선은 명절 영향이 있는 품목만 (닭고기 · 수입 돼지고기 · 고등어 등은 영향 0이라 그래프에 점선이 있으면 헷갈림, 12/2)
+        "history": _with_context(series, rain=cfg["group"] == "수산물", holiday=item_name in HOLIDAY_DEMAND),
         "forecast": extra_forecast(item_name, series),
         "grade_table": _grade_table(item_name) if item_name in EKAPE_LINKS else None,   # 재료 페이지 참고 표
         "foodspring_url": foodspring_url(item_name),
@@ -586,7 +587,7 @@ def extra_forecast(item_name, series=None):
                                  round(last["price"] * (1 + (total + spread) / 100))],
         "direction": direction, "suggestion": tip,
         "confidence": "낮음" if len(series) < 10 or spread >= 8 else "보통",
-        "factors": factors, "holidays": upcoming_holidays(last["date"]),
+        "factors": factors, "holidays": upcoming_holidays(last["date"]) if item_name in HOLIDAY_DEMAND else [],   # 예측 구간 점선도 같게
         "method": "규칙 기반 추정(한 달 평균과의 차이 · 명절 · 행사). 평균과의 차이 계수는 2020~2026 채점으로 정함."
                   " 명절 · 행사 계수는 아직 채점 전. 경락가 이유는 채점에서 더 나빠져 넣지 않음",
     }

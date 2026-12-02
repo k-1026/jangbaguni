@@ -668,8 +668,8 @@ function renderVegSlides() {
 // → 말풍선은 몸 바깥 왼쪽에 두고 꼬리만 입 쪽을 가리킴 (살피가 말풍선을 가리지 않게)
 const POSE_SIZE = {
   alert_down: { body: 206, foot: 238, my: 65, side: 192, shrink: .9 },   // 뛰는 포즈는 손끝이 그래프 날짜를 가려 조금 작게
-  alert_flat1: { body: 182, foot: 238, my: 115, side: 150 },
-  alert_flat2: { body: 230, foot: 238, my: 98, side: 170 }, alert_rise1: { body: 178, foot: 238, my: 122, side: 168 },
+  alert_flat1: { body: 182, foot: 238, my: 115, side: 150, nudge: 12 },   // nudge: 시계 살피는 12px 왼쪽으로 (12/3: 시계가 오른쪽 가격 눈금을 가렸음)
+  alert_flat2: { body: 230, foot: 238, my: 98, side: 170, nudge: 12 }, alert_rise1: { body: 178, foot: 238, my: 122, side: 168 },
   alert_rise2: { body: 226, foot: 238, my: 82, side: 240 },
 };
 const poseVars = (p) => Object.entries(POSE_SIZE[p]).map(([k, v]) => `--${k}:${v}`).join(";");
@@ -740,7 +740,7 @@ function itemSlide(r, idx) {
         ? `다음 주 평균 약 ${won(midPrice(f.base_kg_price, f.expected_change_pct))}/kg (오늘보다 ${arrowPct(f.expected_change_pct)})${why ? `${SEP}${why}` : ""}`
         : fcRange(midPrice(f.base_kg_price, f.expected_change_pct), "kg", f.expected_change_pct, why)}</span>
     </div>
-    <div class="advice" style="${poseVars(pose)}"><span class="say">${say}</span><img class="pose" src="/static/img/${pose}.png" alt=""></div>
+    <div class="advice" style="${poseVars(pose)}"><span class="say">${say}</span><img class="pose" src="/static/img/${pose}.png?v=2" alt=""></div>
   </div>
 </article>`;
 }
@@ -930,7 +930,7 @@ function extraSlide(r, idx) {
       <span class="verdict">${v.text.replace(" (", '<br class="m-br">(')}</span>
       <span class="range">${range}</span>
     </div>
-    <div class="advice" style="${poseVars(pose)}"><span class="say">${say}</span><img class="pose" src="/static/img/${pose}.png" alt=""></div>
+    <div class="advice" style="${poseVars(pose)}"><span class="say">${say}</span><img class="pose" src="/static/img/${pose}.png?v=2" alt=""></div>
   </div>
 </article>`;
 }
@@ -3898,7 +3898,7 @@ async function loadContext() {
     const rainy = fc.filter((d) => fcSky(d) === "비" || fcSky(d) === "눈").length;
     return `<h3>이번 주 대구 날씨</h3>
     <div class="wx-sum">
-      <span class="${rainy ? "rain" : ""}">${rainy ? `비나 눈 <b>${rainy}일</b>` : "비 예보 <b>없음</b>"}</span>
+      <span class="${rainy ? "rain" : ""}">${rainy ? `비 또는 눈 <b>${rainy}일</b>` : "비 예보 <b>없음</b>"}</span>
       <span class="lo">최저 <b>${Math.min(...nums("min"))}℃</b></span>
       <span class="hi">최고 <b>${Math.max(...nums("max"))}℃</b></span>
     </div>

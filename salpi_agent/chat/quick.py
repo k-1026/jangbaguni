@@ -14,18 +14,6 @@ def _won(v):
     return f"{round(v):,}원" if v is not None else "-"
 
 
-RISE_MIN = 2   # 다음 주 이만큼(%) 넘게 오를 것만 '오를 재료'로 (12/2: +0.8% 수박이 '오를 야채'로 나왔음)
-
-
-def _rising(buy):
-    return [r for r in (buy or {}).get("buy_now_before_rise") or [] if (r.get("expected_change_pct") or 0) >= RISE_MIN]
-
-
-def _falling(buy):
-    """'기다리면 좋은 재료'도 이만큼 넘게 내릴 것만 (12/2: 방향은 '내림'인데 예상 +2% 인 당근이 '기다려 보세요'로 나왔음)"""
-    return [r for r in (buy or {}).get("wait") or [] if (r.get("expected_change_pct") or 0) <= -RISE_MIN]
-
-
 def trend(overview, buy):
     """야채값 시세변동 추이 말해줘. (야채만 — 과일은 뺌)"""
     rows = [r for r in overview.get("rows") or [] if r.get("wholesale_change_pct") is not None and r.get("kind", "야채") == "야채"]
@@ -41,7 +29,7 @@ def trend(overview, buy):
     if down:
         lines.append("**많이 내린 재료**")
         lines += [f"- {r['item']} {_won(r['wholesale_kg'])}/kg ({_pct(r['wholesale_change_pct'])})" for r in down]
-    pick = (buy.get("cheap_now") or []) + _rising(buy)
+    pick = (buy.get("cheap_now") or []) + (buy.get("buy_now_before_rise") or [])
     if pick:
         lines.append("**지금 사기 좋은 재료**: " + " · ".join(r["item"] for r in pick[:3]))
     day = rows[0].get("wholesale_date")
@@ -54,12 +42,12 @@ def buy_now(buy):
     if not buy or buy.get("error"):
         return None
     lines = []
-    rise, cheap, wait = _rising(buy), buy.get("cheap_now") or [], _falling(buy)
+    rise, cheap, wait = buy.get("buy_now_before_rise") or [], buy.get("cheap_now") or [], buy.get("wait") or []
     first = (rise or cheap or [None])[0]
     lines.append(f"사장님, 지금은 **{first['item']}**부터 챙기시면 좋아요." if first else "사장님, 지금 서둘러 살 재료는 없어요. 평소대로 사시면 돼요.")
     if rise:
         lines.append("**오르기 전에 미리 사 두면 좋은 재료**")
-        lines += [f"- {r['item']} {_won(r['kg_price'])}/kg · 다음 주 {_pct(r['expected_change_pct'])} 예상 ({r['main_reason']})" for r in rise]
+        lines += [f"- {r['item']} {_won(r['kg_price'])}/kg · 다음 주 {_pct(r['expected_change_pct'])} 예상" + (f" ({r['main_reason']})" if r.get("main_reason") else "") for r in rise]
     if cheap:
         lines.append("**지금 싼 재료**")
         lines += [f"- {r['item']} {_won(r['kg_price'])}/kg · 지난주보다 {_pct(r['week_change_pct'])}" for r in cheap]
@@ -74,12 +62,14 @@ def rise(buy, overview):
     """다음 주에 오를 야채 알려줘 (12/2: AI 가 쓰던 답 → 날짜를 11/2 로 잘못 말함. '지금 사면 이득인 야채'와 같은 예측 값으로)"""
     if not buy or buy.get("error"):
         return None
-    up = _rising(buy)
+    up = buy.get("buy_now_before_rise") or []   # 시세보드와 같은 기준: 오늘 값보다 2% 넘게 오를 것 (analysis.buy_now_recommendations)
     lines = [f"사장님, 다음 주에는 **{' · '.join(r['item'] for r in up)}** 값이 오를 것 같아요." if up
-             else f"사장님, 다음 주에 {RISE_MIN}% 넘게 오를 야채는 없어요. 평소대로 사시면 돼요."]
+             else "사장님, 다음 주에 크게 오를 야채는 없어요. 평소대로 사시면 돼요."]
     lines += [f"- {r['item']} {_won(r['kg_price'])}/kg · 다음 주 {_pct(r['expected_change_pct'])} 예상" + (f" ({r['main_reason']})" if r.get("main_reason") else "") for r in up]
     if up:
         lines.append("오르기 전에 이번 주에 미리 사 두시면 좋아요.")
+    if buy.get("more_buy_now"):
+        lines.append("그 밖에 조금 오를 야채: " + " · ".join(buy["more_buy_now"]))
     day = next((r.get("wholesale_date") for r in (overview or {}).get("rows") or [] if r.get("wholesale_date")), None)
     lines.append(f"{day[5:].replace('-', '/') + ' ' if day else ''}대구 북부도매시장 kg당 도매가 · 살피 다음 주 예측 기준")
     return "\n".join(lines)

@@ -628,6 +628,20 @@ def item_detail(item_name, days=28):
 # 지금 사면 이득인 재료
 # ---------------------------------------------------------------
 
+def _buy_reason(f):
+    """예상 변화(오늘 값 대비)의 이유 한 줄. 12/2: 가장 큰 요인을 그대로 쓰면 '+26% 예상 (1주 새 34% 내렸어요)'처럼
+    예측과 반대 방향 이유가 붙었음 → ① 오늘 값이 이번 주 평균과 크게 다르면 그것 ② 아니면 예측과 같은 방향의 가장 큰 요인.
+    '최근 값 흐름'(1주 새 ○%)은 시세 변동 추이의 '지난주보다'와 숫자가 달라 헷갈려서 뺌."""
+    exp, base, avg = f.get("expected_change_pct") or 0, f.get("base_kg_price"), f.get("base_week_avg")
+    if base and avg:
+        gap = round((base / avg - 1) * 100)   # 오늘 값이 이번 주 평균보다 몇 % 높은가
+        if abs(gap) >= 5 and gap * exp < 0:   # 오늘 싸서 오를 것 · 오늘 비싸서 내릴 것
+            return f"오늘 값이 이번 주 평균 {round(avg):,}원보다 {abs(gap)}% {'싸요' if gap < 0 else '비싸요'}"
+    same = [x for x in f.get("factors", []) if x["effect_pct"] * exp > 0
+            and not x["factor"].startswith(("품목 특성", "최근 값 흐름"))]
+    return max(same, key=lambda x: abs(x["effect_pct"]))["detail"] if same else None
+
+
 def buy_now_recommendations(rows=None, only=None):
     """지금 사기 / 지금 싸요 / 기다리기 로 나눔.
     - 다음 7일 오를 가능성 → 지금 사기
@@ -649,10 +663,12 @@ def buy_now_recommendations(rows=None, only=None):
         row = {"item": name, "kg_price": t["kg_price"], "week_change_pct": t["week_change_pct"],
                "next_week": f.get("direction"), "expected_change_pct": f.get("expected_change_pct"),
                "range_pct": f.get("range_pct"), "confidence": f.get("confidence"),
-               "main_reason": max(f.get("factors", []), key=lambda x: abs(x["effect_pct"]), default={}).get("detail"),
+               "main_reason": _buy_reason(f),
                "foodspring_url": foodspring_url(name)}
         exp = f.get("expected_change_pct") or 0
-        code = f.get("direction_code") or ("up" if exp >= 2 else "down" if exp <= -2 else "flat")   # 주 평균 모델은 4% 기준
+        # 12/2: 시세보드(app.js verdict)와 같은 기준 — 오늘 값 대비 ±2%. 주 평균 방향(direction_code)을 쓰면
+        #   시세보드는 '배추 +22% 오를 것'인데 챗봇은 '배추 내릴 것'처럼 서로 다른 말을 했음
+        code = "up" if exp >= 2 else "down" if exp <= -2 else "flat"
         if code == "up":
             buy.append(row)
         elif code == "down":

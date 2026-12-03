@@ -459,3 +459,45 @@ create table if not exists chat_logs (
 );
 create index if not exists chat_logs_time on chat_logs (created_at desc);
 alter table chat_logs enable row level security;
+
+-- =========================================================
+-- H. 전통시장 상인 · 최저가 홍보 (2026-12-03)
+--    근거: plan/bm/1203_bm_market_promo.md (상인 홍보료 월 3만 원, 참가격 최저가보다 싼 값만 '더 싸요')
+--    가입할 때 고른 종류: stores.kind = 'restaurant'(음식점 사장님) · 'market'(전통시장 상인), market = 시장 이름
+--    서버의 Secret key로만 읽고 씀 → 화면 공개 정책 없음 (메인의 홍보 목록도 서버가 골라서 줌)
+-- =========================================================
+alter table stores add column if not exists kind text not null default 'restaurant',
+                   add column if not exists market text;          -- 상인만: 시장 이름 (예: 칠성시장)
+do $$ begin
+  alter table stores add constraint stores_kind_check check (kind in ('restaurant', 'market'));
+exception when duplicate_object then null; end $$;
+
+-- 상인이 파는 상품: 참가격 품목 하나와 같은 물건 + 상인 판매가 · 양 (같은 단위로 바꿔 참가격 최저가와 비교)
+create table if not exists market_products (
+  id          bigint generated always as identity primary key,
+  store_id    uuid not null references stores(id) on delete cascade,
+  kca_item    text not null,                                -- 비교할 참가격 품목 이름 (예: 배추(1.5~2kg))
+  note        text,                                         -- 상인 메모 (예: 해남 절임배추)
+  price       int not null check (price > 0),               -- 상인 판매가 (원)
+  qty         numeric not null check (qty > 0),             -- 그 값에 주는 양
+  unit        text not null check (unit in ('g', 'kg', 'ml', 'L', '개')),
+  posted_at   timestamptz not null default now(),           -- 값을 올린 때 (3일 지나면 메인에서 내려감)
+  created_at  timestamptz not null default now()
+);
+create index if not exists market_products_store on market_products (store_id);
+alter table market_products enable row level security;
+
+-- 홍보 결제: 한 번 결제하면 30일 홍보 (끝나는 날이 오늘 이후인 줄이 있으면 홍보 중)
+create table if not exists market_promotions (
+  id           bigint generated always as identity primary key,
+  store_id     uuid not null references stores(id) on delete cascade,
+  order_id     text not null unique,                        -- 토스 주문 번호 (같은 주문을 두 번 못 씀)
+  amount       int not null,                                -- 결제 금액 (30,000원)
+  mode         text not null check (mode in ('toss', 'mock')),
+  method       text,
+  starts_on    date not null,
+  ends_on      date not null,
+  approved_at  timestamptz not null default now()
+);
+create index if not exists market_promotions_store on market_promotions (store_id, ends_on desc);
+alter table market_promotions enable row level security;

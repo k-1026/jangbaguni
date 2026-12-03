@@ -16,7 +16,7 @@
   body { margin: 0; min-height: 100vh; font-family: "Noto Sans KR", system-ui, sans-serif; color: #1E2A1C; background: #DDE3D6;
     display: flex; flex-direction: column; align-items: center; padding: 28px 16px 40px; word-break: keep-all; }
   .logo { width: 200px; max-width: 60%; height: auto; }
-  .card { width: 100%; max-width: 420px; margin-top: 20px; padding: 28px 24px; background: #fff; border-radius: 24px; box-shadow: 0 8px 24px rgba(20, 30, 22, .08); text-align: center; }
+  .card { width: 100%; margin-top: 20px; padding: 28px 24px; background: #fff; border-radius: 24px; box-shadow: 0 8px 24px rgba(20, 30, 22, .08); text-align: center; }
   .icon { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 0 0 1px rgba(20, 30, 22, .08), 0 4px 12px rgba(20, 30, 22, .12); }
   h1 { margin: 14px 0 4px; font-size: 26px; font-weight: 900; }
   .sub { margin: 0; color: #5B6657; font-size: 15px; }
@@ -30,14 +30,30 @@
   ol li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%; background: #E3F0D6; color: #3B7A0A;
     font-weight: 800; font-size: 14px; display: grid; place-items: center; }
   ol small { display: block; color: #8A9486; font-size: 13px; }
-  /* 안드로이드 · 아이폰 칸 */
-  .os { margin: 26px 0 0; padding: 22px 0 0; border-top: 1px solid #E3E8DD; text-align: left; }
-  .os h2 { margin: 0; font-size: 19px; font-weight: 900; display: flex; align-items: baseline; gap: 8px; }
-  .os h2 small { color: #8A9486; font-size: 13px; font-weight: 500; }
-  .os ol { margin-top: 14px; }
-  .os ol a { color: #3B7A0A; font-weight: 700; white-space: nowrap; }   /* 주소가 - 에서 꺾이지 않게 */
-  .os .get { margin-top: 16px; text-align: center; }
-  .os .done { margin: 8px 0 0; padding: 12px 14px; border-radius: 14px; background: #F4F6F1; color: #5B6657; font-size: 14px; line-height: 1.5; }
+  /* 갤럭시(왼쪽) · 아이폰(오른쪽) 두 칸 */
+  .card { max-width: 760px; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px; text-align: left; }
+  .os { padding: 20px 18px; border-radius: 18px; background: #F5F8F1; border: 1px solid #E3E8DD; display: flex; flex-direction: column; }
+  .os h2 { margin: 0; font-size: 19px; font-weight: 900; }
+  .os h2 small { display: block; margin-top: 2px; color: #8A9486; font-size: 13px; font-weight: 500; }
+  .os ol { margin-top: 12px; }
+  .os ol li + li { border-top-color: #E6EBE0; }
+  .os ol a { color: #3B7A0A; font-weight: 700; }   /* 좁은 칸에선 - · . 뒤에서만 꺾임 (wbr) */
+  .os .get { margin-top: 14px; padding: 14px 8px; font-size: 17px; text-align: center; }
+  .os .done { margin: auto 0 0; padding: 12px; border-radius: 12px; background: #fff; color: #5B6657; font-size: 14px; line-height: 1.5; }
+  /* 폰: 두 칸이 좁아서 여백 · 번호 동그라미를 줄임 */
+  @media (max-width: 560px) {
+    .card { padding: 24px 14px; }
+    .split { gap: 8px; }
+    .os { padding: 14px 10px; }
+    .os h2 { font-size: 17px; }
+    .os h2 small { font-size: 12px; }
+    .os ol li { padding: 8px 0 8px 26px; font-size: 14px; }
+    .os ol li::before { top: 9px; width: 20px; height: 20px; font-size: 12px; }
+    .os ol small { font-size: 12px; }
+    .os .get { font-size: 15px; padding: 12px 6px; }
+    .os .done { padding: 10px; font-size: 13px; }
+  }
 </style>
 </head>
 <body>
@@ -47,8 +63,9 @@
     <h1>살피 앱</h1>
     <p class="sub">원가율, 마진, 판매율, 시세 전부 살펴 주는 사장님 비서</p>
 
+    <div class="split">
     <section class="os" aria-labelledby="osAndroid">
-      <h2 id="osAndroid">안드로이드 <small>앱 설치 · 약 10MB</small></h2>
+      <h2 id="osAndroid">갤럭시 <small>안드로이드 앱 · 약&nbsp;10MB</small></h2>
       <a class="get" href="/salpi.apk" download="salpi.apk">앱 내려받기</a>
       <ol>
         <li>위 <b>앱 내려받기</b>를 눌러 파일을 받아요</li>
@@ -60,12 +77,13 @@
     <section class="os" aria-labelledby="osIphone">
       <h2 id="osIphone">아이폰 <small>사파리에서 홈 화면에 추가</small></h2>
       <ol>
-        <li><b>사파리</b>로 <a href="/">jangbaguni-ten.vercel.app</a>을 열어요</li>
+        <li><b>사파리</b>로 <a href="/">jangbaguni-<wbr>ten.<wbr>vercel.<wbr>app</a>을 열어요</li>
         <li>아래 <b>공유 버튼</b>(네모에 위 화살표)을 눌러요</li>
         <li><b>홈 화면에 추가</b>를 눌러요</li>
       </ol>
       <p class="done">홈 화면에 살피 아이콘이 생기고, 주소창 없이 앱처럼 열려요</p>
     </section>
+    </div>
   </main>
 </body>
 </html>

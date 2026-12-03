@@ -3053,7 +3053,19 @@ body.market-acc .store-only { display: none !important; }
 .deals-grid.one { grid-template-columns: 1fr; margin: 12px 0 4px; text-align: left; }
 .deal { position: relative; display: grid; gap: 4px; padding: 14px 16px; border-radius: 12px; background: var(--surface-variant); }
 .deal-top { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* 시장 · 점포 이름을 카드 맨 위에 크게 (시장은 초록) */
+.deal-shop { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin: 4px 0 0 !important; line-height: 1.25; }
+.deal-shop b { font-size: 19px; font-weight: 900; color: var(--primary); letter-spacing: -.3px; }
+.deal-shop span { font-size: 17px; font-weight: 800; color: var(--ink); }
+.deal-where { padding-bottom: 8px; border-bottom: 1px dashed var(--outline-variant); }
+/* 순위별 · 종류별 */
+.deals-view { display: inline-flex; margin-bottom: 12px; }
+.deals-cat { margin: 16px 0 8px; font-size: 16px; }
+.deals-cat:first-of-type { margin-top: 4px; }
+.deals-cat small { color: var(--muted); font-size: 13px; font-weight: 500; }
 .deal-top b { color: var(--ink); }
+.deal-rank { display: inline-grid; place-items: center; min-width: 34px; height: 22px; padding: 0 6px; border-radius: 6px; background: var(--outline-variant); color: var(--ink); font-size: 12.5px; font-weight: 900; }
+.deal-rank.top { background: var(--primary); color: #fff; }   /* 1~3위는 초록 */
 .deal-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #FFE08A; color: #5A4300; font-size: 11.5px; font-weight: 800; }
 .deal h3 { margin: 4px 0 0; font-size: 15px; line-height: 1.35; }
 .deal h3 small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 500; }

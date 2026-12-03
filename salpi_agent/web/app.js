@@ -3459,28 +3459,41 @@ const PROMO_BEN = [["첫 화면에 우리 점포가 보여요", "참가격 최�
   ["순서는 많이 싼 순", "돈을 더 내도 위로 올리지 않아요"], ["결제하면 한 달 내내", "30일 동안 고른 상품이 첫 화면에 계속 보여요"]];
 
 const marketMap = (d) => `https://map.kakao.com/?q=${encodeURIComponent(`대구 ${d.market}`)}`;
-function dealTile(d, mine = false) {
+function dealTile(d, mine = false, rank = 0) {   // rank: 첫 화면 순위 (참가격보다 많이 싼 순, 서버가 정렬)
   return `<article class="deal">
-      <div class="deal-top"><span class="deal-tag">홍보</span><b>${esc(d.market || "")}</b> ${esc(d.store || "")}</div>
+      <div class="deal-top">${rank ? `<span class="deal-rank${rank <= 3 ? " top" : ""}">${rank}위</span>` : ""}<span class="deal-tag">홍보</span></div>
+      <p class="deal-shop"><b>${esc(d.market || "")}</b><span>${esc(d.store || "")}</span></p>
+      ${d.market ? `<p class="deal-where"><span>${d.location ? `<b>${esc(d.location)}</b> · ` : ""}대구 ${esc(d.district || "")}</span>
+        <a href="${marketMap(d)}" target="_blank" rel="noopener">시장 지도</a></p>` : ""}
       <h3>${esc(d.kca_item)}${d.note ? `<small>${esc(d.note)}</small>` : ""}</h3>
       <p class="deal-price"><b>${won(d.price)}</b> / ${qtyText(d.qty, d.unit)}</p>
       <p class="deal-vs">참가격 최저 ${won(d.kca_same)}<small>${esc(d.kca_chain || "")} · 같은 양</small></p>
       <p class="deal-save">${d.save_pct}% 싸요<small>${won(d.save)} 덜 내요</small></p>
-      ${d.market ? `<p class="deal-where"><span>대구 ${esc(d.district || "")} ${esc(d.market)}${d.location ? ` · <b>${esc(d.location)}</b>` : ""}</span>
-        <a href="${marketMap(d)}" target="_blank" rel="noopener">시장 지도</a></p>` : ""}
       <p class="deal-date">${kstDay(d.posted_at)} ${mine ? "올린" : "상인이 올린"} 값</p></article>`;
 }
 
-// 첫 화면 '전통시장 최저가'
+// 첫 화면 '전통시장 최저가': [순위별] 많이 싼 순 한 줄로 · [종류별] 참가격 분류(채소 · 버섯 등)마다 묶음 (순위 번호는 전체 순위 그대로)
+let dealsAll = [], dealsBy = "rank";
+function drawDeals() {
+  const ranked = dealsAll.map((d, i) => ({ d, rank: i + 1 })), tiles = (xs) => `<div class="deals-grid">${xs.map((x) => dealTile(x.d, false, x.rank)).join("")}</div>`;
+  const groups = {};
+  for (const x of ranked) (groups[x.d.category || "기타"] ||= []).push(x);
+  $("#dealsCard").innerHTML = `<div class="deals-view mc-seg" role="group" aria-label="보는 방법">${[["rank", "순위별"], ["kind", "종류별"]].map(([k, n]) =>
+      `<button type="button" data-deals="${k}" aria-pressed="${dealsBy === k}">${n}</button>`).join("")}</div>
+    ${dealsBy === "kind"
+      ? Object.entries(groups).map(([c, xs]) => `<h3 class="deals-cat">${esc(c)} <small>${xs.length}개</small></h3>${tiles(xs)}`).join("")
+      : tiles(ranked)}
+    <p class="deals-note">상인이 직접 올린 값이에요. 시장에서 값이 다를 수 있어요.</p>`;
+}
+$("#dealsCard")?.addEventListener("click", (e) => { const b = e.target.closest("[data-deals]"); if (b) { dealsBy = b.dataset.deals; drawDeals(); } });
 async function loadDeals() {
   const box = $("#dealsCard");
   if (!box) return;
   try {
     const { deals } = await getJSON("/api/market/deals");
-    box.innerHTML = deals.length
-      ? `<div class="deals-grid">${deals.slice(0, 12).map((d) => dealTile(d)).join("")}</div>
-         <p class="deals-note">상인이 직접 올린 값이에요. 시장에서 값이 다를 수 있어요.</p>`
-      : `<div class="deals-empty"><b>아직 홍보 중인 시장 점포가 없어요</b>
+    dealsAll = deals.slice(0, 30);
+    if (deals.length) return drawDeals();
+    box.innerHTML = `<div class="deals-empty"><b>아직 홍보 중인 시장 점포가 없어요</b>
            <span>참가격 최저가보다 싸게 파는 전통시장 상인이라면, 살피 첫 화면에 홍보해 보세요.</span>
            <a class="order-all" href="${MARKET_ACC ? "/?page=store" : SIGNED_IN ? "/?page=store" : "/?page=signup&kind=market"}">${MARKET_ACC ? "나의 점포에서 홍보하기" : "상인으로 가입하고 홍보하기"}</a></div>`;
   } catch (e) { box.innerHTML = `<p class="muted">전통시장 최저가를 불러오지 못했어요</p>`; }
@@ -5203,7 +5216,7 @@ function myHome(me, offline) {
   costMe = me;
   return `
     <section class="my-card profile${prof ? " editing" : ""}" id="myProfile">${profileCard(me, how)}</section>
-    <section class="my-card my-plan" id="myPlan">${planCard()}</section>
+    ${me.kind === "market" ? "" : `<section class="my-card my-plan" id="myPlan">${planCard()}</section>`}   <!-- 살피 플러스(영수증 · 판매율 분석)는 음식점용 -->
     ${offline ? `<p class="muted small my-offline">서버에 연결하지 못해 기억해 둔 정보만 보여 드려요.</p>` : ""}
     <section class="my-card mc" id="myCost">${costCard()}</section>
     <section class="my-card my-settings">
@@ -5465,6 +5478,7 @@ function costCard() {
   const place = ["대구", me.district, me.market, me.place].filter(Boolean).join(" ");   // market: 전통시장 상인만
   const biz = c.biz || me.business_type;   // 고친 업종은 이 기기에 기억 (가입할 때 업종이 기본)
   const none = (t) => `<span class="none">${t}</span>`;
+  const mk = me.kind === "market";   // 전통시장 상인: 업종 · 좌석 · 비용(고정 · 판매 · 배달)은 음식점용이라 빼고 가게 정보만
 
   const info = `<dl class="mc-info">
       <dt>가게 이름</dt><dd>${ed && storeDraft
@@ -5479,10 +5493,10 @@ function costCard() {
         ? `<input class="mc-name mc-where" type="text" data-sf="location" maxlength="40" value="${esc(storeDraft.location)}" placeholder="예: 2동 15호" aria-label="시장 안 점포 위치">`
         : me.location ? esc(me.location) : none("수정에서 넣어 주세요")}</dd>` : ""}
       ${ed && storeErr ? `<dd class="mc-err" role="alert">${esc(storeErr)}</dd>` : ""}
-      <dt>업종</dt><dd>${ed
+      ${mk ? "" : `<dt>업종</dt><dd>${ed
         ? `<div class="mc-pick">${BIZ.map((b) => `<button type="button" data-biz="${b}" aria-pressed="${b === biz}">${b}</button>`).join("")}</div>`
         : biz ? esc(biz) : none("수정에서 골라 주세요")}</dd>
-      <dt>좌석</dt><dd>${ed ? numIn("seats", c.seats, "좌석 수", "0", "석") : c.seats ? `${c.seats}석` : none("수정에서 넣어 주세요")}</dd>
+      <dt>좌석</dt><dd>${ed ? numIn("seats", c.seats, "좌석 수", "0", "석") : c.seats ? `${c.seats}석` : none("수정에서 넣어 주세요")}</dd>`}
       <dt>쉬는 요일</dt><dd>${ed
         ? `<div class="mc-days">${WEEK.map((d) => `<button type="button" data-day="${d}" aria-pressed="${c.closed.includes(d)}">${d}</button>`).join("")}</div>`
         : c.closed.length ? WEEK.filter((d) => c.closed.includes(d)).map((d) => `${d}요일`).join(", ") : "없어요"}</dd>
@@ -5533,13 +5547,13 @@ function costCard() {
     <div class="mc-head"><h4>내 정보</h4>
       ${ed ? "" : `<button class="mc-edit" type="button" data-cedit>${PEN}<span>수정</span></button>`}</div>
     ${info}
-    ${costBanner(k)}
+    ${mk ? (ed ? `<button class="mc-done wide" type="button" data-cdone>완료</button>` : "") : `${costBanner(k)}
     ${mcSection("fixed", "고정 비용", k.fixed, fixedRows)}
     ${mcSection("sale", "판매 비용", k.sale, saleRows)}
     ${mcSection("delivery", "배달", c.delivery ? k.deliv : null, delivRows, delivSwitch)}
     <button class="mc-add" type="button" data-cadd aria-expanded="${costAdding}">${PLUS}<span>비용 추가하기</span></button>
     ${costAdding ? addBox : ""}
-    ${ed ? `<button class="mc-done wide" type="button" data-cdone>완료</button>` : ""}`;
+    ${ed ? `<button class="mc-done wide" type="button" data-cdone>완료</button>` : ""}`}`;
 }
 
 function drawCost(focusSel) {
@@ -5567,7 +5581,7 @@ function costClick(e) {
   const c = costs(), d = t.dataset;
   let focus;
   if ("cedit" in d) {
-    costEdit = true; costFold.clear(); focus = '[data-k="seats"]';
+    costEdit = true; costFold.clear(); focus = costMe?.kind === "market" ? '[data-sf="location"]' : '[data-k="seats"]';
     storeDraft = { store: costMe?.store_name || "", district: costMe?.district || "", location: costMe?.location || "" }; storeErr = "";
   }
   else if ("cdone" in d) {

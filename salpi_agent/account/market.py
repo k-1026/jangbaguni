@@ -141,6 +141,31 @@ def refresh_product(token, pid, price, items):
     return products(token, items)
 
 
+FEATURE_MAX = 3
+
+
+def set_featured(token, ids, items):
+    """홍보하기에서 고른 상품(최대 3개)만 메인에 보이게. 내 점포 상품 · 참가격보다 싼 것만 고를 수 있음."""
+    _, store_id = _merchant(token)
+    try:
+        ids = sorted({int(i) for i in ids or []})
+    except (TypeError, ValueError):
+        raise auth.AuthError("고른 상품을 다시 확인해 주세요.") from None
+    if len(ids) > FEATURE_MAX:
+        raise auth.AuthError(f"홍보할 상품은 {FEATURE_MAX}개까지 고를 수 있어요.")
+    kca = {x["name"]: x for x in items}
+    mine = {p["id"]: p for p in db.select("market_products", store_id=f"eq.{store_id}")}
+    for i in ids:
+        if i not in mine:
+            raise auth.AuthError("상품을 찾지 못했어요.", 404)
+        if not compare(mine[i], kca.get(mine[i]["kca_item"]))["cheaper"]:
+            raise auth.AuthError("참가격 최저가보다 싼 상품만 홍보할 수 있어요.")
+    db.update("market_products", {"featured": False}, store_id=f"eq.{store_id}")
+    if ids:
+        db.update("market_products", {"featured": True}, store_id=f"eq.{store_id}", id=f"in.({','.join(map(str, ids))})")
+    return products(token, items)
+
+
 def delete_product(token, pid, items):
     _, store_id = _merchant(token)
     db.delete("market_products", id=f"eq.{int(pid)}", store_id=f"eq.{store_id}")   # 내 점포 상품만 지워짐
@@ -191,22 +216,23 @@ def confirm(token, payment_key, order_id, amount):
 
 
 def deals(items):
-    """메인 '전통시장 최저가': 홍보 중인 점포의 3일 안에 올린 상품 중 참가격 최저가보다 싼 것만, 싼 비율 순."""
+    """메인 '전통시장 최저가': 홍보 중인 점포가 고른 상품(점포마다 최대 3개) 중 3일 안에 올린 · 참가격 최저가보다 싼 것만, 싼 비율 순."""
     today = subscription._today().isoformat()
     ids = sorted({r["store_id"] for r in db.select("market_promotions", ends_on=f"gte.{today}", select="store_id")})
     if not ids:
         return {"deals": [], "fresh_days": FRESH_DAYS}
     inn = f"in.({','.join(ids)})"
-    stores = {s["id"]: s for s in db.select("stores", id=inn, select="id,name,district,market")}
+    stores = {s["id"]: s for s in db.select("stores", id=inn, select="id,name,district,market,location")}
     since = (datetime.now(subscription.KST) - timedelta(days=FRESH_DAYS)).isoformat()
     kca = {x["name"]: x for x in items}
     out = []
-    for p in db.select("market_products", store_id=inn, posted_at=f"gt.{since}"):
+    for p in db.select("market_products", store_id=inn, posted_at=f"gt.{since}", featured="eq.true"):   # 상인이 고른 상품만
         c = compare(p, kca.get(p["kca_item"]))
         s = stores.get(p["store_id"])
         if c["cheaper"] and s:
             out.append({k: c[k] for k in ("id", "kca_item", "note", "price", "qty", "unit", "posted_at", "kca_low", "kca_chain",
-                                          "kca_same", "save", "save_pct")} | {"store": s["name"], "market": s["market"], "district": s["district"]})
+                                          "kca_same", "save", "save_pct")} | {"store": s["name"], "market": s["market"], "district": s["district"],
+                                                                     "location": s.get("location")})
     out.sort(key=lambda x: -x["save_pct"])
     return {"deals": out, "fresh_days": FRESH_DAYS}
 

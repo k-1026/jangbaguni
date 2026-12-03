@@ -80,7 +80,7 @@ def _by_phone(digits):
 
 
 def _store_of(user_id):
-    rows = db.select("stores", owner_id=f"eq.{user_id}", select="id,name,district,business_type", order="created_at", limit="1")
+    rows = db.select("stores", owner_id=f"eq.{user_id}", select="id,name,district,business_type,kind", order="created_at", limit="1")
     return rows[0] if rows else None
 
 
@@ -125,6 +125,7 @@ def _profile(user, store=False):
             "district": store["district"] if store else None, "business_type": store["business_type"] if store else None,
             "place": meta.get("place"), "costs": meta.get("store_costs"),
             "kind": meta.get("store_kind") or "restaurant", "market": meta.get("market"),   # 전통시장 상인이면 market · 시장 이름
+            "location": meta.get("store_location"),   # 상인: 시장 안 점포 위치 (마이페이지에서 넣음)
             "avatar": photo or base_avatar, "base_avatar": base_avatar,   # base_avatar = 내가 올린 사진이 없을 때 보이는 사진 (카카오 사진)
             "custom_photo": bool(photo)}
 
@@ -293,7 +294,7 @@ def setup_store(token, d):
 
 
 def update_store(token, d):
-    """마이페이지 '수정': 가게 이름 · 구를 바꿈. 가게 표와 계정 정보 안 복사본을 같이 고침."""
+    """마이페이지 '수정': 가게 이름 · 구(상인은 점포 위치도)를 바꿈. 가게 표와 계정 정보 안 복사본을 같이 고침."""
     user = user_of(token)
     store = (d.get("store") or "").strip()
     gu = (d.get("district") or "").strip()
@@ -306,8 +307,14 @@ def update_store(token, d):
     row = _store_of(user["id"])
     if not row:
         raise AuthError("가게 정보가 아직 없어요. 가게 정보를 먼저 넣어 주세요.", 404)
-    db.update("stores", {"name": store, "district": gu}, id=f"eq.{row['id']}")
-    meta = {**(user.get("user_metadata") or {}), **_store_meta(row["id"], store, gu)}
+    change, extra = {"name": store, "district": gu}, {}
+    if row.get("kind") == "market" and d.get("location") is not None:   # 음식점 · 위치를 안 보낸 요청은 그대로 (H-2 를 안 돌린 DB 에서도 그대로)
+        where = (d.get("location") or "").strip()
+        if len(where) > 40:
+            raise AuthError("점포 위치는 40자까지 쓸 수 있어요.")
+        change["location"] = extra["store_location"] = where or None
+    db.update("stores", change, id=f"eq.{row['id']}")
+    meta = {**(user.get("user_metadata") or {}), **_store_meta(row["id"], store, gu), **extra}
     r = _call("PUT", f"admin/users/{user['id']}", admin=True, json={"user_metadata": meta})
     if not r.ok:
         raise ApiError(f"가게 정보를 저장하지 못했어요 ({r.status_code})")

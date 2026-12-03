@@ -501,3 +501,9 @@ create table if not exists market_promotions (
 );
 create index if not exists market_promotions_store on market_promotions (store_id, ends_on desc);
 alter table market_promotions enable row level security;
+
+-- H-2. 홍보할 상품 고르기 · 점포 위치 (2026-12-03 오후)
+--    홍보하기에서 상인이 고른 상품(최대 3개)만 메인 '전통시장 최저가'에 보임
+--    점포 위치: 시장 안 자리 (예: 2동 15호) → 메인 홍보 카드에 시장과 함께 보임
+alter table market_products add column if not exists featured boolean not null default false;
+alter table stores add column if not exists location text;   -- 상인만: 시장 안 점포 위치

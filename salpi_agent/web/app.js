@@ -465,7 +465,7 @@ if (SIGNUP_VIEW) {
         const r = await authCall("/api/auth/store", { token: pending.access_token, body: { name, store, district: gu, kind, market,
           alarm: $("#suAlarm").checked, terms_ok: true } });
         if (!saveLogin(sessionToLogin({ ...pending, user: r.user }), true)) return fail("이 브라우저에서는 로그인 상태를 기억할 수 없어요.");
-        try { sessionStorage.removeItem(OAUTH_KEY); } catch (err) {}
+        try { sessionStorage.removeItem(OAUTH_KEY); if (kind === "market") sessionStorage.setItem("salpi_stall_where", "1"); } catch (err) {}
         location.replace(LOGIN_NEXT);
       } catch (err) { fail(err.message); }
       return;
@@ -484,6 +484,7 @@ if (SIGNUP_VIEW) {
       const s = await authCall("/api/auth/signup", { body: { name, phone: phoneDigits(), login_id: id, password: pw, store, district: gu, kind, market,
         alarm: $("#suAlarm").checked, terms_ok: true } });
       if (!saveLogin(sessionToLogin(s), true)) return fail("이 브라우저에서는 로그인 상태를 기억할 수 없어요.");
+      try { if (kind === "market") sessionStorage.setItem("salpi_stall_where", "1"); } catch (err) {}   // 다음 화면에서 점포 위치 안내
       location.replace(LOGIN_NEXT);
     } catch (err) {
       fail(err.message);
@@ -3457,6 +3458,7 @@ const qtyText = (q, u) => `${+(+q).toFixed(2)}${u}`;
 const PROMO_BEN = [["첫 화면에 우리 점포가 보여요", "참가격 최저가보다 싼 상품만 '홍보'로"], ["같은 양으로 비교해 보여 줘요", "대형마트 최저가보다 얼마 싼지 한눈에"],
   ["순서는 싼 비율 순", "돈을 더 내도 위로 올리지 않아요"], ["올린 값은 3일 동안", "지나면 다시 올려 오늘 값을 지켜요"]];
 
+const marketMap = (d) => `https://map.kakao.com/?q=${encodeURIComponent(`대구 ${d.market}`)}`;
 function dealTile(d, mine = false) {
   return `<article class="deal">
       <div class="deal-top"><span class="deal-tag">홍보</span><b>${esc(d.market || "")}</b> ${esc(d.store || "")}</div>
@@ -3464,6 +3466,8 @@ function dealTile(d, mine = false) {
       <p class="deal-price"><b>${won(d.price)}</b> / ${qtyText(d.qty, d.unit)}</p>
       <p class="deal-vs">참가격 최저 ${won(d.kca_same)}<small>${esc(d.kca_chain || "")} · 같은 양</small></p>
       <p class="deal-save">${d.save_pct}% 싸요<small>${won(d.save)} 덜 내요</small></p>
+      ${d.market ? `<p class="deal-where"><span>대구 ${esc(d.district || "")} ${esc(d.market)}${d.location ? ` · <b>${esc(d.location)}</b>` : ""}</span>
+        <a href="${marketMap(d)}" target="_blank" rel="noopener">시장 지도</a></p>` : ""}
       <p class="deal-date">${kstDay(d.posted_at)} ${mine ? "올린" : "상인이 올린"} 값</p></article>`;
 }
 
@@ -3484,7 +3488,7 @@ async function loadDeals() {
 if (!ITEM && !PAGE) loadDeals();
 
 // 나의 점포
-let stall = null, kcaNames = [];
+let stall = null, kcaNames = [], stallEdit = null;   // stallEdit: 값을 고치는 중인 상품 번호
 const stallMsg = () => authMsg($("#stallMsg"));
 async function loadStall() {
   try {
@@ -3493,61 +3497,152 @@ async function loadStall() {
   } catch (e) { $("#stallList").innerHTML = `<p class="muted">${esc(e.message)}</p>`; $("#stallPromo").innerHTML = ""; }
 }
 function renderStall() {
-  const { products, promo } = stall, cheap = products.filter((p) => p.cheaper && p.fresh);
+  const { products, promo } = stall, picked = products.filter((p) => p.featured && p.cheaper), shown = picked.filter((p) => p.fresh);
   $("#stallCount").textContent = products.length ? `${products.length}개` : "";
   $("#stallPromo").classList.toggle("on", promo.on);
   $("#stallPromo").innerHTML = promo.on
     ? `<div><span class="deal-tag">홍보 중</span><h2>${mmdd(promo.until)}까지 첫 화면에 홍보하고 있어요</h2>
-         <p class="muted">지금 첫 화면에 보이는 상품 ${cheap.length}개 · 참가격 최저가보다 싸고 3일 안에 올린 값만 보여요</p></div>
-       <button class="pay-btn" type="button" data-promo>30일 더 홍보하기</button>`
+         <p class="muted">고른 홍보 상품 ${picked.length}개 중 지금 첫 화면에 ${shown.length}개 · 3일 안에 올린 값만 보여요</p></div>
+       <button class="pay-btn" type="button" data-promo>홍보 상품 바꾸기 · 연장</button>`
     : `<div><h2>최저가 상품 홍보하기</h2>
-         <p class="muted">참가격 최저가보다 싼 상품을 살피 첫 화면 '전통시장 최저가'에 올려요 · 월 30,000원</p></div>
+         <p class="muted">참가격 최저가보다 싼 상품 중 최대 3개를 골라 살피 첫 화면 '전통시장 최저가'에 올려요 · 월 30,000원</p></div>
        <button class="pay-btn" type="button" data-promo>홍보하기</button>`;
-  $("#stallList").innerHTML = products.length ? products.map((p) => `<div class="sp-item${p.cheaper ? " cheap" : ""}" data-id="${p.id}">
-      <div class="sp-main"><b>${esc(p.kca_item)}</b>${p.note ? ` <small>${esc(p.note)}</small>` : ""}
-        <p class="sp-price">${won(p.price)} / ${qtyText(p.qty, p.unit)}</p>
+  $("#stallList").innerHTML = products.length ? products.map((p) => { const ed = stallEdit === p.id; return `<div class="sp-item${p.cheaper ? " cheap" : ""}" data-id="${p.id}">
+      <div class="sp-main"><b>${esc(p.kca_item)}</b>${p.featured && p.cheaper ? ` <span class="deal-tag">홍보 상품</span>` : ""}${p.note ? ` <small>${esc(p.note)}</small>` : ""}
+        <p class="sp-price">${ed ? `<input class="sp-price-in" inputmode="numeric" value="${p.price}" aria-label="${esc(p.kca_item)} 판매가">원` : won(p.price)} / ${qtyText(p.qty, p.unit)}</p>
         <p class="sp-vs ${p.cheaper ? "ok" : ""}">${p.kca_same == null ? "참가격과 비교할 수 없어요"
           : p.cheaper ? `참가격 최저 ${won(p.kca_same)}보다 <b>${p.save_pct}% 싸요</b>` : `참가격 최저 ${won(p.kca_same)}보다 싸지 않아 홍보에 안 보여요`}</p>
-        <p class="sp-date ${p.fresh ? "" : "old"}">${kstDay(p.posted_at)} 올린 값${p.fresh ? "" : " · 3일이 지나 첫 화면에서 내려갔어요"}</p>
-        <form class="sp-re" hidden><input class="login-input" inputmode="numeric" value="${p.price}" aria-label="오늘 판매가"><button class="signup-side dark">올리기</button></form></div>
-      <div class="sp-btns"><button type="button" class="signup-side" data-re>다시 올리기</button><button type="button" class="sp-del" data-del>삭제</button></div></div>`).join("")
+        <p class="sp-date ${p.fresh ? "" : "old"}">${ed ? "저장하면 오늘 올린 값으로 다시 3일 보여요" : `${kstDay(p.posted_at)} 올린 값${p.fresh ? "" : " · 3일이 지나 첫 화면에서 내려갔어요"}`}</p></div>
+      <div class="sp-btns">${ed ? `<button type="button" class="signup-side dark" data-save>저장</button><button type="button" class="sp-del" data-cancel>취소</button>`
+        : `<button type="button" class="signup-side" data-edit>수정</button><button type="button" class="sp-del" data-del>삭제</button>`}</div></div>`; }).join("")
     : `<p class="muted">아직 올린 상품이 없어요. 왼쪽에서 첫 상품을 올려 주세요.</p>`;
 }
+const PROMO_MAX = 3;   // 서버 account/market.py FEATURE_MAX 와 같게
+let promoPick = new Set();   // 홍보하기 창에서 고르는 중인 상품 번호
 function promoIntro() {
   if (!stall) return;
-  const cheap = stall.products.filter((p) => p.cheaper && p.fresh);
+  promoPick = new Set(stall.products.filter((p) => p.featured && p.cheaper).map((p) => p.id));
+  drawPromo();
+}
+function drawPromo(err = "") {
+  const cheap = stall.products.filter((p) => p.cheaper).sort((a, b) => b.save_pct - a.save_pct), on = stall.promo.on, n = promoPick.size;
+  const me = readLogin(), pf = me?.profile || {}, mine = (x) => ({ ...x, store: me?.store, market: pf.market, district: pf.district, location: pf.location });
+  const top = $("#payModal .pay-box")?.scrollTop || 0;
   payShow(`<div class="pay-card pay-intro promo-intro">
       <button class="pay-back pay-top" type="button" data-pay="back">‹ 뒤로</button>
       <h3>최저가 상품 홍보하기</h3>
-      <p class="pay-price">월 <b>30,000</b>원</p>
-      <ul class="pay-ben">${PROMO_BEN.map(([t, d]) => `<li><i aria-hidden="true">✓</i><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul>
-      <p class="promo-count">${cheap.length ? `지금 홍보될 상품 <b>${cheap.length}개</b>` : "아직 참가격보다 싼 상품이 없어요. 상품을 먼저 올려 주세요."}</p>
-      ${cheap.length ? `<div class="deals-grid one">${dealTile({ ...cheap.sort((a, b) => b.save_pct - a.save_pct)[0], store: readLogin()?.store, market: readLogin()?.profile?.market }, true)}</div>` : ""}
-      <button class="pay-btn pay-go" type="button" data-pay="buy" ${cheap.length ? "" : "disabled"}>30,000원 결제하기</button>
-      <p class="pay-refund">결제 후 환불은 안 돼요 · 30일 동안 홍보돼요</p></div>`);
+      ${on ? `<p class="promo-on"><span class="deal-tag">홍보 중</span> ${mmdd(stall.promo.until)}까지</p>`
+        : `<p class="pay-price">월 <b>30,000</b>원</p>
+      <ul class="pay-ben">${PROMO_BEN.map(([t, d]) => `<li><i aria-hidden="true">✓</i><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul>`}
+      <h4 class="promo-pick-h">홍보할 상품 고르기 <small>${n} / ${PROMO_MAX}개</small></h4>
+      ${cheap.length ? `<div class="promo-pick">${cheap.map((x) => { const c = promoPick.has(x.id), off = !c && n >= PROMO_MAX; return `<label class="${c ? "on" : ""}${off ? " off" : ""}">
+          <input type="checkbox" data-pick="${x.id}"${c ? " checked" : ""}${off ? " disabled" : ""}>
+          <span><b>${esc(x.kca_item)}</b><small>${won(x.price)} / ${qtyText(x.qty, x.unit)} · <em>${x.save_pct}% 싸요</em>${x.fresh ? "" : " · 3일이 지나 [수정]에서 다시 저장해야 보여요"}</small></span></label>`; }).join("")}</div>
+        <p class="promo-tip">참가격 최저가보다 싼 상품만 고를 수 있어요${stall.products.length > cheap.length ? ` (싸지 않은 상품 ${stall.products.length - cheap.length}개는 빠짐)` : ""}</p>`
+        : `<p class="promo-count">아직 참가격보다 싼 상품이 없어요. 상품을 먼저 올려 주세요.</p>`}
+      ${n ? `<p class="promo-count">첫 화면에 이렇게 보여요</p>
+      <div class="deals-grid one">${cheap.filter((x) => promoPick.has(x.id)).map((x) => dealTile(mine(x), true)).join("")}</div>` : ""}
+      ${err ? `<p class="login-msg promo-err" role="alert">${esc(err)}</p>` : ""}
+      ${on ? `<button class="pay-btn pay-go" type="button" data-pay="save">고른 상품으로 저장</button>
+      <button class="pay-btn promo-more" type="button" data-pay="buy"${n ? "" : " disabled"}>30일 더 홍보하기 (30,000원)</button>`
+        : `<button class="pay-btn pay-go" type="button" data-pay="buy"${n ? "" : " disabled"}>${n ? "30,000원 결제하기" : "홍보할 상품을 골라 주세요"}</button>
+      <p class="pay-refund">결제 후 환불은 안 돼요 · 30일 동안 홍보돼요 · 고른 상품은 나중에 바꿀 수 있어요</p>`}</div>`);
+  $("#payModal .pay-box").scrollTop = top;   // 고를 때마다 다시 그려도 보던 자리 그대로
   $('#payBody [data-pay="back"]').onclick = payClose;
-  $('#payBody [data-pay="buy"]').onclick = () => openPay("promo");
+  $("#payBody .promo-pick")?.addEventListener("change", (e) => {
+    const id = +e.target.dataset.pick;
+    if (e.target.checked && promoPick.size < PROMO_MAX) promoPick.add(id); else promoPick.delete(id);
+    drawPromo();
+  });
+  const save = async (btn) => {
+    btn.disabled = true;
+    try {
+      stall = await authCall("/api/market/featured", { method: "PUT", token: readLogin()?.access_token, body: { ids: [...promoPick] } });
+      renderStall();
+      return true;
+    } catch (e) { drawPromo(e.message); return false; }
+  };
+  $('#payBody [data-pay="save"]')?.addEventListener("click", async (e) => { if (await save(e.currentTarget)) payClose(); });
+  $('#payBody [data-pay="buy"]').onclick = async (e) => { if (await save(e.currentTarget)) openPay("promo"); };
+}
+// 나의 점포 머리: 대구 구 · 시장 · 점포 위치 (위치가 없으면 넣으러 가는 버튼)
+function drawStallWhere() {
+  const p = readLogin()?.profile || {};
+  $("#stallWhere").innerHTML = `대구 ${esc(p.district || "")} ${esc(p.market || "")}${p.location ? ` · ${esc(p.location)}`
+    : ` · <button type="button" class="stall-where-btn" data-where>점포 위치 넣기</button>`} · 참가격 최저가보다 싸게 파는 상품을 첫 화면에 홍보해요`;
+}
+// 마이페이지 가게 정보 '수정'을 열고 점포 위치 칸으로
+async function openStallWhere() {
+  await openMypage();
+  if (!$('#myCost [data-sf="location"]')) $("#myCost [data-cedit]")?.click();
+  const f = $('#myCost [data-sf="location"]');
+  f?.scrollIntoView({ block: "center" });
+  f?.focus();
+}
+// 상인 가입 직후: 점포 위치를 넣으라는 살피 안내 → 마이페이지로
+function askStallWhere() {
+  const pop = document.createElement("div");
+  pop.className = "praise-pop";
+  pop.innerHTML = `<div class="praise-box date-ask" role="dialog" aria-modal="true" aria-labelledby="whereTitle">
+    <img src="/static/img/salpi_pointer.png" alt="">
+    <p class="praise-msg" id="whereTitle">점포 위치를 등록해 주세요</p>
+    <p class="praise-best">시장 안 우리 점포 자리(예: 2동 15호)를 넣어 두면 첫 화면 홍보에 시장 위치와 함께 보여요</p>
+    <div class="date-ask-btns"><button class="btn" type="button" data-a="0">나중에</button><button class="btn primary" type="button" data-a="1">등록하러 가기</button></div></div>`;
+  document.body.append(pop);
+  pop.querySelector("[data-a='1']").focus();
+  const close = (go) => { document.removeEventListener("keydown", key); pop.remove(); if (go) openStallWhere(); };
+  const key = (e) => { if (e.key === "Escape") close(false); };
+  document.addEventListener("keydown", key);
+  pop.onclick = (e) => { const b = e.target.closest("[data-a]"); if (b) close(b.dataset.a === "1"); else if (e.target === pop) close(false); };
 }
 if (MARKET_VIEW) {
   const me = readLogin();
   $("#stallName").innerHTML = `<b>${esc(me.store || "")}</b> 나의 점포`;
-  $("#stallWhere").textContent = `대구 ${me.profile?.district || ""} ${me.profile?.market || ""} · 참가격 최저가보다 싸게 파는 상품을 첫 화면에 홍보해요`;
+  drawStallWhere();
+  $("#stallWhere").onclick = (e) => { if (e.target.closest("[data-where]")) openStallWhere(); };
   loadStall();
-  let stallKca = {};
+  // 참가격 품목 고르기: 분류 → 그 분류의 품목 (품목이 많아 한 목록에서 찾기 어려움)
+  let stallKca = {}, kcaCats = {}, spCat = null;
+  const drawPick = () => {
+    const box = $("#spPick"), v = $("#spItem").value;
+    if (v) {
+      box.innerHTML = `<div class="sp-chosen"><span><small>${esc(stallKca[v].category)}</small><b>${esc(v)}</b></span>
+        <button type="button" class="signup-side" data-pk="again">다른 품목</button></div>`;
+    } else if (spCat) {
+      box.innerHTML = `<div class="sp-crumb"><button type="button" data-pk="back">‹ 분류</button><b>${esc(spCat)}</b><small>${kcaCats[spCat].length}개</small></div>
+        <div class="sp-items">${kcaCats[spCat].map((x) => `<button type="button" data-pk-item="${esc(x.name)}"><b>${esc(x.name)}</b><small>최저 ${won(x.low)}</small></button>`).join("")}</div>`;
+    } else {
+      box.innerHTML = `<div class="sp-cats">${Object.entries(kcaCats).map(([c, xs]) =>
+        `<button type="button" data-pk-cat="${esc(c)}"><b>${esc(c)}</b><small>${xs.length}개 ›</small></button>`).join("")}</div>`;
+    }
+  };
   getJSON("/api/mart").then((m) => {
     kcaNames = m.items.map((x) => x.name);
-    $("#spItems").innerHTML = m.items.map((x) => `<option value="${esc(x.name)}">${esc(x.category)} · 최저 ${won(x.low)}</option>`).join("");
     stallKca = Object.fromEntries(m.items.map((x) => [x.name, x]));
-  }).catch(() => {});
+    for (const x of m.items) (kcaCats[x.category || "기타"] ||= []).push(x);
+    drawPick();
+  }).catch(() => { $("#spPick").innerHTML = `<p class="muted">참가격 품목을 불러오지 못했어요. 새로고침해 주세요.</p>`; });
   // 품목을 고르면 참가격 최저가와 맞는 단위를 미리 골라 둠 (무게 품목 kg · 개수 품목 개 · 양 품목 L)
-  $("#spItem").oninput = () => {
-    const x = stallKca[$("#spItem").value];
+  const pickItem = (name) => {
+    const x = stallKca[name];
+    $("#spItem").value = x ? name : "";
     $("#spKca").hidden = !x;
+    drawPick();
     if (!x) return;
     $("#spKca").innerHTML = `참가격 최저 <b>${won(x.low)}</b> (${esc(x.low_chain)})`;
     const u = (x.name.match(/\(([^()]*)\)\s*$/)?.[1].split(",").pop() || "").trim();
     $("#spUnit").value = /kg|\dg$/.test(u) ? "kg" : /ml|L$/.test(u) ? "L" : "개";
+    $("#spPrice").focus();
   };
+  $("#spPick").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.pkCat) { spCat = b.dataset.pkCat; drawPick(); $("#spPick button")?.focus(); }
+    else if (b.dataset.pkItem) { pickItem(b.dataset.pkItem); stallMsg()(""); }
+    else if (b.dataset.pk === "back") { spCat = null; drawPick(); }
+    else if (b.dataset.pk === "again") pickItem("");   // 고르던 분류로 돌아감
+  };
+  $("#stallForm").oninput = () => stallMsg()("");   // 고치기 시작하면 지난 안내는 지움
   $("#stallForm").onsubmit = async (e) => {
     e.preventDefault();
     const msg = stallMsg(), body = { kca_item: $("#spItem").value.trim(), price: +$("#spPrice").value.replace(/\D/g, ""),
@@ -3561,24 +3656,35 @@ if (MARKET_VIEW) {
       stall = await authCall("/api/market/products", { token: readLogin()?.access_token, body });
       renderStall();
       msg("");
-      $("#stallForm").reset(); $("#spKca").hidden = true;
+      $("#stallForm").reset(); spCat = null; pickItem("");
     } catch (err) { msg(err.message); } finally { if (btn) btn.disabled = false; }
   };
   $("#stallPromo").onclick = (e) => { if (e.target.closest("[data-promo]")) promoIntro(); };
+  // 내 상품 값 고치기: [수정] → 값이 그 자리에서 입력칸 → [저장] (오늘 올린 값이 됨)
+  const savePrice = async (row) => {
+    const inp = row.querySelector(".sp-price-in"), btn = row.querySelector("[data-save]"), price = +inp.value.replace(/\D/g, "");
+    if (!price) { alert("판매가를 넣어 주세요."); return inp.focus(); }
+    btn.disabled = true; btn.textContent = "저장하는 중";
+    try {
+      stall = await authCall(`/api/market/products/${row.dataset.id}`, { method: "PATCH", token: readLogin()?.access_token, body: { price } });
+      stallEdit = null; renderStall();
+    } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = "저장"; }
+  };
+  $("#stallList").onkeydown = (e) => {
+    if (!e.target.matches(".sp-price-in")) return;
+    if (e.key === "Enter") { e.preventDefault(); savePrice(e.target.closest("[data-id]")); }
+    else if (e.key === "Escape") { stallEdit = null; renderStall(); }
+  };
   $("#stallList").onclick = async (e) => {
     const row = e.target.closest("[data-id]");
     if (!row) return;
-    if (e.target.closest("[data-re]")) { const f = row.querySelector(".sp-re"); f.hidden = !f.hidden; if (!f.hidden) f.querySelector("input").select(); return; }
+    if (e.target.closest("[data-edit]")) { stallEdit = +row.dataset.id; renderStall(); $(`#stallList [data-id="${stallEdit}"] .sp-price-in`)?.select(); return; }
+    if (e.target.closest("[data-cancel]")) { stallEdit = null; renderStall(); return; }
+    if (e.target.closest("[data-save]")) return savePrice(row);
     if (e.target.closest("[data-del]") && confirm("이 상품을 지울까요?")) {
       try { stall = await authCall(`/api/market/products/${row.dataset.id}`, { method: "DELETE", token: readLogin()?.access_token }); renderStall(); }
       catch (err) { alert(err.message); }
     }
-  };
-  $("#stallList").onsubmit = async (e) => {
-    e.preventDefault();
-    const row = e.target.closest("[data-id]"), price = +e.target.querySelector("input").value.replace(/\D/g, "");
-    try { stall = await authCall(`/api/market/products/${row.dataset.id}`, { method: "PATCH", token: readLogin()?.access_token, body: { price } }); renderStall(); }
-    catch (err) { alert(err.message); }
   };
 }
 $("#payModal").onclick = (e) => { if (e.target.id === "payModal") payClose(); };
@@ -4830,7 +4936,7 @@ function openMypage(view = "home") {
   $("#mypage").classList.add("open");
   $("#mypage").setAttribute("aria-hidden", "false");
   $("#backdrop").hidden = false;
-  renderMypage(view);
+  return renderMypage(view);
 }
 function closeMypage() {
   $("#mypage").classList.remove("open");
@@ -5168,7 +5274,8 @@ let costFold = new Set();
 // 가게 이름 · 구: 서버(계정)에 저장 → '수정' 동안 고친 값을 들고 있다가 '완료'에서 바뀐 것만 보냄
 const DAEGU_GU = ["중구", "동구", "서구", "남구", "북구", "수성구", "달서구", "달성군", "군위군"];
 let storeDraft = null, storeErr = "", storeSaving = false;
-const storeChanged = () => storeDraft && costMe && (storeDraft.store.trim() !== (costMe.store_name || "") || storeDraft.district !== (costMe.district || ""));
+const storeChanged = () => storeDraft && costMe && (storeDraft.store.trim() !== (costMe.store_name || "") || storeDraft.district !== (costMe.district || "")
+  || storeDraft.location.trim() !== (costMe.location || ""));
 async function saveStore() {
   if (storeSaving) return;
   if (!storeDraft.store.trim()) { storeErr = "가게 이름을 입력해 주세요."; return drawCost(".mc-store"); }
@@ -5178,10 +5285,12 @@ async function saveStore() {
   if (btn) { btn.disabled = true; btn.textContent = "저장하는 중"; }
   try {
     const u = readLogin();
-    const me = await authCall("/api/auth/me", { method: "PATCH", token: u?.access_token, body: { store: storeDraft.store.trim(), district: storeDraft.district } });
+    const me = await authCall("/api/auth/me", { method: "PATCH", token: u?.access_token, body: { store: storeDraft.store.trim(), district: storeDraft.district,
+      ...(costMe?.kind === "market" ? { location: storeDraft.location.trim() } : {}) } });
     costMe = me; storeErr = "";
     try { saveLogin({ ...u, profile: me, name: me.name, store: me.store_name }, !!localStorage.getItem(LOGIN_KEY)); } catch (e) {}
     if ($("#storeName")) $("#storeName").innerHTML = `<b>${esc(me.store_name)}</b> 사장님의 가게`;
+    if (MARKET_VIEW) { $("#stallName").innerHTML = `<b>${esc(me.store_name)}</b> 나의 점포`; drawStallWhere(); }
     storeSaving = false;
     if (btn) btn.disabled = false;   // 꺼진 버튼은 click()이 무시되므로 다시 켠 뒤 누름
     $("#myCost [data-cdone]")?.click();   // 저장됐으니 원래 '완료' 그대로 이어서
@@ -5306,7 +5415,7 @@ function mcSection(key, title, total, body, extra = "") {
 
 function costCard() {
   const me = costMe || {}, c = costs(), k = costCalc(c), ed = costEdit;
-  const place = ["대구", me.district, me.place].filter(Boolean).join(" ");
+  const place = ["대구", me.district, me.market, me.place].filter(Boolean).join(" ");   // market: 전통시장 상인만
   const biz = c.biz || me.business_type;   // 고친 업종은 이 기기에 기억 (가입할 때 업종이 기본)
   const none = (t) => `<span class="none">${t}</span>`;
 
@@ -5319,6 +5428,9 @@ function costCard() {
             ${storeDraft.district ? "" : `<option value="">구, 군 선택</option>`}
             ${DAEGU_GU.map((g) => `<option${g === storeDraft.district ? " selected" : ""}>${g}</option>`).join("")}</select></span>`
         : esc(place)}</dd>
+      ${me.kind === "market" ? `<dt>점포 위치</dt><dd>${ed && storeDraft
+        ? `<input class="mc-name mc-where" type="text" data-sf="location" maxlength="40" value="${esc(storeDraft.location)}" placeholder="예: 2동 15호" aria-label="시장 안 점포 위치">`
+        : me.location ? esc(me.location) : none("수정에서 넣어 주세요")}</dd>` : ""}
       ${ed && storeErr ? `<dd class="mc-err" role="alert">${esc(storeErr)}</dd>` : ""}
       <dt>업종</dt><dd>${ed
         ? `<div class="mc-pick">${BIZ.map((b) => `<button type="button" data-biz="${b}" aria-pressed="${b === biz}">${b}</button>`).join("")}</div>`
@@ -5409,7 +5521,7 @@ function costClick(e) {
   let focus;
   if ("cedit" in d) {
     costEdit = true; costFold.clear(); focus = '[data-k="seats"]';
-    storeDraft = { store: costMe?.store_name || "", district: costMe?.district || "" }; storeErr = "";
+    storeDraft = { store: costMe?.store_name || "", district: costMe?.district || "", location: costMe?.location || "" }; storeErr = "";
   }
   else if ("cdone" in d) {
     if (storeChanged()) { saveStore(); return true; }   // 가게 이름 · 구가 바뀌었으면 서버에 먼저 저장
@@ -6030,4 +6142,5 @@ $("#eventCard").onclick = (e) => {
 }
 if (location.hash === "#my") openMypage();               // 시연용: 마이페이지가 열린 채로
 if (location.hash === "#settings") openMypage("settings");   // 시연용: 마이페이지 › 설정(알림 · 권한)이 열린 채로
+try { if (sessionStorage.getItem("salpi_stall_where")) { sessionStorage.removeItem("salpi_stall_where"); if (MARKET_ACC) askStallWhere(); } } catch (e) {}   // 상인 가입 직후
 try { if (sessionStorage.getItem("salpi_kakao_show")) { sessionStorage.removeItem("salpi_kakao_show"); if (SIGNED_IN) openMypage("settings"); } } catch (e) {}   // 카카오톡 연결 결과를 바로 보여 줌

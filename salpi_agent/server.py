@@ -810,8 +810,10 @@ def market_add(body: ProductIn, request: Request, authorization: str | None = He
 
 @app.patch("/api/market/products/{pid}")
 def market_refresh(pid: int, body: PriceIn, authorization: str | None = Header(None)):
-    """[다시 올리기]: 오늘 값 · 오늘 날짜로 (메인에 3일 다시 보임)."""
-    return _auth(lambda: market.refresh_product(_bearer(authorization), pid, body.price, _kca_items()))
+    """[수정] → [저장]: 오늘 값 · 오늘 날짜로 (메인 홍보 목록에도 바로)."""
+    out = _auth(lambda: market.refresh_product(_bearer(authorization), pid, body.price, _kca_items()))
+    _memo.pop("market_deals", None)
+    return out
 
 
 class FeaturedIn(BaseModel):
@@ -828,7 +830,9 @@ def market_featured(body: FeaturedIn, authorization: str | None = Header(None)):
 
 @app.delete("/api/market/products/{pid}")
 def market_delete(pid: int, authorization: str | None = Header(None)):
-    return _auth(lambda: market.delete_product(_bearer(authorization), pid, _kca_items()))
+    out = _auth(lambda: market.delete_product(_bearer(authorization), pid, _kca_items()))
+    _memo.pop("market_deals", None)
+    return out
 
 
 @app.post("/api/market/promo/checkout")
@@ -847,7 +851,7 @@ def market_promo_confirm(body: ConfirmIn, authorization: str | None = Header(Non
 
 @app.get("/api/market/deals")
 def market_deals():
-    """메인 '전통시장 최저가': 홍보 중인 점포가 3일 안에 올린, 참가격 최저가보다 싼 상품 (싼 비율 순). 5분 보관."""
+    """메인 '전통시장 최저가': 홍보 기간 중인 점포가 고른, 참가격 최저가보다 싼 상품 (많이 싼 순). 5분 보관."""
     return _guard(lambda: memo("market_deals", lambda: market.deals(_kca_items()), ttl=300))
 
 

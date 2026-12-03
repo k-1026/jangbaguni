@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">   <!-- 글꼴 파일을 기다리지 않고 화면부터 그림 -->
-  <link rel="stylesheet" href="/static/style.css?v=543">
+  <link rel="stylesheet" href="/static/style.css?v=544">
   <script>/* 화면 모드(마이페이지 › 개인 설정): 그리기 전에 정해 밝은 화면이 번쩍이지 않게 */ try { var t = localStorage.getItem("salpi_theme") || "light"; if (t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
 </head>
 <body>
@@ -188,13 +188,15 @@
 
   <!-- 회원가입 페이지 (/?page=signup): 로그인과 같은 무늬 바탕 · 같은 카드 -->
   <section class="signup-only login-page" id="signup">
-    <form class="login-card signup-card" id="signupForm" novalidate>
+    <form class="login-card signup-card picking" id="signupForm" novalidate>
       <h1>회원가입</h1>
-      <!-- 가입 종류 (12/3): 음식점 사장님 · 전통시장 상인 (상인은 시장 · 점포를 받고, 나의 점포에서 상품 · 홍보) -->
-      <div class="su-kind" id="suKind" role="radiogroup" aria-label="가입 종류">
-        <button type="button" role="radio" aria-checked="true" data-kind="restaurant"><b>음식점 사장님</b><small>원가율 · 내일 준비</small></button>
-        <button type="button" role="radio" aria-checked="false" data-kind="market"><b>전통시장 상인</b><small>참가격보다 싼 값 홍보</small></button>
+      <!-- 가입 첫 단계 (12/3): 어떤 분인지 먼저 고르면 그에 맞는 가입 칸이 열림 (상인은 점포 · 시장, 나의 점포에서 상품 · 홍보) -->
+      <div class="su-kind" id="suKind">
+        <p class="su-q">어떤 분이신가요?</p>
+        <button type="button" data-kind="restaurant"><b>외식업 식당 사장님</b><small>재료값 · 메뉴 원가율 · 내일 준비</small></button>
+        <button type="button" data-kind="market"><b>도소매 시장 상인 <em>홍보용</em></b><small>참가격보다 싸게 파는 상품을 살피 첫 화면에 홍보</small></button>
       </div>
+      <p class="su-picked" id="suPicked"><span></span><button type="button" id="suRepick">다시 고르기</button></p>
       <button class="login-social kakao su-local" type="button" id="suKakao">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.9 4 3 7.2 3 11.1c0 2.5 1.6 4.6 4 5.9l-.9 3.3c-.1.3.3.5.5.3l3.9-2.6c.5.1 1 .1 1.5.1 5.1 0 9-3.2 9-7.1S17.1 4 12 4z"/></svg>
         카카오로 3초 만에 시작하기
@@ -592,7 +594,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="/static/app.js?v=510"></script>
+<script src="/static/app.js?v=511"></script>
 <script>if (innerWidth <= 700 && !document.getElementById("appNav")) { var s = document.createElement("script"); s.src = "/static/appnav.js?v=22"; document.body.appendChild(s); }   // 폰 폭: 아래 메뉴 · 화면 나누기 (앱과 같은 스크립트)</script>
 </body>
 </html>

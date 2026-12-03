@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>살피 BM 시장 상인 홍보비</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+@page{size:1280px 720px;margin:0}
+html,body{margin:0;background:#F3F0EA;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+*{box-sizing:border-box;word-break:keep-all}
+.slide{position:relative;width:1280px;height:720px;padding:34px 44px 0;font-family:Pretendard,'Malgun Gothic',sans-serif;color:#17332D;background:#F3F0EA;overflow:hidden}
+.kicker{font-size:19px;font-weight:800;color:#C4532D}
+h1{margin:4px 0 0;font-size:38px;font-weight:800;letter-spacing:-.8px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px}
+.card{height:510px;padding:20px 20px;border-radius:22px;background:#FBFAF6;border:1.5px solid #E4DFD4}
+.who{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800}
+.who img{height:36px}
+.who .face{position:relative;width:38px;height:38px;border-radius:50%;overflow:hidden;background:#fff;border:1.5px solid #E4DFD4;flex:none}
+.who .face img{position:absolute;height:auto}
+.who .face img.owner{width:100%;left:0;top:0}
+.who .face img.merchant{width:63px;left:-12.5px;top:-4px}
+.big.won{font-size:62px;margin-top:22px}
+.who i{width:34px;height:34px;border-radius:50%;background:#17332D;color:#fff;font-style:normal;font-size:16px;font-weight:800;display:grid;place-items:center}
+.box{margin-top:12px;padding:12px 15px;height:104px;border-radius:14px;background:#fff;border:1.5px solid #E4DFD4;font-size:15px;font-weight:500;line-height:1.45}
+.box.on{border-color:#D9896B}
+.tag{display:inline-block;margin-bottom:7px;padding:4px 13px;border-radius:99px;font-size:13.5px;font-weight:800;background:#D8EBDD}
+.on .tag{background:#F8DCCF}
+.step{margin:9px 0 -3px 6px;font-size:13.5px;font-weight:800;color:#E08A5F}
+.result{margin-top:12px;padding:16px 15px 14px;border-radius:14px;background:#fff;border:2px solid #17332D}
+.result b{display:block;font-size:24px;font-weight:800;letter-spacing:-.8px;white-space:nowrap}
+.result span{display:block;margin-top:8px;font-size:13px;line-height:1.45;color:#555}
+.result span b{display:inline;font-size:inherit;letter-spacing:0}
+.big{margin-top:10px;text-align:center;font-size:80px;font-weight:900;line-height:1;color:#B8431F}
+.bigsub{margin-top:8px;text-align:center;font-size:15px;font-weight:700;line-height:1.4;color:#555}
+.bars{position:relative;margin:48px 0 0;padding-right:8px}
+.row{display:grid;grid-template-columns:110px 1fr 58px;align-items:center;gap:10px;margin-top:12px;font-size:14.5px;font-weight:800}
+.row>span:first-child{text-align:right}
+.track{height:18px;border-radius:99px;background:#E4DFD4;overflow:hidden}
+.fill{height:100%;border-radius:99px;background:#17332D}
+.row em{font-style:normal;color:#2E7D4F}
+.mark{position:absolute;top:-28px;bottom:-6px;left:calc(120px + (100% - 196px) * .829);border-left:4px dotted #B8431F}
+.mark u{position:absolute;top:-4px;right:8px;white-space:nowrap;text-decoration:none;font-size:13.5px;font-weight:800;color:#B8431F}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:26px}
+.tile{padding:11px 13px;border-radius:14px;background:#fff;border:1.5px solid #E4DFD4;font-size:13.5px;font-weight:700}
+.tile b{display:block;margin-top:2px;font-size:23px;font-weight:800}
+.tile small{display:block;font-size:12.5px;font-weight:700;color:#777}
+.note{margin-top:12px;font-size:12.5px;line-height:1.4;color:#777;text-align:right}
+/* 2쪽: CAC · LTV / TAM · SAM · SOM */
+.two{grid-template-columns:1fr 1fr;gap:22px}
+.two .card{padding:20px 26px}
+.sub{display:grid;grid-template-columns:1fr 128px;gap:14px;align-items:center;margin-top:12px;padding:12px 16px;border-radius:14px;background:#fff;border:1.5px solid #E4DFD4}
+.sub h3{margin:0 0 2px;font-size:15.5px;font-weight:800}
+.sub .row{grid-template-columns:96px 1fr 56px;margin-top:8px;font-size:14px}
+.sub .track{height:16px}
+.fill.soft{background:#D9896B}
+.ratio{text-align:center;font-size:13px;font-weight:700;color:#777;line-height:1.3}
+.ratio b{display:block;font-size:38px;font-weight:900;line-height:1.05;color:#B8431F}
+.ratio b.q{font-size:26px;color:#17332D}
+.mkt{display:grid;grid-template-columns:70px 1fr;gap:14px;align-items:center;margin-top:12px;padding:13px 16px;border-radius:14px;background:#fff;border:1.5px solid #E4DFD4}
+.mkt>i{font-style:normal;font-size:19px;font-weight:900;color:#C4532D}
+.mkt b{display:block;font-size:29px;font-weight:800;letter-spacing:-.5px}
+.mkt span{display:block;margin-top:4px;font-size:13.5px;line-height:1.45;color:#555}
+.mkt.last{border:2px solid #17332D}
+</style></head><body>
+<div class="slide">
+  <div class="kicker">5. BM분석</div>
+  <h1>사장님 8.7배 절약 · 상인 2.9배 수익 · 우리는 월 73만 원 흑자</h1>
+
+  <div class="cols">
+    <div class="card">
+      <div class="who"><span class="face"><img class="owner" src="../../../salpi_agent/web/img/owner_face.png" alt="한식집 사장님"></span>사장님의 기대효과</div>
+
+      <div class="box">
+        <div class="tag">유입경로</div><br>
+        시세 대시보드 → 가격 예측 + 살피 챗봇 + <b>영수증 분석 30일 무료</b>
+      </div>
+      <div class="step">↓ 31일째부터</div>
+      <div class="box on">
+        <div class="tag">구독 (살피 플러스 월 9,900원)</div><br>
+        영수증 분석 → 원가율 계산 · 평가 → 3가지 제안 · 추천
+      </div>
+      <div class="step">↓ 결과</div>
+      <div class="result">
+        <b>9,900원 내면 8만 7천 원 절약</b>
+        <span>월 식재료비 866만 × 1% 절약 가정 = <b>월 8.7만 원</b><br>→ 연간 약 104만 원 절약</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="who"><span class="face"><img class="merchant" src="../../../brand/character/시장상인_기쁨.png" alt="시장 상인"></span>시장 상인의 기대효과</div>
+
+      <div class="box">
+        <div class="tag">유입경로</div><br>
+        가게 · 값 올리기(가격표 사진 1장) → 마트 값 옆에 노출 + <b>석 달 무료</b>
+      </div>
+      <div class="step">↓ 넉 달째부터</div>
+      <div class="box on">
+        <div class="tag">홍보 (월 3만 원)</div><br>
+        싼 순서대로 노출 → 영수증으로 값 확인 → 식당 사장님이 사러 옴
+      </div>
+      <div class="step">↓ 결과</div>
+      <div class="result">
+        <b>3만 원 내면 8만 7천 원 남는다</b>
+        <span>단골 식당 2곳 × (식재료비 866만 × 5% × 남는 비율 10% 가정) = <b>월 8.7만 원</b></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="who"><img src="../../../salpi_agent/web/img/salpi_face.png" alt="살피">우리의 기대효과</div>
+
+      <div class="big won">월 +73만 원</div>
+      <div class="bigsub">활동 식당 1,000곳 · 상인 50곳일 때<br>한 달에 남는 돈</div>
+
+      <div class="bars" style="margin-top:26px">
+        <div class="row" style="grid-template-columns:1fr;font-size:13.5px;color:#777;margin-top:0"><span style="text-align:left">활동 식당 1곳당 한 달</span></div>
+        <div class="row"><span>들어오는 돈</span><div class="track"><div class="fill" style="width:86.9%"></div></div><em>2,085원</em></div>
+        <div class="row"><span>나가는 홍보비</span><div class="track"><div class="fill soft" style="width:56.5%"></div></div><em>1,356원</em></div>
+      </div>
+
+      <div class="tiles" style="margin-top:20px">
+        <div class="tile">쓴 홍보비 회수<b>31개월</b><small>식당 1곳 모으는 데 2.2만 원</small></div>
+        <div class="tile">한 사람 월급을 넘는 지점<b>3,000곳</b><small>상인 150곳 · 월 +219만</small></div>
+      </div>
+      <div class="note">사러 가는 비율 10% 가정 (5%면 남는 돈 0)<br>인건비 제외 · 상인이 낼지는 가정</div>
+    </div>
+  </div>
+</div>
+
+<div class="slide">
+  <div class="kicker">5. BM분석</div>
+  <h1>구독만으로는 0.47배, 상인을 더하면 1.5배로 남는다</h1>
+
+  <div class="cols two">
+    <div class="card">
+      <div class="who"><img src="../../../salpi_agent/web/img/salpi_face.png" alt="살피">고객 1곳 기준 (CAC · LTV)</div>
+
+      <div class="sub">
+        <div>
+          <h3>사장님 · 구독 월 9,900원</h3>
+          <div class="row"><span>얻는 비용 CAC</span><div class="track"><div class="fill soft" style="width:55.6%"></div></div><em>27.8만</em></div>
+          <div class="row"><span>남기는 돈 LTV</span><div class="track"><div class="fill" style="width:26%"></div></div><em>13.0만</em></div>
+        </div>
+        <div class="ratio"><b>0.47배</b>회수 35개월<br>(유지 16.4개월)</div>
+      </div>
+
+      <div class="sub">
+        <div>
+          <h3>시장 상인 · 홍보비 월 3만 원</h3>
+          <div class="row"><span>CAC 한도</span><div class="track"><div class="fill soft" style="width:31.8%"></div></div><em>15.9만</em></div>
+          <div class="row"><span>남기는 돈 LTV</span><div class="track"><div class="fill" style="width:95.2%"></div></div><em>47.6만</em></div>
+        </div>
+        <div class="ratio"><b class="q">CAC 모름</b>15.9만 원 이하면<br>3배</div>
+      </div>
+
+      <div class="tiles">
+        <div class="tile">둘을 합치면 (가입 식당 1곳)<b>1.5배</b><small>LTV 3.4만 ÷ CAC 2.2만 · 회수 31개월</small></div>
+        <div class="tile">건강 기준 3배가 되려면<b>사러 가는 비율 24%</b><small>10%면 1.5배 · 15%면 2.1배</small></div>
+      </div>
+      <div class="note">가입 9% → 유료 8% · 월 해지 6.1% (업계 중간값) · 사러 가는 비율 10% 가정</div>
+    </div>
+
+    <div class="card">
+      <div class="who"><i>￦</i>시장 규모 (1년치)</div>
+
+      <div class="mkt">
+        <i>TAM</i>
+        <div><b>약 1,100억 원</b>
+        <span>사장님 482억 (전국 한식 406,075곳) + 상인 618억 (전국 전통시장 영업 점포 171,529곳)</span></div>
+      </div>
+      <div class="mkt">
+        <i>SAM</i>
+        <div><b>약 51.6억 원</b>
+        <span>사장님 23.1억 (대구 한식 19,480곳) + 상인 28.5억 (대구 점포 약 7,900곳 · 인구 비중 추정)</span></div>
+      </div>
+      <div class="mkt last">
+        <i>SOM</i>
+        <div><b>약 2,750만 원 <small style="font-size:14px;color:#777">목표</small></b>
+        <span>사장님 950만 (유료 80곳) + 상인 1,800만 (50곳) · 활동 식당 1,000곳 기준</span></div>
+      </div>
+      <div class="note">업체 수 × 월 요금 × 12 · 상인 쪽은 식재료 외 점포도 든 위쪽 값<br>목표 SOM은 SAM의 0.5% · 활동 식당 1,000곳은 대구 한식의 5%</div>
+    </div>
+  </div>
+</div>
+</body></html>

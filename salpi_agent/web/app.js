@@ -3574,7 +3574,8 @@ function skyIcon(s) {
 // 한국소비자원 참가격 (매장 판매가, 음식 재료만): 최저 · 평균 · 최고 막대 · 대구 매장 · 2주 전 대비
 // ---------------------------------------------------------------
 const MART_FIRST = 12;   // 처음에 보여 줄 카드 수 (더보기마다 12개씩 더)
-let mart = null, martCat = "전체", martPage = 1;
+let mart = null, martCat = (CHAIN && new URLSearchParams(location.search).get("cat")) || "전체", martPage = 1;
+let martDaegu = false;   // 판매처 상세: 대구 매장 값이 있는 재료만 (토글, 12/3)
 let martReq = null;
 const martItems = () => (Array.isArray(mart?.items) ? mart.items : []);
 // 대형마트 판매가는 한 번만 받음 (첫 화면 칸과 위 검색창이 같이 씀). 실패하면 다음에 다시 시도
@@ -3609,12 +3610,14 @@ function kcaStats(list) {
     .map(([c, v]) => ({ c, p: v.reduce((s, a) => s + a, 0) / v.length, n: v.length })).sort((a, b) => a.p - b.p);
   return { level, wins: Object.entries(wins).sort((a, b) => b[1] - a[1]) };
 }
+// 판매처 상세 주소: 가격 비교에서 고른 종류(채소 등)를 같이 넘겨 상세에서도 그 종류로 열림 (12/3)
+const chainHref = (c) => `/?chain=${encodeURIComponent(c)}${kcaCat === "전체" ? "" : `&cat=${encodeURIComponent(kcaCat)}`}`;
 function martDash(list) {
   const { wins } = kcaStats(list), maxW = Math.max(1, ...wins.map((r) => r[1]));
   // 2주 전 대비(change_pct)는 화면에 안 보임 — 시세 예측과 맞는지 따로 확인하는 자료로만 (12/2)
   return `<div class="kca-col"><h4><span class="kca-chip">판매처별 가격 수준</span></h4><div class="chart-box kca-chart"><canvas id="kcaChart" aria-label="판매처별 가격 수준 막대그래프"></canvas></div></div>
     <div class="kca-col"><h4><span class="kca-chip">판매처별 최저가 재료 수</span><small>누르면 그 재료들을 볼 수 있어요</small></h4>
-      <ul class="kca-wins">${wins.map(([c, n]) => `<li><a href="/?chain=${encodeURIComponent(c)}" title="${esc(c)}가 가장 싼 재료 ${n}개 보기">
+      <ul class="kca-wins">${wins.map(([c, n]) => `<li><a href="${chainHref(c)}" title="${esc(c)}가 가장 싼 재료 ${n}개 보기">
         <span class="kca-l">${esc(c)}</span><span class="kca-track"><i style="width:${(n / maxW * 100).toFixed(1)}%"></i></span><b>${n}개 ›</b></a></li>`).join("")}</ul></div>`;
 }
 // 판매처별 가격 수준 막대: 메인 '전체 시세' 눕힌 막대와 같은 모양 (0 = 판매처 평균, 싸면 초록 왼쪽 · 비싸면 빨강 오른쪽)
@@ -3638,7 +3641,7 @@ function drawKcaChart(level) {
           ticks: { color: cssVar("--chart-tick"), font: { size: 11 }, stepSize: Math.ceil(lim / 2), callback: (v) => (v === 0 ? "평균" : `${Math.abs(v)}%`) } },
         y: { grid: { display: false }, ticks: { color: cssVar("--chart-ink"), font: { size: 13, weight: "700" }, autoSkip: false } },
       },
-      onClick: (_e, els) => { if (els.length) location.assign(`/?chain=${encodeURIComponent(level[els[0].index].c)}`); },
+      onClick: (_e, els) => { if (els.length) location.assign(chainHref(level[els[0].index].c)); },
     },
     plugins: [{ id: "vals", afterDatasetsDraw(ch) {   // 막대 끝에 '7.7% 쌈'
       const { ctx } = ch;
@@ -3688,7 +3691,7 @@ function renderKca() {
     `<button type="button" role="tab" data-cat="${esc(c)}" aria-selected="${c === kcaCat}">${esc(c)}</button>`).join("");
   const cheap = level[0], dear = level.at(-1);
   $("#kcaHead").innerHTML = cheap && dear && cheap !== dear
-    ? `${kcaCat === "전체" ? "" : `${esc(kcaCat)}은 `}평균적으로 <b class="kca-down">${esc(cheap.c)}</b>가 가장 싸고 <b class="kca-up">${esc(dear.c)}</b>이(가) 가장 비싸요`
+    ? `${kcaCat === "전체" ? "" : `${esc(kcaCat)}은 `}평균적으로 <b class="kca-down">${esc(cheap.c)}</b>가 가장 싸고,<br class="m-br"> <b class="kca-up">${esc(dear.c)}</b>이(가) 가장 비싸요`
     : "같은 재료를 판매처마다 얼마에 파는지 비교했어요";
   $("#martDash").innerHTML = martDash(list);
   drawKcaChart(level);
@@ -3724,15 +3727,19 @@ $("#kcaFilter").onclick = (e) => {
 };
 // 판매처 상세: 그 판매처가 가장 싼 재료 (대시보드 '최저가 재료 수'와 같게 두 곳 이상 조사된 재료만), 가나다 순
 const chainItems = () => martItems().filter((x) => x.low_chain === CHAIN && x.chains.length > 1).sort((a, b) => a.name.localeCompare(b.name, "ko"));
+const chainList = () => chainItems().filter((x) => (martCat === "전체" || x.category === martCat) && (!martDaegu || x.daegu));
 function renderMart() {
-  const all = chainItems(), list = all.filter((x) => martCat === "전체" || x.category === martCat);
+  const all = chainItems();
+  if (martCat !== "전체" && !all.some((x) => x.category === martCat)) martCat = "전체";   // 넘겨받은 종류가 이 판매처에 없으면 전체로
+  const list = chainList();
   $("#chainTitle").textContent = `${CHAIN} 최저가 재료 ${all.length}개`;
   $("#martFilter").innerHTML = ["전체", ...mart.categories.filter((c) => all.some((x) => x.category === c))].map((c) =>
-    `<button type="button" data-cat="${esc(c)}" class="${c === martCat ? "active" : ""}" aria-pressed="${c === martCat}">${esc(c)}</button>`).join("");
+    `<button type="button" data-cat="${esc(c)}" class="${c === martCat ? "active" : ""}" aria-pressed="${c === martCat}">${esc(c)}</button>`).join("")
+    + `<button type="button" class="mart-daegu-tg" role="switch" aria-checked="${martDaegu}" data-daegu><i aria-hidden="true"></i>대구 매장만</button>`;
   const pages = Math.ceil(list.length / MART_FIRST);
   martPage = Math.min(martPage, pages || 1);
   $("#martGrid").innerHTML = list.length ? list.slice(0, martPage * MART_FIRST).map(martCard).join("")
-    : `<p class="muted">${all.length ? "이 종류는 없어요" : "이번 조사에서 이 판매처가 가장 싼 재료가 없어요"}</p>`;
+    : `<p class="muted">${!all.length ? "이번 조사에서 이 판매처가 가장 싼 재료가 없어요" : martDaegu ? "대구 매장 값이 있는 재료가 없어요" : "이 종류는 없어요"}</p>`;
   // 12개씩 더 보기: "더보기 지금 몇 번째 | 모두 몇 번" (끝까지 보면 처음으로 접기)
   const btn = $("#martAll");
   btn.hidden = pages <= 1;
@@ -3770,7 +3777,7 @@ async function goMartItem(name) {
     location.assign(`/?chain=${encodeURIComponent(x.low_chain)}&mi=${encodeURIComponent(name)}`);
     return;
   }
-  martCat = "전체";
+  martCat = "전체"; martDaegu = false;
   martPage = Math.floor(Math.max(chainItems().findIndex((i) => i.name === name), 0) / MART_FIRST) + 1;
   renderMart();
   const card = [...$("#martGrid").querySelectorAll(".mart-item h3")].find((h) => h.title === name)?.closest(".mart-item");
@@ -3780,6 +3787,7 @@ async function goMartItem(name) {
   setTimeout(() => card.classList.remove("mart-flash"), 2400);
 }
 $("#martFilter").onclick = (e) => {
+  if (e.target.closest("[data-daegu]")) { martDaegu = !martDaegu; martPage = 1; renderMart(); return; }
   const b = e.target.closest("[data-cat]");
   if (b) { martCat = b.dataset.cat; martPage = 1; renderMart(); }
 };
@@ -3789,7 +3797,7 @@ $("#martGrid").addEventListener("toggle", (e) => {
   $("#martGrid").querySelectorAll(".mart-chains[open]").forEach((d) => { if (d !== e.target) d.open = false; });
 }, true);
 $("#martAll").onclick = () => {
-  const pages = Math.ceil(chainItems().filter((x) => martCat === "전체" || x.category === martCat).length / MART_FIRST);
+  const pages = Math.ceil(chainList().length / MART_FIRST);
   if (martPage < pages) { martPage += 1; renderMart(); return; }
   martPage = 1;
   renderMart();
@@ -3955,18 +3963,21 @@ const chatEl = $("#chat"), body = $("#chatBody");
   const q = qm.querySelector(".quick");
   let y0 = null, h0 = 0, full = 0, started = false, dragged = false;
   const setH = (h) => { q.style.height = `${Math.max(0, Math.min(full, h))}px`; };
-  sum.addEventListener("pointerdown", (e) => { y0 = e.clientY; started = false; sum.setPointerCapture?.(e.pointerId); });
-  sum.addEventListener("pointermove", (e) => {
-    if (y0 == null) return;
+  // 12/3: 폰은 터치 이벤트로 받음 — 포인터 이벤트만 쓰면 앱(웹뷰)에서 처음 몇 번은 브라우저가 터치를 스크롤로 가져가
+  // (pointercancel) 끌기가 안 되고 눌림(토글)으로만 됐음. 끄는 중에는 기본 동작(스크롤)을 막음. 마우스는 포인터 이벤트 그대로
+  const down = (y) => { y0 = y; started = false; };
+  const move = (y) => {
+    if (y0 == null) return false;
     if (!started) {
-      if (Math.abs(e.clientY - y0) < 6) return;   // 손 떨림은 탭으로 봄
+      if (Math.abs(y - y0) < 6) return false;   // 손 떨림은 탭으로 봄
       const was = qm.open;
       q.style.transition = "none"; q.style.height = "auto"; qm.open = true;
       full = q.offsetHeight; h0 = was ? full : 0;   // 펼친 높이 · 시작 높이
       q.style.overflow = "hidden"; setH(h0); started = true; dragged = true;
     }
-    setH(h0 + (y0 - e.clientY));   // 위로 끌수록 높아짐
-  });
+    setH(h0 + (y0 - y));   // 위로 끌수록 높아짐
+    return true;
+  };
   const end = () => {
     if (y0 == null) return;
     y0 = null;
@@ -3975,8 +3986,14 @@ const chatEl = $("#chat"), body = $("#chatBody");
     q.style.transition = "height .18s ease-out"; setH(open ? full : 0);
     setTimeout(() => { qm.open = open; q.style.cssText = ""; }, 190);
   };
-  sum.addEventListener("pointerup", end);
-  sum.addEventListener("pointercancel", end);
+  sum.addEventListener("touchstart", (e) => down(e.touches[0].clientY), { passive: true });
+  sum.addEventListener("touchmove", (e) => { if (move(e.touches[0].clientY)) e.preventDefault(); }, { passive: false });
+  sum.addEventListener("touchend", end);
+  sum.addEventListener("touchcancel", end);
+  sum.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") return; down(e.clientY); sum.setPointerCapture?.(e.pointerId); });
+  sum.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") move(e.clientY); });
+  sum.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") end(); });
+  sum.addEventListener("pointercancel", (e) => { if (e.pointerType === "mouse") end(); });
   sum.addEventListener("click", (e) => { if (dragged) { e.preventDefault(); dragged = false; } });   // 끌었을 때는 기본 토글 동작을 막음
 }
 const history = [];   // 지난 대화 (서버가 기억하지 않으므로 화면이 보관해서 매번 보냄)
@@ -4560,68 +4577,15 @@ async function loadJudge(id) {
     const why = x.why + (x.extra_paid ? `, ${won(x.extra_paid)} 과지출` : x.saved ? `, ${won(x.saved)} 절약` : "");
     // 칩 바로 옆에 같은 줄로 금액만 (빨강 = 더 낸 돈, 초록 = 아낀 돈 · '과지출 · 절약' 글자는 합계 줄에만)
     const money = x.extra_paid ? `<b class="up">${won(x.extra_paid)}</b>` : x.saved ? `<b class="down">${won(x.saved)}</b>` : "";
-    // 비싸게 산 재료는 '더 싼 곳' 버튼 → 누르면 그 줄 아래에 판매처 목록 (/api/cheaper)
-    // 버튼은 숨긴 채 그리고, 미리 찾아봐서 산 값보다 싼 곳이 있을 때만 보여 줌 (눌렀는데 '없어요'가 나오지 않게)
-    const more = x.verdict === "평소보다 비싸요" && x.item && x.cheaper_ok !== false   // 비교 못 하는 재료(고기 · 양념 등)는 버튼 없음
-      ? `<button class="rc-cheaper-btn" type="button" data-item="${esc(x.item)}" data-paid="${x.unit_price || ""}" aria-expanded="false" hidden>더 싼 곳</button>` : "";
     tr.querySelector(".rc-chip").outerHTML = `<span class="demand-chip rc-chip ${JUDGE_CHIP[x.verdict] || ""}" title="${esc(why)}">${esc(text)}</span>`
-      + (money ? `<span class="rc-why">${money}</span>` : "") + more;
+      + (money ? `<span class="rc-why">${money}</span>` : "");   // 12/3: '더 싼 곳'(판매처 최저가 연결) 버튼은 뺌
   }
-  document.querySelectorAll(".rc-cheaper-btn").forEach((b) => {
-    b.onclick = () => toggleCheaper(b);
-    cheaperOf(b).then((c) => { if (c.sellers?.length && b.isConnected) b.hidden = false; }).catch(() => {});   // 못 찾으면 버튼은 숨긴 채
-  });
   const extra = j.summary?.extra_paid || 0, saved = j.summary?.saved || 0;
   sum.innerHTML = [extra ? `<b class="up">${won(extra)} 과지출</b>` : "",
                    saved ? `<b class="down">${won(saved)} 절약</b>` : ""].filter(Boolean).join(", ")
     // 비교한 재료가 하나도 없으면(모두 분석 제외 · 비교할 값 없음) '평소 값'이라고 하지 않음
     || ((j.lines || []).some((x) => x.verdict !== "비교할 값 없음") ? "모두 평소 값에 샀어요" : "평소 값과 비교할 재료가 없어요");
   praiseFrom(j);   // 예전 영수증을 열 때도 이득이면 칭찬 팝업
-}
-
-// 더 싼 판매처 (/api/cheaper): 산 값(kg·모당)보다 싼 곳만 싼 순서로. 제휴 · 소매가는 칩으로 표시
-const sellerTags = (s) => [s.affiliate ? `<span class="cs-tag aff">제휴</span>` : "",
-  s.retail ? `<span class="cs-tag retail">소매가</span>` : "",
-  s.free_delivery ? `<span class="cs-tag">무료배송</span>` : ""].join("");
-function cheaperHTML(c) {
-  const u = c.unit || "kg";
-  if (!c.sellers?.length) {
-    const msg = c.message?.includes("지원하지") ? `${c.item}은(는) 아직 판매처 가격 비교를 못 해요 (야채와 과일만 돼요)`
-      : c.message || `지금은 ${u}당 ${won(c.paid_per_unit)}보다 싼 곳을 못 찾았어요`;
-    return `<p class="cs-empty">${esc(msg)}</p>`;
-  }
-  return `<p class="cs-head">산 값 <b>${u}당 ${won(c.paid_per_unit)}</b>보다 싼 곳 ${c.sellers.length}곳
-      ${c.data_date ? `<small>${mmdd(c.data_date)} 가격</small>` : ""}</p>
-    <ul class="cs-list">${c.sellers.map((s) => `<li>
-      <a href="${esc(s.url)}" target="_blank" rel="noopener sponsored">
-        <span class="cs-name">${esc(s.name)}${sellerTags(s)}</span>
-        <span class="cs-pack">${esc(s.pack)} ${won(s.pack_price)}</span>
-        <span class="cs-price">${u}당 ${s.approx ? "약 " : ""}<b>${won(s.price_per_unit)}</b>
-          <em>${s.saving_pct != null ? `−${Math.round(s.saving_pct)}%` : ""}</em></span>
-      </a></li>`).join("")}</ul>`;
-}
-// 판매처 찾기 결과는 재료 · 산 값마다 한 번만 받음 (버튼을 보일지 미리 볼 때와 눌렀을 때 같이 씀)
-const cheaperMemo = new Map();
-function cheaperOf(btn) {
-  const key = `${btn.dataset.item}|${btn.dataset.paid || ""}`;
-  if (!cheaperMemo.has(key)) {
-    const paid = btn.dataset.paid ? `&paid=${btn.dataset.paid}` : "";
-    cheaperMemo.set(key, getJSON(`/api/cheaper?item=${encodeURIComponent(btn.dataset.item)}${paid}`).catch((e) => { cheaperMemo.delete(key); throw e; }));
-  }
-  return cheaperMemo.get(key);
-}
-async function toggleCheaper(btn) {
-  const tr = btn.closest("tr"), open = btn.getAttribute("aria-expanded") === "true";
-  tr.nextElementSibling?.classList.contains("rc-cheaper") && tr.nextElementSibling.remove();
-  btn.setAttribute("aria-expanded", String(!open));
-  if (open) return;
-  const row = document.createElement("tr");
-  row.className = "rc-cheaper";
-  row.innerHTML = `<td colspan="6"><div class="cs-box"><p class="cs-empty">판매처 가격을 찾는 중이에요</p></div></td>`;
-  tr.after(row);
-  const box = row.querySelector(".cs-box");
-  try { box.innerHTML = cheaperHTML(await cheaperOf(btn)); }
-  catch (e) { box.innerHTML = `<p class="cs-empty">판매처 가격을 불러오지 못했어요</p>`; }
 }
 
 // 저장한 영수증 고치기: 왼쪽에 사진(있으면)을 띄워 두고 오른쪽 표에서 바로 고침

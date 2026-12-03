@@ -2982,7 +2982,7 @@ body.market-acc .store-only { display: none !important; }
 .stall-form h2, .stall-list-card h2 { margin: 0 0 6px; font-size: 18px; }
 .stall-list-card h2 small { color: var(--muted); font-size: 14px; font-weight: 500; }
 .stall-form > .muted, .stall-list-card > .muted { margin-bottom: 16px; font-size: 13px; }
-.stall-form { --login-deep: var(--primary); }   /* 버튼 색 (로그인 화면에만 정해진 값) */
+.stall-form, .stall-list-card { --login-deep: var(--primary); }   /* 버튼 색 (로그인 화면에만 정해진 값) */
 .stall-form .login-input { background: var(--surface-variant); border-color: transparent; }
 .stall-form .login-input:focus { background: var(--surface); border-color: var(--primary); }
 .stall-kca { margin: -12px 0 16px; font-size: 13px; color: var(--muted); }
@@ -3000,9 +3000,26 @@ body.market-acc .store-only { display: none !important; }
 .sp-vs.ok { color: var(--down); }
 .sp-date { color: var(--muted); font-size: 12.5px !important; }
 .sp-date.old { color: var(--up); }
-.sp-re { display: flex; gap: 8px; margin-top: 8px; }
-.sp-re[hidden] { display: none; }
-.sp-re .login-input { height: 40px; margin: 0; max-width: 140px; }
+.sp-price-in { width: 96px; height: 32px; margin-right: 3px; padding: 0 8px; border: 1.5px solid var(--primary); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; text-align: right; }
+.sp-main .deal-tag { vertical-align: 1px; }
+/* 참가격 품목 고르기: 분류 → 품목 */
+.stall-form p.login-label small { color: var(--muted); font-weight: 500; }
+.sp-pick { margin: 0 0 16px; }
+.sp-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sp-cats button, .sp-items button { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px; border: 1.5px solid var(--outline-variant); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.sp-cats button:hover, .sp-items button:hover, .sp-cats button:focus-visible, .sp-items button:focus-visible { border-color: var(--primary); background: var(--primary-container); outline: none; }
+.sp-cats b { font-size: 14.5px; }
+.sp-cats small, .sp-items small { flex: none; color: var(--muted); font-size: 12.5px; }
+.sp-crumb { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sp-crumb button { padding: 4px 10px 4px 4px; border: 0; background: none; color: var(--primary); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.sp-crumb small { color: var(--muted); font-size: 13px; }
+.sp-items { display: grid; gap: 6px; max-height: 320px; overflow-y: auto; }
+.sp-items b { font-size: 14px; font-weight: 600; }
+.sp-chosen { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1.5px solid var(--primary); border-radius: 10px; background: var(--primary-container); }
+.sp-chosen span { display: grid; min-width: 0; }
+.sp-chosen small { color: var(--muted); font-size: 12px; }
+.sp-chosen .signup-side { flex: none; height: 34px; font-size: 13px; }
+.stall-where-btn { padding: 0; border: 0; background: none; color: var(--primary); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .sp-btns { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .sp-btns .signup-side { height: 34px; font-size: 13px; }
 .sp-del { height: 34px; border: 1px solid var(--outline-variant); border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
@@ -3025,12 +3042,31 @@ body.market-acc .store-only { display: none !important; }
 .deal-save { font-size: 15px; font-weight: 800; color: var(--down); }
 .deal-save small { margin-left: 6px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
 .deal-date { font-size: 12px; color: var(--muted); }
+.deal-where { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.deal-where b { color: var(--ink); }
+.deal-where a { flex: none; color: var(--primary); font-weight: 700; text-decoration: underline; }
 .deals-note { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
 .deals-empty { display: grid; justify-items: center; gap: 6px; padding: 18px 8px; text-align: center; }
 .deals-empty span { color: var(--muted); font-size: 14px; }
 .deals-empty .order-all { margin-top: 8px; text-decoration: none; padding: 9px 18px; font-size: 14px; }
 .promo-intro h3 { margin-top: 8px; }
 .promo-count { margin: 14px 0 0; font-size: 14px; }
+.promo-on { margin: 6px 0 0; font-size: 15px; font-weight: 700; }
+.promo-pick-h { margin: 18px 0 8px; font-size: 15px; text-align: left; }
+.promo-pick-h small { margin-left: 4px; color: var(--primary); font-size: 13px; }
+.promo-pick { display: grid; gap: 6px; width: 100%; text-align: left; }
+.promo-pick label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1.5px solid var(--outline-variant); border-radius: 10px; background: var(--surface); cursor: pointer; }
+.promo-pick label.on { border-color: var(--primary); background: var(--primary-container); }
+.promo-pick label.off { opacity: .5; cursor: default; }
+.promo-pick input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--primary); }
+.promo-pick span { display: grid; gap: 2px; min-width: 0; }
+.promo-pick b { font-size: 14px; }
+.promo-pick small { color: var(--muted); font-size: 12.5px; }
+.promo-pick em { color: var(--down); font-style: normal; font-weight: 700; }
+.promo-tip { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; text-align: left; }
+.promo-intro .deals-grid.one { gap: 8px; width: 100%; }
+.promo-err { margin: 12px 0 0; }
+.pay-btn.promo-more { margin-top: 8px; background: var(--surface); border-color: var(--primary); color: var(--primary); }
 .pay-btn:disabled { opacity: .45; cursor: default; }
 html[data-theme="dark"] .stall-promo { background: var(--surface); }
 html[data-theme="dark"] .deal-vs { text-decoration-color: rgba(255, 255, 255, .3); }

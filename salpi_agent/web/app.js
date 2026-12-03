@@ -419,7 +419,8 @@ if (SIGNUP_VIEW) {
   terms.forEach((t) => { t.onchange = () => { $("#suAll").checked = terms.every((x) => x.checked); }; });
 
   // 가입 종류 (12/3): 음식점 사장님 · 전통시장 상인. 상인은 '점포' 이름 + 구 · 군에 있는 시장을 고름 (목록에 없으면 직접)
-  let kind = new URLSearchParams(location.search).get("kind") === "market" ? "market" : "restaurant";
+  const kindQ = new URLSearchParams(location.search).get("kind");   // 첫 화면 '상인으로 가입하고 홍보하기'는 kind=market 으로 와서 고르기를 건너뜀
+  let kind = kindQ === "market" ? "market" : "restaurant";
   let markets = {};
   fetch("/api/market/list").then((r) => r.json()).then((m) => { markets = m; fillMarkets(); }).catch(() => {});
   const ETC = "목록에 없어요 (직접 쓰기)";
@@ -434,16 +435,18 @@ if (SIGNUP_VIEW) {
   $("#suMarket").onchange = () => { $("#suMarketEtc").hidden = $("#suMarket").value !== ETC; if (!$("#suMarketEtc").hidden) $("#suMarketEtc").focus(); };
   const setKind = (k) => {
     kind = k;
-    document.querySelectorAll("#suKind [data-kind]").forEach((b) => b.setAttribute("aria-checked", b.dataset.kind === k));
     const m = k === "market";
+    $("#signupForm").classList.remove("picking");
+    $("#suPicked span").textContent = m ? "도소매 시장 상인 (홍보용)" : "외식업 식당 사장님";
     $("#suMarketBox").hidden = !m;
     $("#suStoreSec").textContent = m ? "점포 정보" : "가게 정보";
     $('label[for="suStore"]').textContent = m ? "점포 이름" : "가게 이름";
     $("#suStore").placeholder = m ? "예: 칠성상회" : "예: 서문골 손칼국수";
     $('label[for="suGu"]').textContent = m ? "시장 위치" : "가게 위치";
   };
-  $("#suKind").onclick = (e) => { const b = e.target.closest("[data-kind]"); if (b) setKind(b.dataset.kind); };
-  setKind(kind);
+  $("#suKind").onclick = (e) => { const b = e.target.closest("[data-kind]"); if (b) { setKind(b.dataset.kind); $("#suName").focus(); } };
+  $("#suRepick").onclick = () => { $("#signupForm").classList.add("picking"); window.scrollTo(0, 0); };
+  if (kindQ === "market" || kindQ === "restaurant") setKind(kind);
   const marketName = () => ($("#suMarket").value === ETC ? $("#suMarketEtc").value.trim() : $("#suMarket").value);
 
   $("#signupForm").onsubmit = async (e) => {
@@ -488,7 +491,7 @@ if (SIGNUP_VIEW) {
       if (btn) btn.disabled = false;
     }
   };
-  $("#suName").focus();
+  ($("#signupForm").classList.contains("picking") ? $("#suKind button") : $("#suName")).focus();
 }
 
 // 로그인했으면 로그인 표를 같이 보냄 → 서버가 내 가게 자료를 줌 (판매율 분석 무료 횟수도 이걸로 셈). 실패하면 status 가 붙은 오류

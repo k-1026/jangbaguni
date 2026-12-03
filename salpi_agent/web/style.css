@@ -1521,6 +1521,12 @@ button.item-shop { border: 0; font: inherit; font-weight: 700; cursor: pointer; 
 /* 화살표 동그라미 안에 '무료 5회 →' — 글자가 들어가도록 옆으로만 늘림 */
 .receipt-link i.receipt-go { width: auto; padding: 0 14px; border-radius: 22px; font-size: 15px; font-weight: 800; white-space: nowrap; }
 .receipt-link:active i { box-shadow: inset 3px 3px 6px #D8D3BC, inset -3px -3px 6px #FFFFFF; }
+/* 12/4: 좁은 폰 · 큰 글자에서 '한 달 무료 →' 버튼이 글 칸을 눌러 한두 글자씩 뭉치지 않게 → 글 칸이 180px 보다 좁아지면 버튼은 아래 줄 오른쪽으로. 낱말 중간에서 줄 안 바꿈 */
+.receipt-link { flex-wrap: wrap; row-gap: 10px; }
+.receipt-link .receipt-text { flex: 1 1 180px; }
+.receipt-link i.receipt-go { margin-left: auto; }
+.receipt-link.paid .receipt-text { flex-basis: 0; }   /* 화살표만 있을 땐 한 줄 그대로 */
+.buy-link b, .buy-link small { word-break: keep-all; }
 .receipt-link:hover { background: #F7FAF3; }
 /* 구독한 사장님: 화살표만 남음 → 노랑은 그대로, 동그라미 · 화살표 크기만 식자재 구매와 같게 */
 .receipt-link.paid i.receipt-go { width: 44px; padding: 0; border-radius: 50%; font-size: 22px; font-weight: 700; }

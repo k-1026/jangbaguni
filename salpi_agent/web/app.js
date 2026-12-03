@@ -3467,23 +3467,21 @@ function dealTile(d, mine = false, rank = 0) {   // rank: 첫 화면 순위 (참
         <a href="${marketMap(d)}" target="_blank" rel="noopener">시장 지도</a></p>` : ""}
       <h3>${esc(d.kca_item)}${d.note ? `<small>${esc(d.note)}</small>` : ""}</h3>
       <p class="deal-price"><b>${won(d.price)}</b> / ${qtyText(d.qty, d.unit)}</p>
-      <p class="deal-vs">참가격 최저 ${won(d.kca_same)}<small>${esc(d.kca_chain || "")} · 같은 양</small></p>
       <p class="deal-save">${d.save_pct}% 싸요<small>${won(d.save)} 덜 내요</small></p>
-      <p class="deal-date">${kstDay(d.posted_at)} ${mine ? "올린" : "상인이 올린"} 값</p></article>`;
+</article>`;
 }
 
-// 첫 화면 '전통시장 최저가': [순위별] 많이 싼 순 한 줄로 · [종류별] 참가격 분류(채소 · 버섯 등)마다 묶음 (순위 번호는 전체 순위 그대로)
+// 첫 화면 '전통시장 최저가': [순위별] 많이 싼 순 한 줄로 · [종류별] 참가격 분류(채소 · 버섯 등)마다 묶고 그 안에서 1위부터
 let dealsAll = [], dealsBy = "rank";
 function drawDeals() {
   const ranked = dealsAll.map((d, i) => ({ d, rank: i + 1 })), tiles = (xs) => `<div class="deals-grid">${xs.map((x) => dealTile(x.d, false, x.rank)).join("")}</div>`;
   const groups = {};
-  for (const x of ranked) (groups[x.d.category || "기타"] ||= []).push(x);
+  for (const { d } of ranked) { const g = (groups[d.category || "기타"] ||= []); g.push({ d, rank: g.length + 1 }); }
   $("#dealsCard").innerHTML = `<div class="deals-view mc-seg" role="group" aria-label="보는 방법">${[["rank", "순위별"], ["kind", "종류별"]].map(([k, n]) =>
       `<button type="button" data-deals="${k}" aria-pressed="${dealsBy === k}">${n}</button>`).join("")}</div>
     ${dealsBy === "kind"
       ? Object.entries(groups).map(([c, xs]) => `<h3 class="deals-cat">${esc(c)} <small>${xs.length}개</small></h3>${tiles(xs)}`).join("")
-      : tiles(ranked)}
-    <p class="deals-note">상인이 직접 올린 값이에요. 시장에서 값이 다를 수 있어요.</p>`;
+      : tiles(ranked)}`;
 }
 $("#dealsCard")?.addEventListener("click", (e) => { const b = e.target.closest("[data-deals]"); if (b) { dealsBy = b.dataset.deals; drawDeals(); } });
 async function loadDeals() {

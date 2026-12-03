@@ -1,6 +1,6 @@
 # ① 뉴스 키워드 · ② 관계도(주산지 날씨 · 대체 품목)로 '80/10'을 지키며 더 많이 말할 수 있나 (11/30)
 
-> 기준: [1130_selective_gate.md](1130_selective_gate.md) — 검증 1년에서 정답 80% · 오답률(정반대) 10%를 지키는 문턱을 고르고, 시험 1년의 **커버리지가 늘면 도움**
+> 기준: [1130_selective_gate.md](1130_selective_gate.md) — 검증 1년에서 정답 80% · 오답률(정반대) 10%를 지키는 임계값을 고르고, 시험 1년의 **커버리지가 늘면 도움**
 > 코드: [experiments/news_ontology.py](../../salpi_agent/experiments/news_ontology.py) · 결과 원본: `salpi_agent/experiments/results/news_ontology.json`
 > 자료: `data/raw/1130_news_ontology/` — 관계도 `ontology.json`, 뉴스 제목 5,930건 (구글 뉴스 RSS, 26품목 · 최근 12개월), 주산지 날씨 (기상청 ASOS 21곳, 2021 ~ 2026-11. 진도는 자료 없음)
 > 시험: 야채 4,509건 · 과일 2,900건 (최근 1년), 지금 모델과 같은 자료 · 설정

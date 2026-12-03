@@ -42,6 +42,7 @@ from store import sales
 from store import cost_alert
 from price import price_judge
 from account import subscription
+from account import market
 from store import inventory
 from store import receipts
 from sources import supabase_db
@@ -683,7 +684,7 @@ def _clean_body(d, limits=None):
     return out
 
 
-TEXT_LIMITS = {"name": 40, "supplier": 40, "raw_name": 60, "store": 40, "district": 20, "place": 80, "unit": 10, "tab": 10, "login_id": 30}
+TEXT_LIMITS = {"market": 30, "note": 40, "kind": 12, "name": 40, "supplier": 40, "raw_name": 60, "store": 40, "district": 20, "place": 80, "unit": 10, "tab": 10, "login_id": 30}
 
 
 def _receipt_guard(fn):
@@ -768,6 +769,74 @@ def subscribe_confirm(body: ConfirmIn, authorization: str | None = Header(None))
 def subscribe_cancel(body: CancelIn, authorization: str | None = Header(None)):
     """해지 예약 (지금 기간 끝까지는 플러스). undo=true 면 해지 취소."""
     return _auth(lambda: subscription.cancel(_bearer(authorization), body.undo))
+
+
+# ---------------------------------------------------------------
+# 전통시장 상인: 나의 점포 상품 · 최저가 홍보 결제 · 메인 홍보 목록 (account/market.py, 12/3)
+# ---------------------------------------------------------------
+class ProductIn(BaseModel):
+    kca_item: str = ""
+    note: str = ""
+    price: int | None = None
+    qty: float | None = None
+    unit: str = ""
+
+
+class PriceIn(BaseModel):
+    price: int | None = None
+
+
+def _kca_items():
+    return mart()["items"]
+
+
+@app.get("/api/market/list")
+def market_list():
+    """가입 화면: 대구 구 · 군별 전통시장."""
+    return market.MARKETS
+
+
+@app.get("/api/market/products")
+def market_products(authorization: str | None = Header(None)):
+    """나의 점포: 상품 목록(참가격 최저가와 같은 양으로 비교) + 홍보 상태."""
+    return _auth(lambda: market.products(_bearer(authorization), _kca_items()))
+
+
+@app.post("/api/market/products")
+def market_add(body: ProductIn, request: Request, authorization: str | None = Header(None)):
+    _limit(request, "receipt_save")
+    return _auth(lambda: market.add_product(_bearer(authorization), _clean_body(body.model_dump(), TEXT_LIMITS), _kca_items()))
+
+
+@app.patch("/api/market/products/{pid}")
+def market_refresh(pid: int, body: PriceIn, authorization: str | None = Header(None)):
+    """[다시 올리기]: 오늘 값 · 오늘 날짜로 (메인에 3일 다시 보임)."""
+    return _auth(lambda: market.refresh_product(_bearer(authorization), pid, body.price, _kca_items()))
+
+
+@app.delete("/api/market/products/{pid}")
+def market_delete(pid: int, authorization: str | None = Header(None)):
+    return _auth(lambda: market.delete_product(_bearer(authorization), pid, _kca_items()))
+
+
+@app.post("/api/market/promo/checkout")
+def market_promo_checkout(authorization: str | None = Header(None)):
+    """홍보 결제창 열기 전: 주문 번호 · 금액(30,000원) · 결제창 열쇠 (없으면 모의 결제)."""
+    return _auth(lambda: market.checkout(_bearer(authorization)))
+
+
+@app.post("/api/market/promo/confirm")
+def market_promo_confirm(body: ConfirmIn, authorization: str | None = Header(None)):
+    """결제 확인 → 30일 홍보."""
+    out = _auth(lambda: market.confirm(_bearer(authorization), body.payment_key, body.order_id, body.amount))
+    _memo.pop("market_deals", None)   # 메인 홍보 목록에 바로 보이게
+    return out
+
+
+@app.get("/api/market/deals")
+def market_deals():
+    """메인 '전통시장 최저가': 홍보 중인 점포가 3일 안에 올린, 참가격 최저가보다 싼 상품 (싼 비율 순). 5분 보관."""
+    return _guard(lambda: memo("market_deals", lambda: market.deals(_kca_items()), ttl=300))
 
 
 @app.post("/api/receipt/save")
@@ -964,6 +1033,8 @@ class SignupIn(BaseModel):
     place: str = ""        # 나머지 주소 (선택)
     alarm: bool = False    # 알림 받기 (선택 약관)
     terms_ok: bool = False
+    kind: str = "restaurant"   # restaurant 음식점 사장님 · market 전통시장 상인
+    market: str = ""           # 상인만: 시장 이름
 
 
 class LoginIn(BaseModel):
@@ -982,6 +1053,8 @@ class StoreSetupIn(BaseModel):
     place: str = ""
     alarm: bool = False
     terms_ok: bool = False
+    kind: str = "restaurant"
+    market: str = ""
 
 
 def _bearer(authorization):

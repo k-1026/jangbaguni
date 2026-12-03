@@ -38,23 +38,23 @@ def frame(x0, x1, y0, y1, X, Y, xt, yt, xlab, ylab):
     return b
 
 
-# ---------------------------------------------------------------- ① 문턱별 곡선
+# ---------------------------------------------------------------- ① 임계값별 곡선
 def fig1():
     W, H = 960, 470
-    body = [t(W / 2, 30, "① 문턱을 올리면: 정답 ↑ · 정반대 ↓ · 말하는 비율(커버리지) ↓ — 시험 1년", 17, weight="bold"),
-            t(W / 2, 52, "문턱 = 예측 변화가 이 % 이상일 때만 \"오를 · 내릴\"이라고 말함. 점선 = 기준 (정답 80% · 정반대 10%), 세로선 = 검증 1년에서 고른 문턱", 12, INK2)]
+    body = [t(W / 2, 30, "① 임계값을 올리면: 정답 ↑ · 정반대 ↓ · 말하는 비율(커버리지) ↓ — 시험 1년", 17, weight="bold"),
+            t(W / 2, 52, "임계값 = 예측 변화가 이 % 이상일 때만 \"오를 · 내릴\"이라고 말함. 점선 = 기준 (정답 80% · 정반대 10%), 세로선 = 검증 1년에서 고른 임계값", 12, INK2)]
     for i, (name, col) in enumerate((("정답", C[0]), ("정반대", C[1]), ("커버리지 (말하는 비율)", C[2]))):
         body += [line(330 + i * 110, 70, 352 + i * 110, 70, col, 3), t(358 + i * 110, 74, name, 12, INK, "start")]
     for k, (kind, x0) in enumerate((("야채", 70), ("과일", 540))):
         x1, y0, y1 = x0 + 380, 400, 115
         X = lambda v, x0=x0, x1=x1: x0 + v / 20 * (x1 - x0)
         Y = lambda v, y0=y0, y1=y1: y0 - v / 100 * (y0 - y1)
-        body += frame(x0, x1, y0, y1, X, Y, range(0, 21, 4), range(0, 101, 20), "문턱 (예측 변화 크기)", "")
+        body += frame(x0, x1, y0, y1, X, Y, range(0, 21, 4), range(0, 101, 20), "임계값 (예측 변화 크기)", "")
         body.append(t((x0 + x1) / 2, y1 - 14, f"{kind} ({SG[kind]['n_test']:,}건)", 14, weight="bold"))
         body += [line(x0, Y(80), x1, Y(80), C[0], 1, "5 4"), line(x0, Y(10), x1, Y(10), C[1], 1, "5 4")]
         cut = SG[kind]["chosen"]["80/10"]["cut"]
         body.append(line(X(cut), y1, X(cut), y0, INK2, 1, "2 3"))
-        body.append(t(X(cut), y1 + 12, f"문턱 {cut:g}%", 11, INK2))
+        body.append(t(X(cut), y1 + 12, f"임계값 {cut:g}%", 11, INK2))
         curve = [g for g in SG[kind]["curve_test"] if g["n"]]
         at = next(g for g in curve if g["cut"] == cut)
         below = min(("opposite_pct", "coverage_pct"), key=lambda k: at[k])   # 둘 중 낮은 값의 이름표는 점 아래로
@@ -65,7 +65,7 @@ def fig1():
             body.append(f'<circle cx="{X(cut):.1f}" cy="{Y(g[key]):.1f}" r="4.5" fill="{col}" stroke="#fff" stroke-width="2"/>')
             dy = 18 if key == below else -10
             body.append(t(X(cut) + 8, Y(g[key]) + dy, f"{name} {g[key]}%", 12, INK, "start", "bold"))
-    body.append(t(W / 2, 455, "읽는 법: 정답(파랑)이 80% 점선을 넘는 건 문턱 8% 근처부터지만, 정반대(주황)가 10% 아래로 내려가려면 12% 이상 필요 → 그만큼 말하는 비율(청록)이 줄어듦", 12, INK2))
+    body.append(t(W / 2, 455, "읽는 법: 정답(파랑)이 80% 점선을 넘는 건 임계값 8% 근처부터지만, 정반대(주황)가 10% 아래로 내려가려면 12% 이상 필요 → 그만큼 말하는 비율(청록)이 줄어듦", 12, INK2))
     return svg(W, H, body)
 
 
@@ -100,7 +100,7 @@ def fig2():
             body += [f'<circle cx="{x0 + 10:.1f}" cy="{ly - 4:.1f}" r="5" fill="{col}"/>',
                      t(x0 + 20, ly, f"{name}: 말함 {g['coverage_pct']}% · 정반대 {g['opposite_pct']}% ({lo} ~ {hi})", 12, INK, "start")]
         if none:
-            body.append(t((x0 + x1) / 2, y0 - 12, f"{', '.join(none)}: 검증 1년에서 80/10을 지키는 문턱 없음", 11, INK2))
+            body.append(t((x0 + x1) / 2, y0 - 12, f"{', '.join(none)}: 검증 1년에서 80/10을 지키는 임계값 없음", 11, INK2))
     body.append(t(W / 2, 455, "읽는 법: 야채 +② 관계도는 말하는 비율이 7.9 → 12.1%로 늘지만 정반대 구간이 10%를 넘나듦. 과일은 모든 방법의 구간이 10% 위까지 걸침", 12, INK2))
     return svg(W, H, body)
 
@@ -228,7 +228,7 @@ def fig6():
               ("범위 적중 (80% 범위)", "range_hit_pct", 100, 80, "목표 80%", "range_guess_pct"),
               ("평균 오차 (%p)", "mae_pp", 20, None, "", "mae_no_change_pp")]
     pw, x0, W, H = 172, 36, 960, 400
-    body = [t(W / 2, 30, "⑥ 종류별 지표 — 지금 화면 문턱 (야채 · 과일 4%, 육류 · 수산물 2%), 시험 1년", 17, weight="bold"),
+    body = [t(W / 2, 30, "⑥ 종류별 지표 — 지금 화면 임계값 (야채 · 과일 4%, 육류 · 수산물 2%), 시험 1년", 17, weight="bold"),
             t(W / 2, 52, "점선 = 목표, 회색 눈금 = '지금 값 그대로' 찍기 (범위 · 평균 오차). 야채 · 과일은 AI 모델(다음 주 평균), 육류 · 수산물은 고정 공식(7일 뒤 값)", 12, INK2)]
     y0, y1 = 320, 110
     for i, (title, key, top, goal, glabel, tick) in enumerate(panels):

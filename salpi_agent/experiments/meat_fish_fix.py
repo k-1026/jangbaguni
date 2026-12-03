@@ -5,7 +5,7 @@
 - 세기 고르기: 예측 = 세기 × (한 달 평균과의 차이), 최대 ±cap. 세기 · cap 은 검증 1년 평균 오차가 가장 작은 것 (시험 답 안 봄)
 - 유지: 예측 0% (값이 계단처럼 변한다 = 한 번 바뀌면 머문다). 방향을 말하지 않음
 - 두 단계 학습 (수산물): ① 2% 넘게 바뀔 확률 ② 바뀐 줄만으로 배운 변화율 → 예측 = ① × ②. 씨앗 3개
-시험 = 최근 1년, 문턱 2%, 지표는 by_year.cells (plan/forecast/1201_chance_by_year.md 1절 이름)
+시험 = 최근 1년, 임계값 2%, 지표는 by_year.cells (plan/forecast/1201_chance_by_year.md 1절 이름)
 """
 import json
 import sys

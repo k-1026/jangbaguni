@@ -1,7 +1,7 @@
-"""11/30 두 작업을 같은 예측값으로 비교: 손해 비율 문턱(ontology_loop, r=2 ~ 4) vs 정답 80% · 정반대 10% 문턱(selective_gate).
+"""11/30 두 작업을 같은 예측값으로 비교: 손해 비율 임계값(ontology_loop, r=2 ~ 4) vs 정답 80% · 정반대 10% 임계값(selective_gate).
 
 실행 (salpi_agent 폴더에서): python -m experiments.compare_1130 → experiments/results/compare_1130.json
-예측값 = ontology_loop 가 저장한 검증 · 시험 1년 (results/ontology_loop_*.npz). 문턱은 모두 검증 1년에서 정한 값, 채점은 시험 1년
+예측값 = ontology_loop 가 저장한 검증 · 시험 1년 (results/ontology_loop_*.npz). 임계값은 모두 검증 1년에서 정한 값, 채점은 시험 1년
 같은 줄에 두 쪽 지표를 모두 계산: 말한 비율 · 말한 것 중 정답/정반대 (80/10 기준) · 전체 중 정반대/정답 · 손해 점수 (r × 정반대 + 그 밖의 틀림)
 구간 = 블록 부트스트랩 95% (stat_tests 와 같이 품목 안 10줄씩, 2,000번) — 이웃한 날이 닮아서 줄마다 뽑는 것(Wilson)보다 넓음
 """
@@ -44,7 +44,7 @@ def main():
     for kind, key in (("야채", "veg"), ("과일", "fruit")):
         z = np.load(RES / f"ontology_loop_{key}.npz")
         cut = choose([gate(z["p_val"], z["y_val"], x / 2) for x in range(41)], 80, 10)
-        taus = {**R_TAU[kind], "정답 80% · 정반대 10% 문턱": cut}
+        taus = {**R_TAU[kind], "정답 80% · 정반대 10% 임계값": cut}
         res[kind] = {}
         for name, tau in taus.items():
             m = {k: round(float(v), 1) for k, v in metrics(z["p_test"], z["y_test"], tau).items()}

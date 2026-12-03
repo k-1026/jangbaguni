@@ -6,10 +6,10 @@
 나누기 (미래 엿보기 막기)
 - 모델: 지금 모델과 같은 학습 / 검증 1년 / 시험 1년 (score_methods.set_masks)
 - ① 뉴스 보정: 검증 1년에서 '다음 주 변화 = a·모델 예측 + b·7일 기사 수 + c·7일 논조 + d·기사 급증 + e' (숫자 5개라 과하게 맞추기 어려움)
-- 문턱(80/10) · 범위 폭(80%)도 검증 1년에서만 정하고, 시험 1년과 실전 기록은 채점만
+- 임계값(80/10) · 범위 폭(80%)도 검증 1년에서만 정하고, 시험 1년과 실전 기록은 채점만
 지표
 - 방향: 정답률(오를 · 비슷 · 내릴 ±2% 세 갈래, 모든 예측) · 정반대(오른다 → −2% 넘게 내림, 반대도) · 오를/내릴 두 갈래
-  · 확신 있을 때만 말하기(80/10 문턱): 커버리지 · 말한 것의 정답 · 정반대 (95% 신뢰 구간)
+  · 확신 있을 때만 말하기(80/10 임계값): 커버리지 · 말한 것의 정답 · 정반대 (95% 신뢰 구간)
 - 범위: 범위 적중(다음 주 평균이 말한 범위 안) · 범위 폭(±%) · 찍기(같은 폭으로 '지금 값 그대로')
 """
 import json
@@ -102,7 +102,7 @@ def main():
                       f" | 80/10 {json.dumps(b['gate_80_10'], ensure_ascii=False)} | 범위 {b['range_80']}", flush=True)
             if label == "지금 모델":
                 base_cut, base_coef, news_cut = res[kind]["backtest"][label]["gate_80_10"]["cut"], coef, res[kind]["backtest"][label + " +① 뉴스"]["gate_80_10"]["cut"]
-        # 실전 기록: 사이트 예측(expected_change_pct) 그대로 · 같은 예측에 뉴스 보정. 문턱 · 계수는 위 검증 1년 값 그대로
+        # 실전 기록: 사이트 예측(expected_change_pct) 그대로 · 같은 예측에 뉴스 보정. 임계값 · 계수는 위 검증 1년 값 그대로
         lv = [r for r in live if r["kind"] == kind]
         idx = {n: i for i, n in enumerate(names)}
         lv = [r for r in lv if r["item"] in idx]

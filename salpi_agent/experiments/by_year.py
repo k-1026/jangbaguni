@@ -2,7 +2,7 @@
 
 실행 (salpi_agent 폴더에서): python -m experiments.by_year → experiments/results/by_year.json
 시험 k = 마지막 날에서 k년 앞의 1년. 학습 · 검증은 그 앞 (10일 띄움, learner.Data 와 같은 규칙).
-야채 · 과일 = AI 모델(문턱 4%), 육류 · 수산물 = 고정 공식(문턱 2%, 학습 없음 → 씨앗과 무관).
+야채 · 과일 = AI 모델(임계값 4%), 육류 · 수산물 = 고정 공식(임계값 2%, 학습 없음 → 씨앗과 무관).
 """
 import json
 import sys

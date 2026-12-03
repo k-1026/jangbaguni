@@ -1,8 +1,8 @@
-"""종류 4가지(야채 · 과일 · 육류 · 수산물)를 지금 화면 문턱으로 같은 지표로 채점 (12/1).
+"""종류 4가지(야채 · 과일 · 육류 · 수산물)를 지금 화면 임계값으로 같은 지표로 채점 (12/1).
 
 실행 (salpi_agent 폴더에서): python -m experiments.kinds_summary → experiments/results/kinds_summary.json
-- 야채 · 과일: AI 모델 예측값 (results/ontology_loop_*.npz, 다음 주 평균), 문턱 4% (forecast_model.CONFIDENT_PCT)
-- 육류 · 수산물: 고정 공식 예측값 (meat_eval · fish_eval 과 같은 시험, 7일 뒤 값), 문턱 2% (analysis.extra_forecast)
+- 야채 · 과일: AI 모델 예측값 (results/ontology_loop_*.npz, 다음 주 평균), 임계값 4% (forecast_model.CONFIDENT_PCT)
+- 육류 · 수산물: 고정 공식 예측값 (meat_eval · fish_eval 과 같은 시험, 7일 뒤 값), 임계값 2% (analysis.extra_forecast)
 - 범위 적중: 네 종류 모두 같은 규칙 = 폭은 검증 1년 오차의 80% 지점 (품목별, 30건 미만이면 전체), 시험 1년 채점. 찍기 = 같은 폭으로 '지금 값 그대로'
   (meat_eval · fish_eval.json 의 74.2 · 63.0% 는 70% 범위 때 값이라 쓰지 않음)
 지표 뜻은 compare_1130.metrics (정반대 = 모든 예측 중)

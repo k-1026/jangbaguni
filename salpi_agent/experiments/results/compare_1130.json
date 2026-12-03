@@ -100,7 +100,7 @@
    "pass_80_10": false,
    "pass_all_opp_10": true
   },
-  "정답 80% · 정반대 10% 문턱": {
+  "정답 80% · 정반대 10% 임계값": {
    "said_pct": 7.8,
    "said_hit_pct": 90.0,
    "said_opp_pct": 7.4,
@@ -227,7 +227,7 @@
    "pass_80_10": false,
    "pass_all_opp_10": true
   },
-  "정답 80% · 정반대 10% 문턱": {
+  "정답 80% · 정반대 10% 임계값": {
    "said_pct": 12.3,
    "said_hit_pct": 83.5,
    "said_opp_pct": 12.6,

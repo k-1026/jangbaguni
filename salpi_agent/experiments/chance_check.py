@@ -1,7 +1,7 @@
 """네 종류 채점이 우연인지 확인: ① 씨앗 3개로 다시 학습 ② 시험 1년을 3구간으로 ③ 찍기와 비교(PT 검정 · 주 단위 부트스트랩).
 
 실행 (salpi_agent 폴더에서): python -m experiments.chance_check → experiments/results/chance_check.json
-야채 · 과일 = AI 모델(문턱 4%), 육류 · 수산물 = 지금 쓰는 고정 공식(문턱 2%) + 참고로 AI. 저장 · 교체 없음.
+야채 · 과일 = AI 모델(임계값 4%), 육류 · 수산물 = 지금 쓰는 고정 공식(임계값 2%) + 참고로 AI. 저장 · 교체 없음.
 """
 import json
 import sys
@@ -107,7 +107,7 @@ def main():
             r = {"score": show(vec(pt, D.y[D.test], halves(pv, D.y[D.val], D.item[D.val], D.item[D.test]), 4.0))}
             if s == SEEDS[0]:
                 res[kind].update(full(D, pv, pt, 4.0))
-            if kind == "야채":   # 앞 실험: 80/10 문턱에서 커버리지가 느는지
+            if kind == "야채":   # 앞 실험: 80/10 임계값에서 커버리지가 느는지
                 r["gate"] = {"지금": gate8010(pv, D.y[D.val], pt, D.y[D.test])}
                 for label, extra in (("+7일 비+대체", ["rwx_rain7", "sub_chg7"]), ("+날씨4+대체", N.NEW["region_wx"] + N.NEW["subs"])):
                     vp, tp, _ = N.fit_predict(D, {**cfg, "features": cfg["features"] + extra})

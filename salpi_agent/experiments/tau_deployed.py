@@ -1,8 +1,8 @@
-"""배포된 모델 1개(씨앗 평균 아님)로 문턱을 0.1% 단위로 바꿔 가며 채점 (0 ~ 10%, 야채 · 과일). 저장 · 교체 없음 (12/2).
+"""배포된 모델 1개(씨앗 평균 아님)로 임계값을 0.1% 단위로 바꿔 가며 채점 (0 ~ 10%, 야채 · 과일). 저장 · 교체 없음 (12/2).
 
 실행 (salpi_agent 폴더에서): python -m experiments.tau_deployed → experiments/results/tau_deployed.json
-- 보관함의 지금 모델 설정 · 같은 나누기 · 같은 씨앗(7)으로 learner.evaluate 와 똑같이 학습 → 문턱 4% 값이 보관함 기록과 같은지 먼저 확인
-- 칸: 방향(문턱 없음) · 말한 예측 · 전체(정답 + 오답 + 판단 보류 = 100) · 오답률(정반대). 검증 1년 · 시험 1년 둘 다
+- 보관함의 지금 모델 설정 · 같은 나누기 · 같은 씨앗(7)으로 learner.evaluate 와 똑같이 학습 → 임계값 4% 값이 보관함 기록과 같은지 먼저 확인
+- 칸: 방향(임계값 없음) · 말한 예측 · 전체(정답 + 오답 + 판단 보류 = 100) · 오답률(정반대). 검증 1년 · 시험 1년 둘 다
 """
 import json
 import sys
@@ -49,7 +49,7 @@ def main():
         res[kind] = {"model": blob["version"], "same_as_blob": all(a == b for a, b in same.values()), "check": same,
                      "fit": span(D.pre), "val": span(D.val), "test": span(D.test),
                      "방향 정답률": {"검증": L.score(pv, yv, np.zeros(len(yv)))["up_down_hit_pct"], "시험": got["up_down_hit_pct"]},
-                     "rows": [{"문턱": t, "검증": row(pv, yv, t), "시험": row(pt, yt, t)} for t in TAUS]}
+                     "rows": [{"임계값": t, "검증": row(pv, yv, t), "시험": row(pt, yt, t)} for t in TAUS]}
     OUT.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print("저장:", OUT)
 

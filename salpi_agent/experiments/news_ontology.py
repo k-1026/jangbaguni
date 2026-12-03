@@ -3,7 +3,7 @@
 실행 (salpi_agent 폴더에서): python -m experiments.news_ontology → experiments/results/news_ontology.json
 자료: data/raw/1130_news_ontology (ontology.json · news_titles.csv · region_weather.csv, 받는 법은 그 폴더 fetch.py)
 판정 (plan/forecast/1130_selective_gate.md 기준):
-- 문턱은 검증 1년에서 80/10 을 지키는 가장 낮은 값 → 시험 1년 채점. **같은 80/10에서 커버리지(말한 비율)가 늘면 도움**
+- 임계값은 검증 1년에서 80/10 을 지키는 가장 낮은 값 → 시험 1년 채점. **같은 80/10에서 커버리지(말한 비율)가 늘면 도움**
 - 전부 채점 정답 · 정반대 · 평균 오차도 같이, 지금 모델과 차이는 McNemar(같은 시험 줄 짝 비교) p 값
 - 요인별 영향력 = 그 묶음을 뺐을 때(모두 넣은 모델 기준) 커버리지 · 정반대가 얼마나 나빠지나 + 나무 중요도
 - ① 뉴스는 최근 12개월만 받음 (NEWS_FROM~) = 시험 1년뿐 → 학습 요인으로 못 씀. 대신 학습 없는 규칙으로 시험 1년에서 확인:
@@ -197,7 +197,7 @@ def main():
             res[kind][label] = r
             g = r["gate_80_10"]["test"] or {}
             print(f"  {label:<14} 전부: 정답 {r['all_hit_pct']}% 정반대 {r['all_opposite_pct']}% 오차 {r['mae_pp']}"
-                  f" | 80/10 문턱 {r['gate_80_10']['cut']} → 커버리지 {g.get('coverage_pct')}% 정답 {g.get('hit_pct')}% 정반대 {g.get('opposite_pct')}%"
+                  f" | 80/10 임계값 {r['gate_80_10']['cut']} → 커버리지 {g.get('coverage_pct')}% 정답 {g.get('hit_pct')}% 정반대 {g.get('opposite_pct')}%"
                   f" | p {r.get('mcnemar_p_vs_base', '-')} | 중요도 {r['importance_new']}", flush=True)
     OUT.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"\n→ {OUT}")

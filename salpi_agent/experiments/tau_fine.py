@@ -1,7 +1,7 @@
-"""문턱을 0.1% 단위로 바꿔 가며 채점 (0 ~ 10%). 야채 · 과일 = AI 모델 씨앗 3개 평균, 육류 · 수산물 = 고정 공식. 저장 · 교체 없음 (12/2).
+"""임계값을 0.1% 단위로 바꿔 가며 채점 (0 ~ 10%). 야채 · 과일 = AI 모델 씨앗 3개 평균, 육류 · 수산물 = 고정 공식. 저장 · 교체 없음 (12/2).
 
 실행 (salpi_agent 폴더에서): python -m experiments.tau_fine → experiments/results/tau_fine.json
-문턱에 따라 바뀌는 지표만: 커버리지 · 말한 예측의 방향 정답률 · 오답률(정반대). 검증 1년 · 시험 1년 둘 다 (문턱은 검증에서 골라야 함).
+임계값에 따라 바뀌는 지표만: 커버리지 · 말한 예측의 방향 정답률 · 오답률(정반대). 검증 1년 · 시험 1년 둘 다 (임계값은 검증에서 골라야 함).
 자료 · 나누기 · 설정은 chance_check 와 같음 (최근 1년 시험, 보관함 설정).
 """
 import json
@@ -37,7 +37,7 @@ assert sweep(np.array([5.0, -5.0, 0.5]), np.array([6.0, 6.0, 0.0]))[40].round(1)
 
 def table(val, test, n_val, n_test):
     return {"n_val": n_val, "n_test": n_test,
-            "rows": [{"문턱": t, **{f"검증 {k}": round(float(v), 1) for (k, _), v in zip(KEYS, val[i])},
+            "rows": [{"임계값": t, **{f"검증 {k}": round(float(v), 1) for (k, _), v in zip(KEYS, val[i])},
                       **{f"시험 {k}": round(float(v), 1) for (k, _), v in zip(KEYS, test[i])},
                       "시험 말한 건수": int(round(test[i][0] * n_test / 100))} for i, t in enumerate(TAUS)]}
 
@@ -58,7 +58,7 @@ def main():
             pv, pt = run(D, cfg)
             vs.append(sweep(pv, D.y[D.val]))
             ts.append(sweep(pt, D.y[D.test]))
-            print(kind, "씨앗", s, "문턱 4%:", ts[-1][40].round(1).tolist(), flush=True)
+            print(kind, "씨앗", s, "임계값 4%:", ts[-1][40].round(1).tolist(), flush=True)
         res[kind] = {"model": blob.get("version", "기본 설정"), "seeds": list(C.SEEDS), "last_day": str(D.asof.max()),
                      "seed_spread_at_4": (np.max(ts, axis=0) - np.min(ts, axis=0))[40].round(2).tolist(),
                      **table(np.mean(vs, axis=0), np.mean(ts, axis=0), int(D.val.sum()), int(D.test.sum()))}

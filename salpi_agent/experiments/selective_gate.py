@@ -2,7 +2,7 @@
 
 실행 (salpi_agent 폴더에서): python -m experiments.selective_gate → experiments/results/selective_gate.json
 - 자료 · 모델 · 나누기는 score_methods 와 같음 (다음 주 평균, 학습 / 검증 1년 / 시험 1년)
-- 확신 = 예측 변화 크기 |예측%|. 문턱은 **검증 1년에서만** 고르고 시험 1년은 채점만
+- 확신 = 예측 변화 크기 |예측%|. 임계값은 **검증 1년에서만** 고르고 시험 1년은 채점만
 - 말한 예측만 채점: 정답(오를 · 내릴 ±2% 세 갈래가 맞음) · 정반대(오른다 했는데 −2% 넘게 내림, 반대도) · 커버리지(말한 비율)
 - 모든 숫자에 95% 신뢰 구간(Wilson) — 건수가 적으면 구간이 넓어 '80%'라고 말할 수 없음
 """
@@ -20,7 +20,7 @@ from price import seoul_history as SH
 OUT = Path(__file__).resolve().parent / "results" / "selective_gate.json"
 CUTS = [x / 2 for x in range(0, 41)]  # 0 ~ 20%, 0.5 간격
 TARGETS = {"80/10": (80, 10), "80/5": (80, 5)}
-MIN_N = 30  # 검증에서 이보다 적게 말하면 문턱 후보에서 뺌
+MIN_N = 30  # 검증에서 이보다 적게 말하면 임계값 후보에서 뺌
 
 
 def wilson(k, n, z=1.96):
@@ -46,7 +46,7 @@ def gate(pred, act, cut):
 
 
 def choose(curve, hit_t, opp_t):
-    """검증 곡선에서 목표를 지키는 가장 낮은 문턱 (= 가장 많이 말함)."""
+    """검증 곡선에서 목표를 지키는 가장 낮은 임계값 (= 가장 많이 말함)."""
     for g in curve:
         if g["n"] >= MIN_N and g["hit_pct"] >= hit_t and g["opposite_pct"] <= opp_t:
             return g["cut"]

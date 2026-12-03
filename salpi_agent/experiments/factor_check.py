@@ -1,4 +1,4 @@
-"""① 야채에 관계도 요인을 더하면 화면 문턱(4%) 성적이 바뀌나 (씨앗 3개) ② 육류 공식 세기별 '100번 중' 결과 (3개 해). 채점만, 저장 · 교체 없음 (12/2).
+"""① 야채에 관계도 요인을 더하면 화면 임계값(4%) 성적이 바뀌나 (씨앗 3개) ② 육류 공식 세기별 '100번 중' 결과 (3개 해). 채점만, 저장 · 교체 없음 (12/2).
 
 실행 (salpi_agent 폴더에서): python -m experiments.factor_check → experiments/results/factor_check.json
 지표는 by_year.cells (plan/forecast/1201_chance_by_year.md 1절 이름). 요인 · 자료는 news_ontology.py 와 같음
@@ -65,5 +65,5 @@ def meat():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    r = {"육류 세기별 (100번 중)": meat(), "야채 요인 추가 (문턱 4%)": veg()}
+    r = {"육류 세기별 (100번 중)": meat(), "야채 요인 추가 (임계값 4%)": veg()}
     OUT.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -3456,7 +3456,7 @@ if (MARKET_ACC) {
 const kstDay = (iso) => new Date(iso).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" });
 const qtyText = (q, u) => `${+(+q).toFixed(2)}${u}`;
 const PROMO_BEN = [["첫 화면에 우리 점포가 보여요", "참가격 최저가보다 싼 상품만 '홍보'로"], ["같은 양으로 비교해 보여 줘요", "대형마트 최저가보다 얼마 싼지 한눈에"],
-  ["순서는 싼 비율 순", "돈을 더 내도 위로 올리지 않아요"], ["올린 값은 3일 동안", "지나면 다시 올려 오늘 값을 지켜요"]];
+  ["순서는 많이 싼 순", "돈을 더 내도 위로 올리지 않아요"], ["결제하면 한 달 내내", "30일 동안 고른 상품이 첫 화면에 계속 보여요"]];
 
 const marketMap = (d) => `https://map.kakao.com/?q=${encodeURIComponent(`대구 ${d.market}`)}`;
 function dealTile(d, mine = false) {
@@ -3497,24 +3497,25 @@ async function loadStall() {
   } catch (e) { $("#stallList").innerHTML = `<p class="muted">${esc(e.message)}</p>`; $("#stallPromo").innerHTML = ""; }
 }
 function renderStall() {
-  const { products, promo } = stall, picked = products.filter((p) => p.featured && p.cheaper), shown = picked.filter((p) => p.fresh);
+  const { products, promo } = stall, picked = products.filter((p) => p.featured && p.cheaper);
   $("#stallCount").textContent = products.length ? `${products.length}개` : "";
   $("#stallPromo").classList.toggle("on", promo.on);
   $("#stallPromo").innerHTML = promo.on
     ? `<div><span class="deal-tag">홍보 중</span><h2>${mmdd(promo.until)}까지 첫 화면에 홍보하고 있어요</h2>
-         <p class="muted">고른 홍보 상품 ${picked.length}개 중 지금 첫 화면에 ${shown.length}개 · 3일 안에 올린 값만 보여요</p></div>
+         <p class="muted">${picked.length ? `고른 상품 ${picked.length}개가 첫 화면에 보이고 있어요` : "홍보할 상품을 골라 주세요. 고른 상품만 첫 화면에 보여요"}</p></div>
        <button class="pay-btn" type="button" data-promo>홍보 상품 바꾸기 · 연장</button>`
     : `<div><h2>최저가 상품 홍보하기</h2>
          <p class="muted">참가격 최저가보다 싼 상품 중 최대 3개를 골라 살피 첫 화면 '전통시장 최저가'에 올려요 · 월 30,000원</p></div>
        <button class="pay-btn" type="button" data-promo>홍보하기</button>`;
+  // 한 상품: 맨 위 줄 = 올린 날 + [수정] [삭제] (같은 줄에 나란히) → 품목 · 값 · 참가격 비교
   $("#stallList").innerHTML = products.length ? products.map((p) => { const ed = stallEdit === p.id; return `<div class="sp-item${p.cheaper ? " cheap" : ""}" data-id="${p.id}">
+      <div class="sp-head"><p class="sp-date">${ed ? "저장하면 오늘 올린 값이 돼요" : `${kstDay(p.posted_at)} 올린 값`}</p>
+        <div class="sp-btns">${ed ? `<button type="button" class="signup-side dark" data-save>저장</button><button type="button" class="sp-del" data-cancel>취소</button>`
+          : `<button type="button" class="signup-side" data-edit>수정</button><button type="button" class="sp-del" data-del>삭제</button>`}</div></div>
       <div class="sp-main"><b>${esc(p.kca_item)}</b>${p.featured && p.cheaper ? ` <span class="deal-tag">홍보 상품</span>` : ""}${p.note ? ` <small>${esc(p.note)}</small>` : ""}
         <p class="sp-price">${ed ? `<input class="sp-price-in" inputmode="numeric" value="${p.price}" aria-label="${esc(p.kca_item)} 판매가">원` : won(p.price)} / ${qtyText(p.qty, p.unit)}</p>
         <p class="sp-vs ${p.cheaper ? "ok" : ""}">${p.kca_same == null ? "참가격과 비교할 수 없어요"
-          : p.cheaper ? `참가격 최저 ${won(p.kca_same)}보다 <b>${p.save_pct}% 싸요</b>` : `참가격 최저 ${won(p.kca_same)}보다 싸지 않아 홍보에 안 보여요`}</p>
-        <p class="sp-date ${p.fresh ? "" : "old"}">${ed ? "저장하면 오늘 올린 값으로 다시 3일 보여요" : `${kstDay(p.posted_at)} 올린 값${p.fresh ? "" : " · 3일이 지나 첫 화면에서 내려갔어요"}`}</p></div>
-      <div class="sp-btns">${ed ? `<button type="button" class="signup-side dark" data-save>저장</button><button type="button" class="sp-del" data-cancel>취소</button>`
-        : `<button type="button" class="signup-side" data-edit>수정</button><button type="button" class="sp-del" data-del>삭제</button>`}</div></div>`; }).join("")
+          : p.cheaper ? `참가격 최저 ${won(p.kca_same)}보다 <b>${p.save_pct}% 싸요</b>` : `참가격 최저 ${won(p.kca_same)}보다 싸지 않아 홍보에 안 보여요`}</p></div></div>`; }).join("")
     : `<p class="muted">아직 올린 상품이 없어요. 왼쪽에서 첫 상품을 올려 주세요.</p>`;
 }
 const PROMO_MAX = 3;   // 서버 account/market.py FEATURE_MAX 와 같게
@@ -3537,7 +3538,7 @@ function drawPromo(err = "") {
       <h4 class="promo-pick-h">홍보할 상품 고르기 <small>${n} / ${PROMO_MAX}개</small></h4>
       ${cheap.length ? `<div class="promo-pick">${cheap.map((x) => { const c = promoPick.has(x.id), off = !c && n >= PROMO_MAX; return `<label class="${c ? "on" : ""}${off ? " off" : ""}">
           <input type="checkbox" data-pick="${x.id}"${c ? " checked" : ""}${off ? " disabled" : ""}>
-          <span><b>${esc(x.kca_item)}</b><small>${won(x.price)} / ${qtyText(x.qty, x.unit)} · <em>${x.save_pct}% 싸요</em>${x.fresh ? "" : " · 3일이 지나 [수정]에서 다시 저장해야 보여요"}</small></span></label>`; }).join("")}</div>
+          <span><b>${esc(x.kca_item)}</b><small>${won(x.price)} / ${qtyText(x.qty, x.unit)} · <em>${x.save_pct}% 싸요</em></small></span></label>`; }).join("")}</div>
         <p class="promo-tip">참가격 최저가보다 싼 상품만 고를 수 있어요${stall.products.length > cheap.length ? ` (싸지 않은 상품 ${stall.products.length - cheap.length}개는 빠짐)` : ""}</p>`
         : `<p class="promo-count">아직 참가격보다 싼 상품이 없어요. 상품을 먼저 올려 주세요.</p>`}
       ${n ? `<p class="promo-count">첫 화면에 이렇게 보여요</p>
@@ -3602,19 +3603,27 @@ if (MARKET_VIEW) {
   $("#stallWhere").onclick = (e) => { if (e.target.closest("[data-where]")) openStallWhere(); };
   loadStall();
   // 참가격 품목 고르기: 분류 → 그 분류의 품목 (품목이 많아 한 목록에서 찾기 어려움)
-  let stallKca = {}, kcaCats = {}, spCat = null;
+  let stallKca = {}, kcaCats = {}, spCat = null, spQ = "";
+  const itemBtn = (x, cat) => `<li><button type="button" data-pk-item="${esc(x.name)}"><b>${esc(x.name)}</b><small>${cat ? `${esc(x.category)} · ` : ""}최저 ${won(x.low)}</small></button></li>`;
+  const drawItems = () => {
+    const q = spQ.replace(/\s/g, ""), hits = q ? Object.values(stallKca).filter((x) => x.name.replace(/\s/g, "").includes(q)) : kcaCats[spCat] || [];
+    $("#spItems").innerHTML = hits.length ? hits.map((x) => itemBtn(x, !!q)).join("") : `<li class="sp-none">찾는 품목이 없어요</li>`;
+    document.querySelectorAll("#spPick [data-pk-cat]").forEach((b) => b.setAttribute("aria-current", !q && b.dataset.pkCat === spCat));
+  };
   const drawPick = () => {
     const box = $("#spPick"), v = $("#spItem").value;
     if (v) {
       box.innerHTML = `<div class="sp-chosen"><span><small>${esc(stallKca[v].category)}</small><b>${esc(v)}</b></span>
         <button type="button" class="signup-side" data-pk="again">다른 품목</button></div>`;
-    } else if (spCat) {
-      box.innerHTML = `<div class="sp-crumb"><button type="button" data-pk="back">‹ 분류</button><b>${esc(spCat)}</b><small>${kcaCats[spCat].length}개</small></div>
-        <div class="sp-items">${kcaCats[spCat].map((x) => `<button type="button" data-pk-item="${esc(x.name)}"><b>${esc(x.name)}</b><small>최저 ${won(x.low)}</small></button>`).join("")}</div>`;
-    } else {
-      box.innerHTML = `<div class="sp-cats">${Object.entries(kcaCats).map(([c, xs]) =>
-        `<button type="button" data-pk-cat="${esc(c)}"><b>${esc(c)}</b><small>${xs.length}개 ›</small></button>`).join("")}</div>`;
+      return;
     }
+    spCat ||= Object.keys(kcaCats)[0];
+    box.innerHTML = `<input class="login-input sp-search" id="spSearch" type="search" value="${esc(spQ)}" placeholder="품목 검색 (예: 배추, 양파)" autocomplete="off" aria-label="참가격 품목 검색">
+      <div class="sp-cols"><ul class="sp-cats">${Object.entries(kcaCats).map(([c, xs]) =>
+        `<li><button type="button" data-pk-cat="${esc(c)}"><b>${esc(c)}</b><small>${xs.length}</small></button></li>`).join("")}</ul>
+        <ul class="sp-items" id="spItems"></ul></div>`;
+    drawItems();
+    $("#spSearch").oninput = (e) => { e.stopPropagation(); spQ = e.target.value.trim(); drawItems(); };
   };
   getJSON("/api/mart").then((m) => {
     kcaNames = m.items.map((x) => x.name);
@@ -3637,10 +3646,9 @@ if (MARKET_VIEW) {
   $("#spPick").onclick = (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.pkCat) { spCat = b.dataset.pkCat; drawPick(); $("#spPick button")?.focus(); }
+    if (b.dataset.pkCat) { spCat = b.dataset.pkCat; spQ = ""; $("#spSearch").value = ""; drawItems(); $("#spItems").scrollTop = 0; }
     else if (b.dataset.pkItem) { pickItem(b.dataset.pkItem); stallMsg()(""); }
-    else if (b.dataset.pk === "back") { spCat = null; drawPick(); }
-    else if (b.dataset.pk === "again") pickItem("");   // 고르던 분류로 돌아감
+    else if (b.dataset.pk === "again") { pickItem(""); $("#spSearch")?.focus(); }   // 고르던 분류 · 검색어 그대로
   };
   $("#stallForm").oninput = () => stallMsg()("");   // 고치기 시작하면 지난 안내는 지움
   $("#stallForm").onsubmit = async (e) => {
@@ -3656,7 +3664,7 @@ if (MARKET_VIEW) {
       stall = await authCall("/api/market/products", { token: readLogin()?.access_token, body });
       renderStall();
       msg("");
-      $("#stallForm").reset(); spCat = null; pickItem("");
+      $("#stallForm").reset(); spQ = ""; pickItem("");
     } catch (err) { msg(err.message); } finally { if (btn) btn.disabled = false; }
   };
   $("#stallPromo").onclick = (e) => { if (e.target.closest("[data-promo]")) promoIntro(); };

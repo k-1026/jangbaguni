@@ -160,7 +160,7 @@ def _push(user, payload, web=True):
 def payload_for(user, outlook=None):
     text = kakao_alert.message(supabase_db.store_of(user), outlook, store_costs.target_of(user))
     first, _, rest = text.partition("\n")
-    return {"title": first.replace("[살피] ", "살피 · "), "body": rest, "url": "/m/#/store", "tag": "salpi-morning"}
+    return {"title": first.replace("[살피] ", "살피 · "), "body": rest, "url": "/?page=store", "tag": "salpi-morning"}
 
 
 def test(token, outlook=None, to="all"):

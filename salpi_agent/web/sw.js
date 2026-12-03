@@ -1,8 +1,8 @@
 // 살피 앱 백그라운드 작업 (서비스 워커) — /sw.js 로 열려서 사이트 전체(/)를 맡음
 // 1) 앱 알림: 서버가 보낸 아침 시세 알림(push)을 휴대폰 알림으로 띄우고, 누르면 살피를 엶
 // 2) 빠르게 열기: 화면 파일(app.js · style.css · 아이콘)은 저장해 두고 뒤에서 새로 받음. 시세 · 원가 같은 /api 는 늘 서버에서
-const CACHE = "salpi-v4";   // 모바일 파일 주소가 /mobile/ 로 바뀌어 새로 받게
-const SHELL = ["/m/", "/mobile/app.css?v=1", "/mobile/js/main.js?v=1", "/mobile/img/splash_logo.webp",
+const CACHE = "salpi-v5";   // 12/3: 홈 화면 앱 시작 화면을 예전 /m/ → 지금 첫 화면(/)으로 바꿔 새로 받게
+const SHELL = ["/",
   "/static/img/icon-192.png", "/static/img/salpi_face.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
@@ -43,7 +43,7 @@ self.addEventListener("push", (e) => {
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "살피", {
     body: d.body || "오늘 시세를 확인해 보세요", icon: "/static/img/icon-192.png", badge: "/static/img/badge-96.png",
-    tag: d.tag || "salpi-morning", renotify: true, data: { url: d.url || "/m/?source=push" } }));
+    tag: d.tag || "salpi-morning", renotify: true, data: { url: d.url || "/" } }));
 });
 
 self.addEventListener("notificationclick", (e) => {

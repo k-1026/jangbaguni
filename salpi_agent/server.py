@@ -260,7 +260,10 @@ KEY_NAMES = ["AT_SALE_API_KEY", "AT_PERDAY_API_KEY", "AT_REALTIME_API_KEY", "KMA
 # 모바일 앱 화면 (MVVM, mobile/) — 데스크톱 화면(/)과 파일을 따로 둬서 서로 건드리지 않음
 @app.get("/m")
 @app.get("/m/")
-def mobile_app():
+def mobile_app(source: str = ""):
+    # 12/3: 예전에 홈 화면에 추가한 아이폰 앱은 시작 주소가 /m/?source=app 로 굳어 있음 → 지금 첫 화면으로 보냄 (주소로 직접 연 /m 은 그대로)
+    if source in ("app", "push"):
+        return RedirectResponse(f"/?source={source}")
     return FileResponse(MOBILE / "index.html", headers={"Cache-Control": "no-cache"})
 
 

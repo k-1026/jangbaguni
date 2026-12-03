@@ -88,6 +88,23 @@ def _store_meta(store_id, name, district):
     return {"store_id": store_id, "store_name": name, "district": district}
 
 
+def _kind(d):
+    """가입 종류: 음식점 사장님(restaurant) · 전통시장 상인(market, 시장 이름 필수). → (종류, 시장 이름 · 없으면 None)"""
+    kind = d.get("kind") or "restaurant"
+    if kind not in ("restaurant", "market"):
+        raise AuthError("가입 종류를 골라 주세요.")
+    market = (d.get("market") or "").strip()[:30]
+    if kind == "market" and not market:
+        raise AuthError("점포가 있는 시장을 골라 주세요.")
+    return kind, market if kind == "market" else None
+
+
+def _store_row(store_id, owner, name, gu, kind, market):
+    row = {"id": store_id, "owner_id": owner, "name": name, "district": gu, "is_demo": False}
+    # 음식점은 kind · market 칸을 보내지 않음 → schema.sql H 절을 아직 안 돌린 DB 에서도 음식점 가입은 그대로 됨
+    return row | ({"kind": "market", "market": market, "business_type": "전통시장"} if kind == "market" else {})
+
+
 def _profile(user, store=False):
     meta = user.get("user_metadata") or {}
     if store is False:   # 계정 정보에 가게가 복사돼 있으면 표를 다시 읽지 않음
@@ -107,6 +124,7 @@ def _profile(user, store=False):
             "store_id": store["id"] if store else None, "store_name": store["name"] if store else None,
             "district": store["district"] if store else None, "business_type": store["business_type"] if store else None,
             "place": meta.get("place"), "costs": meta.get("store_costs"),
+            "kind": meta.get("store_kind") or "restaurant", "market": meta.get("market"),   # 전통시장 상인이면 market · 시장 이름
             "avatar": photo or base_avatar, "base_avatar": base_avatar,   # base_avatar = 내가 올린 사진이 없을 때 보이는 사진 (카카오 사진)
             "custom_photo": bool(photo)}
 
@@ -138,6 +156,7 @@ def signup(d):
         raise AuthError("가게 이름을 입력해 주세요.")
     if gu not in DAEGU_GU:
         raise AuthError("가게가 있는 구 · 군을 골라 주세요.")
+    kind, market = _kind(d)
     if not d.get("terms_ok"):
         raise AuthError("필수 약관에 동의해 주세요.")
     if _by_phone(phone):
@@ -146,14 +165,15 @@ def signup(d):
     r = _call("POST", "admin/users", admin=True, json={
         "email": _email(login_id), "password": pw, "email_confirm": True,
         "user_metadata": {"name": name, "login_id": login_id.lower(), "phone": phone, "alarm": bool(d.get("alarm")),
-                          "place": (d.get("place") or "").strip(), **_store_meta(store_id, store, gu)}})
+                          "place": (d.get("place") or "").strip(), **_store_meta(store_id, store, gu),
+                          "store_kind": kind, "market": market}})
     if r.status_code in (409, 422) and "already" in r.text:
         raise AuthError("이미 쓰고 있는 아이디예요. 다른 아이디로 정해 주세요.", 409)
     if not r.ok:
         raise ApiError(f"계정을 만들지 못했어요 ({r.status_code})")
     user = r.json()
     try:
-        db.insert("stores", [{"id": store_id, "owner_id": user["id"], "name": store, "district": gu, "is_demo": False}])
+        db.insert("stores", [_store_row(store_id, user["id"], store, gu, kind, market)])
     except Exception:
         _call("DELETE", f"admin/users/{user['id']}", admin=True)   # 가게를 못 만들면 계정도 되돌림 (반쪽 가입 방지)
         raise
@@ -258,12 +278,13 @@ def setup_store(token, d):
             raise AuthError("가게 이름을 입력해 주세요.")
         if gu not in DAEGU_GU:
             raise AuthError("가게가 있는 구 · 군을 골라 주세요.")
+        kind, market = _kind(d)
         if not d.get("terms_ok"):
             raise AuthError("필수 약관에 동의해 주세요.")
         store_id = str(uuid.uuid4())
-        db.insert("stores", [{"id": store_id, "owner_id": user["id"], "name": store, "district": gu, "is_demo": False}])
+        db.insert("stores", [_store_row(store_id, user["id"], store, gu, kind, market)])
         meta = {**(user.get("user_metadata") or {}), "name": name, "display_name": name, "alarm": bool(d.get("alarm")), "place": (d.get("place") or "").strip(),
-                **_store_meta(store_id, store, gu)}
+                **_store_meta(store_id, store, gu), "store_kind": kind, "market": market}
         r = _call("PUT", f"admin/users/{user['id']}", admin=True, json={"user_metadata": meta})
         if not r.ok:
             raise ApiError(f"사장님 정보를 저장하지 못했어요 ({r.status_code})")

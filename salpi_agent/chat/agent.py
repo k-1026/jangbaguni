@@ -70,6 +70,8 @@ CACHED = {}
 # 지금 질문한 사장님의 (가게 번호, 원가율 기준 %) — SalpiAgent.ask 가 질문 하나 동안 넣음. 없으면 시연 가게 · 40%
 _STORE = contextvars.ContextVar("salpi_store", default=None)
 ANON = "anon"   # 로그인 안 한 사람: 가게 자료를 보여 주지 않음 (12/1 보안)
+LOGIN_REPLY = ("이 질문은 **로그인이 필요해요**. 마진 · 원가율 · 내일 준비량은 우리 가게 메뉴 · 비용 · 판매 기록으로 계산해요.\n"
+               "오른쪽 위 [로그인]을 누른 뒤 다시 물어봐 주세요. 재료 시세 · 다음 주 예측은 로그인 없이도 물어볼 수 있어요.")
 LOGIN_NEEDED = {"error": "로그인이 필요해요. 로그인하면 우리 가게 자료(영수증 · 메뉴 · 판매 기록)로 답해 드려요.", "login_required": True}
 
 
@@ -837,6 +839,11 @@ class SalpiAgent:
     def _ask(self, message, on_text=None, on_status=None):
         t0 = time.time()
         message = text = button(message)   # 직접 친 버튼 질문도 버튼 답으로
+        if text in QUICK and self.store_ctx[0] == ANON and BUTTON_ROUTES.get(text, ["시세"]) != ["시세"]:   # 로그인 전 가게 버튼
+            if on_text:
+                on_text(LOGIN_REPLY)
+            self.model, self.last_route, self.last_tools = "로그인 안내(AI 없음)", BUTTON_ROUTES[text], ["안내:버튼", "로그인 필요"]
+            return LOGIN_REPLY
         if text in QUICK:   # 화면 버튼 질문: AI 없이 도구 값으로 바로 (보통 1초 안)
             try:
                 reply = QUICK[text]()
@@ -860,6 +867,15 @@ class SalpiAgent:
         kinds, how = route(message, self.key, [t for _, t in self.history])
         route_ms = round((time.time() - t0) * 1000)
         self.last_route = kinds
+        # 로그인 전에는 시세 질문만: 원가 · 마진 · 내일 준비는 우리 가게 자료(메뉴 · 비용 · 판매 기록)가 있어야 해서 AI 없이 로그인 안내
+        login_note = self.store_ctx[0] == ANON and any(k != "시세" for k in kinds)
+        if login_note:
+            kinds = [k for k in kinds if k == "시세"]
+            if not kinds:
+                if on_text:
+                    on_text(LOGIN_REPLY)
+                self.model, self.last_tools = "로그인 안내(AI 없음)", [f"안내:{how}", "로그인 필요"]
+                return LOGIN_REPLY
         if len(kinds) == 1:
             jobs = [(kinds[0], message, on_text, on_status)]
         else:   # 섞인 질문: 담당마다 자기 몫만 답하게 하고 동시에 부름 (차례로 부르면 두 배 걸림)
@@ -872,6 +888,10 @@ class SalpiAgent:
             reply = results[0][0]
         else:
             reply = "\n\n".join(f"**{AGENT_NAMES[k]}**\n{r[0]}" for k, r in zip(kinds, results))
+        if login_note:   # 시세 + 가게 질문이 섞이면 시세만 답하고 끝에 로그인 안내
+            reply += "\n\n" + LOGIN_REPLY
+            if on_text and len(results) == 1:
+                on_text("\n\n" + LOGIN_REPLY)
         # chat_logs.tools 에 길 · 도구 · 단계별 시간 · 숫자 검사
         # 예: 안내:모델 · 담당:원가 · (도구들) · 시간:안내 420ms · 시간:원가 9800ms · 숫자:8개 모두 도구값
         self.last_tools = ([f"안내:{how}"] + [f"담당:{k}" for k in kinds] + [t for r in results for t in r[1]]

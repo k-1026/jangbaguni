@@ -902,6 +902,17 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .cam-view { position: relative; flex: none; height: var(--cam-h); aspect-ratio: 2 / 3; max-width: 100%; border-radius: 12px; overflow: hidden; background: #111; }
 .cam-view video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cam-frame { position: absolute; inset: 4% 8%; border: 2px dashed rgba(255,255,255,.8); border-radius: 10px; pointer-events: none; }
+.cam-view video { cursor: crosshair; }
+/* 누른 자리 초점 표시: 노란 네모가 작아지며 잠깐 보였다 사라짐 */
+.cam-focus { position: absolute; z-index: 1; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 2px solid #FFD54A; border-radius: 8px; pointer-events: none; opacity: 0; }
+.cam-focus.go { animation: cam-focus 1.2s ease-out; }
+@keyframes cam-focus { 0% { transform: scale(1.4); opacity: 1; } 25% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+/* 플래시 켜고 끄기 (폰 카메라에 플래시가 있을 때만 보임) */
+.cam-torch { position: absolute; z-index: 1; top: 10px; right: 10px; display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 9px; border: 0; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.cam-torch svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.cam-torch[aria-pressed="true"] { background: #FFD54A; color: #3A2E00; }
+.cam-torch[aria-pressed="true"] svg { fill: currentColor; }
+.cam-torch[hidden] { display: none; }
 .cam-queue { flex: none; width: auto; display: flex; flex-direction: column; min-height: 0; }
 .cam-queue p { margin: 0 0 4px; font-size: 11px; color: var(--muted); white-space: nowrap; }
 .cam-queue ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; overflow: hidden auto; scrollbar-gutter: stable; scrollbar-width: thin; max-height: calc(var(--cam-h) - 20px); }   /* 카메라 창 높이까지 보이고 넘으면 스크롤 (위 "찍은 사진" 글 한 줄만큼 뺌) */
@@ -914,12 +925,16 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
 .cam-still { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; background: #111; }
 .cam-still[hidden] { display: none; }
 .cam-thumb.on img { outline: 3px solid var(--primary); outline-offset: -3px; }
+/* 폰: 카메라 + 찍은 사진 줄 + [촬영] · [완료]가 스크롤 없이 한 화면에. 카메라 높이 = 화면 높이 - 나머지(약 380px, 앱 아래 메뉴 포함)
+   찍은 사진 줄은 처음부터 자리를 잡아 두어 한 장 찍어도 버튼이 아래로 밀리지 않음 */
 @media (max-width: 560px) {
-  .cam-wrap { flex-direction: column; align-items: center; }
-  .cam-view { height: auto; width: 100%; }
+  .cam-wrap { --cam-h: min(calc(100dvh - 380px), calc((100vw - 68px) * 1.5)); flex-direction: column; align-items: center; gap: 6px; }
+  .cam-view { height: var(--cam-h); width: auto; }
   .cam-queue { width: 100%; }
-  .cam-queue ul { flex-direction: row; overflow: auto hidden; scrollbar-gutter: auto; max-height: none; }
-  .cam-queue img { width: 88px; }
+  .cam-queue ul { flex-direction: row; overflow: auto hidden; scrollbar-gutter: auto; max-height: none; min-height: 84px; }
+  .cam-queue img { width: 56px; }
+  .cam-tip { margin: 6px 0 0; }
+  .camera-actions { margin-top: 8px; }
 }
 .camera-actions { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
 .camera-actions .btn { cursor: pointer; }

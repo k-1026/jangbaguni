@@ -3734,14 +3734,17 @@ async function openCamera() {
   if ($("#cameraModal").hidden) return stopCamera();   // 여는 사이에 닫았으면
   camShots = [];
   $("#cameraBody").innerHTML = `<div class="cam-wrap">
-      <div class="cam-view"><video id="camVideo" autoplay playsinline muted></video><i class="cam-frame" aria-hidden="true"></i>
+      <div class="cam-view" id="camView"><video id="camVideo" autoplay playsinline muted></video><i class="cam-frame" aria-hidden="true"></i>
+        <i class="cam-focus" id="camFocus" aria-hidden="true" hidden></i>
+        <button class="cam-torch" id="camTorch" type="button" aria-pressed="false" aria-label="플래시 켜기" hidden>${TORCH_ICON}<span>플래시</span></button>
         <img class="cam-still" id="camStill" alt="찍은 사진" hidden></div>
       <aside class="cam-queue" aria-label="찍은 사진"><p>찍은 사진 <b id="camCount">0</b>장</p><ul id="camQueue"></ul></aside>
     </div>
-    <p class="muted small">영수증이 길면 위에서부터 나눠 찍어 주세요.</p>
+    <p class="muted small cam-tip">글씨를 누르면 초점이 맞아요 · 길면 위에서부터 나눠 찍어 주세요</p>
     <div class="camera-actions"><button class="upload-btn" id="camShot" type="button">촬영</button>
       <button class="btn primary" id="camDone" type="button" hidden>완료</button></div>`;
   $("#camVideo").srcObject = camStream;
+  camSetup();
   $("#camShot").onclick = shootCamera;
   $("#camDone").onclick = () => { const pages = camShots.map((s) => s.c); closeCamera(); readReceipt(pages); };
   // 대기열: × = 그 사진 지우기, 사진 = 카메라 자리에 그 사진 보기 (같은 사진을 다시 누르면 카메라로)
@@ -3751,6 +3754,42 @@ async function openCamera() {
     const v = e.target.closest("[data-cam-view]");
     if (v) camLook(+v.dataset.camView === camSeen ? null : +v.dataset.camView);
   };
+}
+// 초점 · 플래시: 폰 카메라가 알려 주는 기능(getCapabilities)만 씀. 안드로이드 크롬 · 앱은 되고, 아이폰 사파리는 초점 · 플래시를 못 바꿔서
+// 누른 자리 표시만 하고 카메라 자동 초점에 맡김 (플래시 버튼은 안 보임)
+const TORCH_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>`;
+const camTrack = () => camStream?.getVideoTracks()[0];
+const camCaps = () => { try { return camTrack()?.getCapabilities?.() || {}; } catch (e) { return {}; } };
+const camApply = (c) => camTrack()?.applyConstraints({ advanced: [c] }).catch(() => {});
+function camSetup() {
+  const caps = camCaps();
+  if (caps.focusMode?.includes("continuous")) camApply({ focusMode: "continuous" });   // 처음엔 계속 초점 맞추기
+  $("#camTorch").hidden = !caps.torch;
+  $("#camTorch").onclick = (e) => {
+    e.stopPropagation();
+    const on = $("#camTorch").getAttribute("aria-pressed") !== "true";
+    camApply({ torch: on });
+    $("#camTorch").setAttribute("aria-pressed", on);
+    $("#camTorch").setAttribute("aria-label", on ? "플래시 끄기" : "플래시 켜기");
+  };
+  $("#camView").onclick = camFocusAt;
+}
+// 누른 자리에 초점: 화면(object-fit: cover로 잘린 영상) 위 위치 → 영상 전체 기준 0~1 위치로 바꿔 카메라에 알려 줌
+function camFocusAt(e) {
+  const v = $("#camVideo");
+  if (camSeen !== null || !v.videoWidth || e.target.closest("button")) return;
+  const r = v.getBoundingClientRect(), s = Math.max(r.width / v.videoWidth, r.height / v.videoHeight);
+  const x = (e.clientX - r.left - (r.width - v.videoWidth * s) / 2) / (v.videoWidth * s);
+  const y = (e.clientY - r.top - (r.height - v.videoHeight * s) / 2) / (v.videoHeight * s);
+  const ring = $("#camFocus");
+  ring.style.left = `${e.clientX - r.left}px`; ring.style.top = `${e.clientY - r.top}px`;
+  ring.hidden = false; ring.classList.remove("go"); void ring.offsetWidth; ring.classList.add("go");   // 누를 때마다 다시 움직이게
+  const caps = camCaps(), c = {};
+  if (navigator.mediaDevices.getSupportedConstraints?.().pointsOfInterest) c.pointsOfInterest = [{ x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, y)) }];
+  // 한 번 맞추기(single-shot)가 되면 그 자리에 맞춘 뒤 고정 → 다시 누르면 다시 맞춤. 없으면 계속 초점을 그 자리 기준으로
+  const mode = caps.focusMode?.includes("single-shot") ? "single-shot" : caps.focusMode?.includes("continuous") ? "continuous" : null;
+  if (mode) c.focusMode = mode;
+  if (Object.keys(c).length) camApply(c);
 }
 // 대기열 다시 그리기: 찍은 순서대로 작은 사진 + × · 장수 · 버튼 켜고 끄기
 function camQueue() {

@@ -209,7 +209,7 @@ button.chip:hover { background: #F7FAF3; }
 .chip[aria-expanded="true"] { border-color: #AEB9A2; }
 .chip:focus-visible, .summary-list button:focus-visible, .slider-nav button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .chip b { display: block; font-size: 28px; line-height: 1.25; font-weight: 800; }
-.chip small { display: block; margin-top: 2px; color: var(--ink); font-size: 15px; }
+.chip small { display: block; margin-top: 2px; color: var(--ink); font-size: 15px; word-break: keep-all; }
 .chip small em { font-style: normal; font-weight: 800; }
 .chip.up b, .chip.up em { color: var(--up); } .chip.down b, .chip.down em { color: var(--down); } .chip.warn b, .chip.warn em { color: var(--warn); }
 .chip.skeleton { height: 86px; }
@@ -272,10 +272,12 @@ button.chip:hover { background: #F7FAF3; }
 .slider::-webkit-scrollbar { display: none; }
 .slider::after { content: ""; flex: 0 0 1px; }   /* 마지막 장까지 끝까지 넘어가게 */
 /* 창 높이에 맞춤: 위 메뉴 · 제목을 뺀 만큼 (최소 380px, 최대 600px) */
-.slide { flex: 0 0 100%; color: var(--ink); height: clamp(380px, calc(100vh - 186px), 600px); display: flex; flex-direction: column; }
+.slide { flex: 0 0 100%; min-width: 0; color: var(--ink); height: clamp(380px, calc(100vh - 186px), 600px); display: flex; flex-direction: column; }
 
 /* 시세 종류 탭 (야채 · 과일 · 수산물 · 육류): 흰 알약, 고른 탭은 브랜드 초록 */
-.board-tabs { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--hero-card); border: 1px solid var(--hero-line); }
+.board-tabs { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--hero-card); border: 1px solid var(--hero-line); overflow-x: auto; scrollbar-width: none; }
+/* 12/3: 폰 글자 크기를 키워도 대시보드가 화면 밖으로 밀리지 않게 (장 폭 = 화면 폭, 낱말 중간에서 줄 안 바꿈, 길면 탭은 옆으로 밀어 봄) */
+.slider-title { min-width: 0; } .slide-count { white-space: nowrap; } #dashboard .slide { word-break: keep-all; overflow-wrap: anywhere; } .slide .fc-strip .fc-text { min-width: 0; }
 .board-tabs button { border: 0; border-radius: 999px; padding: 7px 16px; background: transparent; color: var(--hero-soft);
   font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .15s, color .15s; }
 .board-tabs button:hover { background: var(--surface-variant); color: var(--ink); }

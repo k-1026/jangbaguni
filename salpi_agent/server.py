@@ -684,7 +684,7 @@ def _clean_body(d, limits=None):
     return out
 
 
-TEXT_LIMITS = {"market": 30, "note": 40, "kind": 12, "name": 40, "supplier": 40, "raw_name": 60, "store": 40, "district": 20, "place": 80, "unit": 10, "tab": 10, "login_id": 30}
+TEXT_LIMITS = {"location": 40, "market": 30, "note": 40, "kind": 12, "name": 40, "supplier": 40, "raw_name": 60, "store": 40, "district": 20, "place": 80, "unit": 10, "tab": 10, "login_id": 30}
 
 
 def _receipt_guard(fn):
@@ -812,6 +812,18 @@ def market_add(body: ProductIn, request: Request, authorization: str | None = He
 def market_refresh(pid: int, body: PriceIn, authorization: str | None = Header(None)):
     """[다시 올리기]: 오늘 값 · 오늘 날짜로 (메인에 3일 다시 보임)."""
     return _auth(lambda: market.refresh_product(_bearer(authorization), pid, body.price, _kca_items()))
+
+
+class FeaturedIn(BaseModel):
+    ids: list[int] = []
+
+
+@app.put("/api/market/featured")
+def market_featured(body: FeaturedIn, authorization: str | None = Header(None)):
+    """홍보하기에서 고른 상품 (최대 3개) → 메인 '전통시장 최저가'에 이것만."""
+    out = _auth(lambda: market.set_featured(_bearer(authorization), body.ids, _kca_items()))
+    _memo.pop("market_deals", None)
+    return out
 
 
 @app.delete("/api/market/products/{pid}")
@@ -1351,6 +1363,7 @@ def auth_me(authorization: str | None = Header(None)):
 class StoreEditIn(BaseModel):
     store: str = ""
     district: str = ""
+    location: str | None = None   # 전통시장 상인만: 시장 안 점포 위치
 
 
 @app.patch("/api/auth/me")

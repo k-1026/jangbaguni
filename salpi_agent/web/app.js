@@ -3691,7 +3691,7 @@ function renderKca() {
     `<button type="button" role="tab" data-cat="${esc(c)}" aria-selected="${c === kcaCat}">${esc(c)}</button>`).join("");
   const cheap = level[0], dear = level.at(-1);
   $("#kcaHead").innerHTML = cheap && dear && cheap !== dear
-    ? `${kcaCat === "전체" ? "" : `${esc(kcaCat)}은 `}평균적으로 <b class="kca-down">${esc(cheap.c)}</b>가 가장 싸고 <b class="kca-up">${esc(dear.c)}</b>이(가) 가장 비싸요`
+    ? `${kcaCat === "전체" ? "" : `${esc(kcaCat)}은 `}평균적으로 <b class="kca-down">${esc(cheap.c)}</b>가 가장 싸고,<br class="m-br"> <b class="kca-up">${esc(dear.c)}</b>이(가) 가장 비싸요`
     : "같은 재료를 판매처마다 얼마에 파는지 비교했어요";
   $("#martDash").innerHTML = martDash(list);
   drawKcaChart(level);

@@ -26,7 +26,7 @@
     .pattern-zone, #context, .footer { display: none !important; }
     body.app-mart .pattern-zone, body.app-score .pattern-zone { display: block !important; }
     body.app-mart #dashboard, body.app-score #dashboard, body.app-chat main { display: none !important; }
-    body.app-mart #score, body.app-score #mart { display: none !important; }
+    body.app-mart #score, body.app-score #mart, body.app-score #deals { display: none !important; }   /* 전통시장 최저가(12/3)는 가격 비교 화면에 */
     /* 챗봇 화면: 위 헤더와 아래 메뉴 사이를 전부 채움 (탭으로 나가고 들어가므로 닫기 · 작게 하기 버튼은 숨김) */
     body.app-chat .chat { position: fixed !important; top: var(--appTop, 88px) !important; left: 0 !important; right: 0 !important; bottom: 64px !important;
       width: 100% !important; height: auto !important; max-height: none !important; border-radius: 0 !important; transform: none !important; }

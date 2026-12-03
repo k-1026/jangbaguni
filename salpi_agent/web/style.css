@@ -2949,3 +2949,94 @@ body:has(#appNav) #menuModalBody { max-height: calc(100dvh - 64px - 32px); }
   /* 최근 영수증 지우기: 작아진 동그라미(16px)에 맞춘 체크 표시 */
   .selecting .rc-card.picked .rc-check::after { left: 3.5px; top: 0.5px; width: 4px; height: 8px; border-width: 0 2px 2px 0; }
 }
+
+/* ===== 전통시장 상인 (12/3): 가입 종류 · 나의 점포 · 첫 화면 '전통시장 최저가' ===== */
+.su-kind { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 20px; }
+.su-kind button { display: grid; gap: 2px; padding: 12px 10px; border: 1.5px solid var(--outline-variant); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; text-align: center; }
+.su-kind button b { font-size: 15px; }
+.su-kind button small { font-size: 12px; color: var(--muted); }
+.su-kind button[aria-checked="true"] { border-color: var(--primary); background: var(--primary-container); box-shadow: 0 0 0 2px var(--primary-container); }
+.signup-card.kakao-mode .su-kind { margin-top: 4px; }
+.su-market-etc { margin-top: -12px; }
+
+/* 상인 계정: 나의 가게(음식점 칸) 대신 나의 점포 */
+.market-only { display: none; }
+body.store-view.market-acc .market-only { display: block; }
+body.market-acc .store-only { display: none !important; }
+#myStall { padding-top: 32px; }
+.stall-head h1 { margin: 0 0 6px; font-size: 26px; }
+.stall-head h1 b { color: var(--primary); }
+.stall-head { margin-bottom: 16px; }
+.stall-promo { display: flex; align-items: center; gap: 16px; justify-content: space-between; margin-bottom: 16px; border: 1.5px solid #F2C94C; background: #FFFBEA; }
+.stall-promo.on { border-color: var(--primary); background: var(--primary-container); }
+.stall-promo h2 { margin: 6px 0 4px; font-size: 18px; }
+.stall-promo .pay-btn { width: auto; flex: none; margin: 0; padding: 0 22px; }
+.stall-promo.on .pay-btn { background: var(--surface); border-color: var(--primary); color: var(--primary); }
+.stall-cols { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.stall-form h2, .stall-list-card h2 { margin: 0 0 6px; font-size: 18px; }
+.stall-list-card h2 small { color: var(--muted); font-size: 14px; font-weight: 500; }
+.stall-form > .muted, .stall-list-card > .muted { margin-bottom: 16px; font-size: 13px; }
+.stall-form { --login-deep: var(--primary); }   /* 버튼 색 (로그인 화면에만 정해진 값) */
+.stall-form .login-input { background: var(--surface-variant); border-color: transparent; }
+.stall-form .login-input:focus { background: var(--surface); border-color: var(--primary); }
+.stall-kca { margin: -12px 0 16px; font-size: 13px; color: var(--muted); }
+.stall-kca b { color: var(--ink); }
+.stall-row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }
+.stall-row .signup-inline select { flex: none; width: 76px; padding: 0 8px; }
+.sp-item { display: flex; gap: 12px; justify-content: space-between; padding: 14px 0; border-top: 1px solid var(--outline-variant); }
+.sp-item:first-child { border-top: 0; padding-top: 0; }
+.sp-main { min-width: 0; flex: 1; }
+.sp-main > b { font-size: 15px; }
+.sp-main small { color: var(--muted); font-size: 13px; }
+.sp-main p { margin: 3px 0 0; font-size: 13.5px; }
+.sp-price { font-weight: 700; font-size: 15px !important; }
+.sp-vs { color: var(--muted); }
+.sp-vs.ok { color: var(--down); }
+.sp-date { color: var(--muted); font-size: 12.5px !important; }
+.sp-date.old { color: var(--up); }
+.sp-re { display: flex; gap: 8px; margin-top: 8px; }
+.sp-re[hidden] { display: none; }
+.sp-re .login-input { height: 40px; margin: 0; max-width: 140px; }
+.sp-btns { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.sp-btns .signup-side { height: 34px; font-size: 13px; }
+.sp-del { height: 34px; border: 1px solid var(--outline-variant); border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.sp-del:hover { color: var(--up); border-color: var(--up); }
+
+/* 첫 화면 '전통시장 최저가' 카드 (+ 홍보 결제 화면의 미리보기) */
+.deals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.deals-grid.one { grid-template-columns: 1fr; margin: 12px 0 4px; text-align: left; }
+.deal { position: relative; display: grid; gap: 4px; padding: 14px 16px; border-radius: 12px; background: var(--surface-variant); }
+.deal-top { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.deal-top b { color: var(--ink); }
+.deal-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #FFE08A; color: #5A4300; font-size: 11.5px; font-weight: 800; }
+.deal h3 { margin: 4px 0 0; font-size: 15px; line-height: 1.35; }
+.deal h3 small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.deal p { margin: 0; }
+.deal-price { font-size: 14px; color: var(--muted); }
+.deal-price b { font-size: 20px; color: var(--ink); }
+.deal-vs { font-size: 13px; color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(0, 0, 0, .25); }
+.deal-vs small { margin-left: 6px; text-decoration: none; display: inline-block; }
+.deal-save { font-size: 15px; font-weight: 800; color: var(--down); }
+.deal-save small { margin-left: 6px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.deal-date { font-size: 12px; color: var(--muted); }
+.deals-note { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
+.deals-empty { display: grid; justify-items: center; gap: 6px; padding: 18px 8px; text-align: center; }
+.deals-empty span { color: var(--muted); font-size: 14px; }
+.deals-empty .order-all { margin-top: 8px; text-decoration: none; padding: 9px 18px; font-size: 14px; }
+.promo-intro h3 { margin-top: 8px; }
+.promo-count { margin: 14px 0 0; font-size: 14px; }
+.pay-btn:disabled { opacity: .45; cursor: default; }
+html[data-theme="dark"] .stall-promo { background: var(--surface); }
+html[data-theme="dark"] .deal-vs { text-decoration-color: rgba(255, 255, 255, .3); }
+@media (max-width: 900px) {
+  .stall-cols { grid-template-columns: 1fr; }
+  .stall-promo { flex-direction: column; align-items: stretch; }
+  .stall-promo .pay-btn { width: 100%; }
+  #myStall { padding-top: 20px; }
+}
+@media (max-width: 480px) {
+  .deals-grid { grid-template-columns: 1fr; }
+  .sp-item { flex-direction: column; }
+  .sp-btns { flex-direction: row; }
+  .sp-btns > * { flex: 1; }
+}

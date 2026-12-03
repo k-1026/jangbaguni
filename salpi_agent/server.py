@@ -242,6 +242,12 @@ def index():
     return FileResponse(WEB / "index.html")
 
 
+# 안드로이드 앱 내려받기 페이지 (설치 파일은 public/salpi.apk → /salpi.apk)
+@app.get("/app")
+def app_download():
+    return FileResponse(WEB / "download.html")
+
+
 # 키 확인용: 값은 절대 보내지 않고 "넣었는지"만 알려 줌 (Vercel 환경 변수 확인)
 KEY_NAMES = ["AT_SALE_API_KEY", "AT_PERDAY_API_KEY", "AT_REALTIME_API_KEY", "KMA_ASOS_API_KEY", "KASI_SPCDE_API_KEY",
              "KTO_TOUR_API_KEY", "KAMIS_CERT_KEY", "KAMIS_CERT_ID", "GEMINI_API_KEY", "SUPABASE_URL", "SUPABASE_SECRET_KEY",

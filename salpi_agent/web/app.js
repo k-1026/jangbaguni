@@ -4382,7 +4382,7 @@ function setupSearch(searchInput, searchList, idp) {
 const topSearch = setupSearch($("#searchInput"), $("#searchList"), "hit");
 // 휴대폰은 검색창이 좁아서 안내 글자가 '어떤 식…'으로 잘림 → 짧은 문구로
 const narrowSearch = matchMedia("(max-width: 520px)");
-const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "검색" : "재료의 시세나 대형마트 품목 검색"; };
+const searchHint = () => { $("#searchInput").placeholder = narrowSearch.matches ? "검색" : "재료의 시세나 최저가 검색"; };
 searchHint(); narrowSearch.addEventListener("change", searchHint);
 $("#searchBtn").addEventListener("click", topSearch.goFirst);
 

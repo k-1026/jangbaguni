@@ -3963,18 +3963,21 @@ const chatEl = $("#chat"), body = $("#chatBody");
   const q = qm.querySelector(".quick");
   let y0 = null, h0 = 0, full = 0, started = false, dragged = false;
   const setH = (h) => { q.style.height = `${Math.max(0, Math.min(full, h))}px`; };
-  sum.addEventListener("pointerdown", (e) => { y0 = e.clientY; started = false; sum.setPointerCapture?.(e.pointerId); });
-  sum.addEventListener("pointermove", (e) => {
-    if (y0 == null) return;
+  // 12/3: 폰은 터치 이벤트로 받음 — 포인터 이벤트만 쓰면 앱(웹뷰)에서 처음 몇 번은 브라우저가 터치를 스크롤로 가져가
+  // (pointercancel) 끌기가 안 되고 눌림(토글)으로만 됐음. 끄는 중에는 기본 동작(스크롤)을 막음. 마우스는 포인터 이벤트 그대로
+  const down = (y) => { y0 = y; started = false; };
+  const move = (y) => {
+    if (y0 == null) return false;
     if (!started) {
-      if (Math.abs(e.clientY - y0) < 6) return;   // 손 떨림은 탭으로 봄
+      if (Math.abs(y - y0) < 6) return false;   // 손 떨림은 탭으로 봄
       const was = qm.open;
       q.style.transition = "none"; q.style.height = "auto"; qm.open = true;
       full = q.offsetHeight; h0 = was ? full : 0;   // 펼친 높이 · 시작 높이
       q.style.overflow = "hidden"; setH(h0); started = true; dragged = true;
     }
-    setH(h0 + (y0 - e.clientY));   // 위로 끌수록 높아짐
-  });
+    setH(h0 + (y0 - y));   // 위로 끌수록 높아짐
+    return true;
+  };
   const end = () => {
     if (y0 == null) return;
     y0 = null;
@@ -3983,8 +3986,14 @@ const chatEl = $("#chat"), body = $("#chatBody");
     q.style.transition = "height .18s ease-out"; setH(open ? full : 0);
     setTimeout(() => { qm.open = open; q.style.cssText = ""; }, 190);
   };
-  sum.addEventListener("pointerup", end);
-  sum.addEventListener("pointercancel", end);
+  sum.addEventListener("touchstart", (e) => down(e.touches[0].clientY), { passive: true });
+  sum.addEventListener("touchmove", (e) => { if (move(e.touches[0].clientY)) e.preventDefault(); }, { passive: false });
+  sum.addEventListener("touchend", end);
+  sum.addEventListener("touchcancel", end);
+  sum.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") return; down(e.clientY); sum.setPointerCapture?.(e.pointerId); });
+  sum.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") move(e.clientY); });
+  sum.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") end(); });
+  sum.addEventListener("pointercancel", (e) => { if (e.pointerType === "mouse") end(); });
   sum.addEventListener("click", (e) => { if (dragged) { e.preventDefault(); dragged = false; } });   // 끌었을 때는 기본 토글 동작을 막음
 }
 const history = [];   // 지난 대화 (서버가 기억하지 않으므로 화면이 보관해서 매번 보냄)

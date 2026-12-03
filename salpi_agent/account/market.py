@@ -3,8 +3,9 @@
 근거: plan/bm/1203_bm_market_promo.md
 - 상인 = 가입할 때 '전통시장 상인'을 고른 계정 (stores.kind = 'market', 계정 정보 store_kind 에도 복사)
 - 상품 = 참가격 품목 하나와 같은 물건 + 판매가 · 양. 같은 양으로 바꿔 참가격 최저가와 비교 (g · ml · 개 끼리만)
-- 값은 올린 지 3일이 지나면 메인에서 내려감 ('○월 ○일 상인이 올린 값'). [다시 올리기]로 값 · 날짜를 새로
-- 홍보 = 월 30,000원 결제 → 30일 동안 메인 '전통시장 최저가'에 참가격보다 싼 상품만 보임. 순서는 싼 비율 순 (돈 낸 순서 아님)
+- 상품마다 '○월 ○일 올린 값'을 보여 줌. [수정] → [저장]으로 값 · 날짜를 새로
+- 홍보 = 월 30,000원 결제 → 30일 동안 무조건 메인 '전통시장 최저가'에 고른 상품(최대 3개, 참가격보다 싼 것)이 보임.
+  여러 상인 상품은 참가격보다 많이 싼 순서 (같은 품목이면 더 싸게 파는 상인이 먼저, 돈 낸 순서 아님)
 - 결제는 살피 플러스와 같은 길 (subscription.py: 토스 테스트 키 · 없으면 모의 승인). 주문은 app_metadata.promo_order 에
 """
 import re
@@ -18,7 +19,6 @@ from sources.data_sources import ApiError
 PRICE = 30_000                 # 월 홍보료 (1203_bm_market_promo.md)
 PROMO_DAYS = 30
 ORDER_NAME = "살피 전통시장 홍보 1개월"
-FRESH_DAYS = 3                 # 올린 값이 메인에 머무는 날
 MAX_PRODUCTS = 50
 UNITS = {"g": ("g", 1), "kg": ("g", 1000), "ml": ("ml", 1), "L": ("ml", 1000), "개": ("개", 1)}
 
@@ -65,10 +65,6 @@ def compare(p, kca):
     return out
 
 
-def _fresh(p, now):
-    return datetime.fromisoformat(p["posted_at"]) > now - timedelta(days=FRESH_DAYS)
-
-
 def _merchant(token):
     """로그인 표 → (계정, 점포 번호). 전통시장 상인이 아니면 403.
     점포는 user_metadata(사용자가 직접 고칠 수 있는 칸)가 아니라 서버만 쓰는 stores.owner_id · kind 로 찾음 (supabase_db.store_of 와 같은 까닭)."""
@@ -90,10 +86,8 @@ def products(token, items):
     """나의 점포: 상품마다 참가격 비교 + 홍보 상태."""
     _, store_id = _merchant(token)
     kca = {x["name"]: x for x in items}
-    now = datetime.now(subscription.KST)
     rows = db.select("market_products", store_id=f"eq.{store_id}", order="created_at.desc")
-    return {"products": [{**compare(p, kca.get(p["kca_item"])), "fresh": _fresh(p, now)} for p in rows],
-            "promo": promo_state(store_id), "fresh_days": FRESH_DAYS}
+    return {"products": [compare(p, kca.get(p["kca_item"])) for p in rows], "promo": promo_state(store_id)}
 
 
 def _price(v):
@@ -132,7 +126,7 @@ def add_product(token, d, items):
 
 
 def refresh_product(token, pid, price, items):
-    """[다시 올리기]: 오늘 값으로 바꾸고 올린 날을 오늘로 (3일 다시 보임)."""
+    """[수정] → [저장]: 값을 바꾸고 올린 날을 오늘로."""
     _, store_id = _merchant(token)
     rows = db.update("market_products", {"price": _price(price), "posted_at": datetime.now(subscription.KST).isoformat()},
                      id=f"eq.{int(pid)}", store_id=f"eq.{store_id}")
@@ -216,25 +210,24 @@ def confirm(token, payment_key, order_id, amount):
 
 
 def deals(items):
-    """메인 '전통시장 최저가': 홍보 중인 점포가 고른 상품(점포마다 최대 3개) 중 3일 안에 올린 · 참가격 최저가보다 싼 것만, 싼 비율 순."""
+    """메인 '전통시장 최저가': 홍보 기간 중인 점포가 고른 상품(점포마다 최대 3개) 중 참가격 최저가보다 싼 것, 많이 싼 순서."""
     today = subscription._today().isoformat()
     ids = sorted({r["store_id"] for r in db.select("market_promotions", ends_on=f"gte.{today}", select="store_id")})
     if not ids:
-        return {"deals": [], "fresh_days": FRESH_DAYS}
+        return {"deals": []}
     inn = f"in.({','.join(ids)})"
     stores = {s["id"]: s for s in db.select("stores", id=inn, select="id,name,district,market,location")}
-    since = (datetime.now(subscription.KST) - timedelta(days=FRESH_DAYS)).isoformat()
     kca = {x["name"]: x for x in items}
     out = []
-    for p in db.select("market_products", store_id=inn, posted_at=f"gt.{since}", featured="eq.true"):   # 상인이 고른 상품만
+    for p in db.select("market_products", store_id=inn, featured="eq.true"):   # 상인이 고른 상품만
         c = compare(p, kca.get(p["kca_item"]))
         s = stores.get(p["store_id"])
         if c["cheaper"] and s:
             out.append({k: c[k] for k in ("id", "kca_item", "note", "price", "qty", "unit", "posted_at", "kca_low", "kca_chain",
                                           "kca_same", "save", "save_pct")} | {"store": s["name"], "market": s["market"], "district": s["district"],
                                                                      "location": s.get("location")})
-    out.sort(key=lambda x: -x["save_pct"])
-    return {"deals": out, "fresh_days": FRESH_DAYS}
+    out.sort(key=lambda x: (-x["save_pct"], x["price"]))   # 같은 양 참가격보다 많이 싼 순 (같은 품목이면 같은 양 값이 더 싼 상인이 먼저)
+    return {"deals": out}
 
 
 if __name__ == "__main__":   # 자체 확인: python -m account.market

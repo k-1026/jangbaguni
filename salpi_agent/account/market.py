@@ -225,7 +225,8 @@ def deals(items):
         if c["cheaper"] and s:
             out.append({k: c[k] for k in ("id", "kca_item", "note", "price", "qty", "unit", "posted_at", "kca_low", "kca_chain",
                                           "kca_same", "save", "save_pct")} | {"store": s["name"], "market": s["market"], "district": s["district"],
-                                                                     "location": s.get("location")})
+                                                                     "location": s.get("location"),
+                                                                     "category": (kca.get(p["kca_item"]) or {}).get("category") or "기타"})   # 종류별로 묶어 보기
     out.sort(key=lambda x: (-x["save_pct"], x["price"]))   # 같은 양 참가격보다 많이 싼 순 (같은 품목이면 같은 양 값이 더 싼 상인이 먼저)
     return {"deals": out}
 

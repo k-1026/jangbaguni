@@ -42,18 +42,12 @@
   .os .get { margin-top: 14px; padding: 14px 8px; font-size: 17px; text-align: center; }
   .done { margin: 14px 0 0; padding: 12px; border-radius: 12px; background: #F5F8F1; color: #5B6657; font-size: 15px; line-height: 1.5; text-align: center; }
   .done span { white-space: nowrap; }   /* 한 줄로, 좁은 폰은 쉼표 뒤에서만 꺾임 */
-  /* 폰: 두 칸이 좁아서 여백 · 번호 동그라미를 줄임 */
+  /* 폰: 칸이 좁아서 위 갤럭시 · 아래 아이폰으로 쌓음 (컴퓨터는 왼쪽 · 오른쪽 그대로) */
   @media (max-width: 560px) {
-    .card { padding: 24px 14px; }
-    .split { gap: 8px; }
-    .os { padding: 14px 10px; }
-    .os h2 { font-size: 17px; }
-    .os h2 small { font-size: 12px; }
-    .os ol li { padding: 8px 0 8px 26px; font-size: 14px; }
-    .os ol li::before { top: 9px; width: 20px; height: 20px; font-size: 12px; }
-    .os ol small { font-size: 12px; }
-    .os .get { font-size: 15px; padding: 12px 6px; }
-    .done { padding: 10px; font-size: 14px; margin-top: 8px; }
+    .card { padding: 24px 18px; }
+    .split { grid-template-columns: 1fr; gap: 12px; }
+    .os { padding: 18px 16px; }
+    .done { margin-top: 12px; font-size: 14px; }
   }
 </style>
 </head>

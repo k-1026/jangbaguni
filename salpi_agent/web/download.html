@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>살피 앱 내려받기</title>
+<meta name="description" content="식자재 시세 · 원가율을 살펴 주는 살피 안드로이드 앱">
+<meta property="og:title" content="살피 앱 내려받기">
+<meta property="og:description" content="식자재 시세 · 원가율을 살펴 주는 살피 안드로이드 앱">
+<meta property="og:image" content="/static/img/icon-512.png">
+<link rel="icon" href="/static/img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font-family: "Noto Sans KR", system-ui, sans-serif; color: #1E2A1C; background: #DDE3D6;
+    display: flex; flex-direction: column; align-items: center; padding: 28px 16px 40px; word-break: keep-all; }
+  .logo { width: 200px; max-width: 60%; height: auto; }
+  .card { width: 100%; max-width: 420px; margin-top: 20px; padding: 28px 24px; background: #fff; border-radius: 24px; box-shadow: 0 8px 24px rgba(20, 30, 22, .08); text-align: center; }
+  .icon { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 0 0 1px rgba(20, 30, 22, .08), 0 4px 12px rgba(20, 30, 22, .12); }
+  h1 { margin: 14px 0 4px; font-size: 26px; font-weight: 900; }
+  .sub { margin: 0; color: #5B6657; font-size: 15px; }
+  .meta { margin: 6px 0 0; color: #8A9486; font-size: 13px; }
+  .get { display: block; margin: 22px 0 0; padding: 16px; border-radius: 999px; background: #3B7A0A; color: #fff; font-size: 18px; font-weight: 800; text-decoration: none;
+    box-shadow: 0 6px 14px rgba(59, 122, 10, .28); }
+  .get:active { transform: translateY(1px); box-shadow: 0 3px 8px rgba(59, 122, 10, .28); }
+  .get:focus-visible { outline: 3px solid #A3DA97; outline-offset: 3px; }
+  ol { margin: 26px 0 0; padding: 0; list-style: none; text-align: left; counter-reset: s; }
+  ol li { position: relative; padding: 10px 0 10px 40px; font-size: 15px; line-height: 1.5; counter-increment: s; }
+  ol li + li { border-top: 1px solid #EEF1EA; }
+  ol li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%; background: #E3F0D6; color: #3B7A0A;
+    font-weight: 800; font-size: 14px; display: grid; place-items: center; }
+  ol small { display: block; color: #8A9486; font-size: 13px; }
+  .ios { margin: 22px 0 0; padding: 12px 14px; border-radius: 14px; background: #F4F6F1; color: #5B6657; font-size: 14px; line-height: 1.5; }
+  .ios a { color: #3B7A0A; font-weight: 700; }
+</style>
+</head>
+<body>
+  <img class="logo" src="/static/img/logo.png" alt="살피">
+  <main class="card">
+    <img class="icon" src="/static/img/icon-192.png" alt="">
+    <h1>살피 앱</h1>
+    <p class="sub">식자재 시세 · 원가율을 살펴 주는 사장님 비서</p>
+    <p class="meta">안드로이드 · 약 10MB</p>
+    <a class="get" href="/salpi.apk" download="salpi.apk">앱 내려받기</a>
+    <ol>
+      <li>위 <b>앱 내려받기</b>를 눌러 파일을 받아요</li>
+      <li>받은 <b>salpi.apk</b>를 열어요<small>'출처를 알 수 없는 앱 설치'를 물으면 허용해 주세요 (플레이스토어 밖에서 받은 앱이라서 한 번만)</small></li>
+      <li><b>설치</b>를 누르면 홈 화면에 살피 아이콘이 생겨요</li>
+    </ol>
+    <p class="ios">아이폰은 앱 대신 <a href="/">웹 사이트</a>에서 똑같이 쓸 수 있어요</p>
+  </main>
+</body>
+</html>

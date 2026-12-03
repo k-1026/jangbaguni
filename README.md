@@ -6,9 +6,8 @@
 
 <sub>11/23 배포 사이트 화면 · 시연용 가상 가게 자료 · 영수증 읽기와 챗봇 답은 실제 AI 결과</sub>
 
-- **배포 화면**: https://jangbaguni-ten.vercel.app/
-- **관제 화면**: https://jangbaguni-ten.vercel.app/static/control.html
-- **PPT (캔바)**: https://canva.link/ls7pk5n9109feny
+- **웹 페이지**: https://jangbaguni-ten.vercel.app/
+- **앱 다운로드**: https://jangbaguni-ten.vercel.app/app
 
 ---
 

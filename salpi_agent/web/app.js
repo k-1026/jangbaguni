@@ -491,7 +491,7 @@ if (SIGNUP_VIEW) {
       if (btn) btn.disabled = false;
     }
   };
-  ($("#signupForm").classList.contains("picking") ? $("#suKind button") : $("#suName")).focus();
+  if (!$("#signupForm").classList.contains("picking")) $("#suName").focus();   // 첫 단계(어떤 분이신가요?)에서는 아무것도 골라 둔 것처럼 보이지 않게 포커스를 두지 않음
 }
 
 // 로그인했으면 로그인 표를 같이 보냄 → 서버가 내 가게 자료를 줌 (판매율 분석 무료 횟수도 이걸로 셈). 실패하면 status 가 붙은 오류

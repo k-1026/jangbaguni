@@ -749,9 +749,9 @@ body.fab-hidden .fab-count { top: -7px; right: -7px; min-width: 0; width: 12px; 
   border-radius: 16px 16px 0 0; box-shadow: 0 -8px 16px rgba(0,0,0,.08); animation: quick-up .18s ease-out; }
 @keyframes quick-up { from { opacity: 0; transform: translateY(8px); } }
 .chat-input { display: flex; gap: 10px; padding: 4px 16px 10px; background: var(--surface); }
-.chat-input input { flex: 1; border: 1px solid transparent; border-radius: 999px; padding: 11px 16px; font: inherit; background: var(--surface-variant); outline: none; }
+.chat-input input { flex: 1; min-width: 0; border: 1px solid transparent; border-radius: 999px; padding: 11px 16px; font: inherit; background: var(--surface-variant); outline: none; }
 .chat-input input:focus { background: var(--surface); border-color: var(--primary); }
-.chat-input button { border: 0; background: #FFB547; color: #3A2400; border-radius: 999px; padding: 0 18px; font-weight: 700; transition: background .15s; }
+.chat-input button { flex: none; white-space: nowrap; border: 0; background: #FFB547; color: #3A2400; border-radius: 999px; padding: 0 18px; font-weight: 700; transition: background .15s; }   /* 12/3 아이폰: 입력칸이 버튼을 밀어 '보내기'가 세로로 꺾이던 것 */
 .chat-input button:hover { background: #FFA52B; }
 .chat-note { margin: 0; padding: 6px 8px; background: #FFF3CF; color: #7A5410; font-size: min(11px, 2.9vw); letter-spacing: -.3px; line-height: 1.4; text-align: center;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 대화 저장 안내: 챗봇 이름 헤더 바로 아래 한 줄 (웹 · 폰 같이) */

@@ -99,14 +99,6 @@
     .slide .fc-strip .say { display: block !important; position: absolute; left: auto !important; top: auto !important; bottom: calc(100% - 8px) !important; z-index: 2;
       right: calc(var(--side) * var(--h) / 240 + 4px) !important;   /* 12/3: 살피 쪽으로 오른쪽 · 아래로 (말하는 것처럼) */ font-size: 12px; padding: 6px 11px; }
     .slide .fc-strip .say::after { right: -7px; top: 14px; bottom: auto; border-width: 6px 0 6px 8px; border-color: transparent transparent transparent var(--surface); }
-    #appShops { margin: 4px 0 18px; }
-    #appShops h3 { margin: 0 2px 10px; font-size: 18px; font-weight: 800; }
-    #appShops .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    #appShops a { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 4px 10px; border-radius: 16px; background: #fff;
-      border: 1px solid #E3E8E0; color: #1B201C; text-decoration: none; font-weight: 700; font-size: 14px; word-break: keep-all; text-align: center; }
-    #appShops a:active { background: #F1F4EF; }
-    #appShops img { width: 48px; height: 48px; border-radius: 13px; object-fit: contain; background: #fff; box-shadow: 0 0 0 1px rgba(20, 30, 22, .08); }
-    #appShops .note { margin: 8px 2px 0; font-size: 11px; color: #5B645E; }
     #appNav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: grid; grid-template-columns: repeat(4, 1fr); height: 64px;
       background: #fff; border-top: 1px solid #E3E8E0; box-shadow: 0 -2px 12px rgba(20, 30, 22, .05); }
     #appNav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; padding: 0;
@@ -160,17 +152,6 @@
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg><span>${label}</span></button>`).join("");
   document.body.appendChild(nav);
 
-  // 식자재·마트 화면 맨 위: 식자재 바로가기 6곳 (주소는 웹 app.js 의 BUY_SHOPS · applyBuyLinks 를 그대로 씀 → 쿠팡 제휴 주소 · 안내 문구도 같음)
-  const shops = () => {
-    let box = document.getElementById("appShops");
-    if (box || typeof BUY_SHOPS === "undefined") return;
-    box = document.createElement("div");
-    box.id = "appShops";
-    box.innerHTML = `<h3>식자재 바로가기</h3><div class="grid">${BUY_SHOPS.map((s) => `<a href="${esc(buyUrl(s, "", ""))}" data-shop="${s.logo}" target="_blank" rel="noopener noreferrer">
-      <img src="/static/img/shops/${s.logo}.png" alt="" width="48" height="48"><span>${esc(s.name)}</span></a>`).join("")}</div><p class="note" hidden></p>`;
-    document.querySelector("#mart")?.prepend(box);
-    if (typeof applyBuyLinks === "function") applyBuyLinks(box, "", "note");
-  };
   // 카드를 누르면 그 카드 하나가 판매처별 가격까지 넣어 창으로 뜀 (X 버튼 · 바깥 누르기로 닫음). 최저가 바로가기는 그대로 링크로 열림
   const closeModal = () => document.getElementById("appModal")?.remove();
   const openModal = (card) => {
@@ -206,7 +187,6 @@
       document.activeElement?.blur();   // 챗봇 화면에 들어갈 때 키보드가 바로 올라오지 않게
     } else if (chat?.classList.contains("open") && typeof closeChat === "function") closeChat();   // 대화는 그대로 두고 창만 닫음
     if (name === "buy") {
-      shops();
       if (!document.getElementById("appMartHint")) document.getElementById("martFilter")?.insertAdjacentHTML("afterend", '<p id="appMartHint">카드를 누르면 판매처별 가격을 볼 수 있어요.</p>');
     }
     scrollTo({ top: 0 });

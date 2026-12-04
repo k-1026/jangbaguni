@@ -22,7 +22,7 @@ import requests
 from account import auth
 from sources.data_sources import ApiError
 
-PRICE = 9_900                      # 월 구독료 (plan/bm/1130_구독료_해지율_재계산.md)
+PRICE = 19_900                     # 월 구독료 (12/4 한 가지 요금, 제휴 회원 할인 없음)
 PLAN_DAYS = 30
 ORDER_NAME = "살피 플러스 1개월"
 TOSS_CONFIRM = "https://api.tosspayments.com/v1/payments/confirm"

@@ -755,7 +755,7 @@ def subscribe_status(authorization: str | None = Header(None)):
 
 @app.post("/api/subscribe/checkout")
 def subscribe_checkout(authorization: str | None = Header(None)):
-    """결제창 열기 전: 주문 번호 · 금액(9,900원) · 결제창 열쇠(client key, 없으면 null = 모의 결제)."""
+    """결제창 열기 전: 주문 번호 · 금액(19,900원) · 결제창 열쇠(client key, 없으면 null = 모의 결제)."""
     return _auth(lambda: subscription.checkout(_bearer(authorization)))
 
 

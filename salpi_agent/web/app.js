@@ -3298,7 +3298,7 @@ function setTrial(t) {
 if (SIGNED_IN) authCall("/api/receipt/trial", { method: "GET", token: readLogin()?.access_token }).then(setTrial).catch(() => {});
 // ---------------------------------------------------------------
 // 살피 플러스 구독 · 결제 (서버 account/subscription.py)
-// [월 9,900원으로 구독하기] → 바로 결제 → 결제 완료(결제 금액 · 이용 기간) / 결제 실패(다시 결제하기 · 돌아가기)
+// [월 19,900원으로 구독하기] → 바로 결제 → 결제 완료(결제 금액 · 이용 기간) / 결제 실패(다시 결제하기 · 돌아가기)
 // - 토스 테스트 키가 있으면(mode=toss) 토스 결제창에 갔다가 · 없으면(mode=mock) 결제창 없이 서버가 바로 모의 승인
 //   토스는 /?page=store&pay=success|fail 로 돌아옴 (아래 파일 끝에서 처리)
 // - 결제가 끝난 뒤 창을 닫으면 새로고침해서 잠금(영수증 · 판매율 분석)을 풂
@@ -3417,7 +3417,7 @@ function payFail(msg) {
   $('#payBody [data-pay="back"]').onclick = payClose;
 }
 
-// ⓪ 구독 안내: 결제 전에 플러스로 얻는 것(혜택 카드 넷) → [9,900원 결제하기]로 결제
+// ⓪ 구독 안내: 결제 전에 플러스로 얻는 것(혜택 카드 넷) → [19,900원 결제하기]로 결제
 const PAY_FEATURES = [["영수증 한 장이면 끝", "재료값을 알아서 정리해요"], ["메뉴마다 남는 돈이 보여요", "한 그릇에 얼마 남는지 바로 알려요"],
   ["원가 오르면 해결책까지", "가격, 재료, 메뉴 중 사장님이 골라요"], ["내일 몇 그릇 팔릴지", "남거나 모자라지 않게 준비해요"]];
 function payIntro(from) {
@@ -3426,15 +3426,15 @@ function payIntro(from) {
       <button class="pay-back pay-top" type="button" data-pay="back">‹ 뒤로</button>
       <img src="/static/img/salpi_wave.png" alt="" draggable="false">
       <h3>살피 플러스로 원가 걱정 끝</h3>
-      <p class="pay-price">월 <b>9,900</b>원</p>
+      <p class="pay-price">월 <b>19,900</b>원</p>
       <ul class="pay-ben">${PAY_FEATURES.map(([t, d]) => `<li><i aria-hidden="true">✓</i><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul>
-      <button class="pay-btn pay-go" type="button" data-pay="buy">9,900원 결제하기</button>
+      <button class="pay-btn pay-go" type="button" data-pay="buy">19,900원 결제하기</button>
       <p class="pay-refund">결제 후 환불은 안 돼요</p></div>`);
   $('#payBody [data-pay="back"]').onclick = payClose;
   $('#payBody [data-pay="buy"]').onclick = () => openPay(from);
 }
 
-// [월 9,900원으로 구독하기]: 영수증 분석 잠금 · 판매율 분석 잠금(나중에 그려지는 칸이라 문서에서 받음)
+// [월 19,900원으로 구독하기]: 영수증 분석 잠금 · 판매율 분석 잠금(나중에 그려지는 칸이라 문서에서 받음)
 $("#receiptSubBtn").onclick = () => payIntro("receipt");
 $("#receiptHeadSub").onclick = (e) => (e.currentTarget.classList.contains("on") ? openMypage("plan") : payIntro("receipt"));
 document.addEventListener("click", (e) => { if (e.target.closest(".sales-sub-btn")) payIntro("sales"); });

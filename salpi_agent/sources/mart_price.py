@@ -168,7 +168,8 @@ def _summary(rows):
             chains.append({"chain": c, **x, "prev": old, "change_pct": round((x["price"] / old - 1) * 100, 1) if old else None})
         chains.sort(key=lambda x: x["price"])
         moved = [x["change_pct"] for x in chains if x["change_pct"] is not None]
-        daegu = [r["판매가격"] for r in regular if r["판매업소"] in DAEGU_STORES]
+        # 대구 매장 = 가장 싼 회사(low_chain)의 대구 매장 중 가장 싼 값 (12/4: 회사를 섞은 가운데 값은 "그 회사 대구점 값"으로 읽혀서)
+        daegu = [r["판매가격"] for r in regular if r["판매업소"] in DAEGU_STORES and chain(r["판매업소"]) == chains[0]["chain"]]
         sale = [r["판매가격"] for r in now if not _regular(r)]
         items.append({
             "name": name, "category": v["cat"], "low": chains[0]["price"], "low_chain": chains[0]["chain"],
@@ -176,7 +177,7 @@ def _summary(rows):
             "avg": round(sum(x["price"] for x in chains) / len(chains)), "chains": chains,
             "up_chains": sum(p > 0 for p in moved), "down_chains": sum(p < 0 for p in moved),
             "change_pct": round(median(moved), 1) if moved else None,   # 회사별 변화의 가운데 값
-            "daegu": {"price": round(median(daegu)), "stores": len(daegu)} if daegu else None,
+            "daegu": {"price": min(daegu), "stores": len(daegu)} if daegu else None,
             "sale_min": min(sale) if sale else None,
         })
     items.sort(key=lambda x: (CATEGORY_NAMES.index(x["category"]), x["name"]))
@@ -186,7 +187,7 @@ def _summary(rows):
 def mart_prices():
     """가장 최근 파일의 음식 재료 판매가 (파일마다 한 번만 계산해 보관)."""
     f = kca_latest_file()
-    data = _cached(f"kca5_{f['uddi']}", None, lambda: _summary(kca_rows(f["uddi"])))
+    data = _cached(f"kca6_{f['uddi']}", None, lambda: _summary(kca_rows(f["uddi"])))
     # 판매처별 온라인몰 검색 주소는 채팅 '더 싼 곳'만 씀 (화면 카드는 참가격 시각화만, 12/2)
     items = [{**x, "chains": [{**c, "url": chain_url(c["chain"], x["name"])} for c in x["chains"]]} for x in data["items"]]
     return {**data, "items": items, "file_date": f["date"], "source": "한국소비자원 생필품 가격 정보(참가격)"}
